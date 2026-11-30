@@ -12,8 +12,8 @@ For people who keep a folder of markdown notes (an Obsidian vault works) and wan
 
 | | sqlite-graph-memory | basic-memory | mem0, Graphiti, cognee |
 |---|---|---|---|
-| Where the graph comes from | the `[[wikilinks]]` you already wrote, as they are | typed relations written in its own markdown format | an LLM extraction pass over your text |
-| LLM API key to build memory | not needed | not needed | needed |
+| Where the graph comes from | the `[[wikilinks]]` you already wrote, as they are | observations and typed relations (`relates_to [[...]]`) in its own note format | a model extracts it from your text |
+| Model run to build the graph | none | none | an LLM (mem0, Graphiti); cognee can use a local extraction model without a key |
 | License | MIT | AGPL-3.0 | Apache-2.0 |
 
 With `[lite]` the install is about 155 MB and has no PyTorch (measured on Windows, Python 3.12, 3 Nov 2026). It is a pilot that runs daily in one real setup; the trade-offs are measured in [`bench/`](bench/README.md), where vector-only search still wins overall on the public vault.
