@@ -194,8 +194,11 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
                     raise ValueError('manifest file record is not a dict')
                 old_meta = pickle.loads(meta_path.read_bytes())
                 old_emb = np.load(emb_path)
+                # A prior empty write left shape (0, 0); treat it as missing so the
+                # next real run rebuilds instead of crashing on vstack (issue #130).
                 if (not isinstance(old_meta, list) or old_emb.ndim != 2
-                        or old_emb.shape[0] != len(old_meta)):
+                        or old_emb.shape[0] != len(old_meta)
+                        or old_emb.shape[0] == 0):
                     raise ValueError('index/meta row count mismatch')
         except Exception:
             do_full = True
@@ -243,7 +246,13 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     elif old_emb is not None:
         emb = old_emb.astype('float32')
     else:
-        emb = np.zeros((0, 0), dtype='float32')
+        emb = None
+
+    # Zero chunks: never replace a good index with empty files, and never write a
+    # (0, 0) array that later crashes incremental re-index / recall (issue #130).
+    if not meta:
+        kept = _existing_index_nonempty(emb_path, meta_path)
+        return {'chunks': 0, 'files': 0, 'new_texts': 0, 'kept_existing': kept}
 
     np.save(emb_path, emb)
     meta_path.write_bytes(pickle.dumps(meta))
@@ -251,7 +260,21 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
                              encoding='utf-8')
 
     files = len({m['path'] for m in meta})
-    return {'chunks': len(meta), 'files': files, 'new_texts': len(new_texts)}
+    return {'chunks': len(meta), 'files': files, 'new_texts': len(new_texts),
+            'kept_existing': False}
+
+
+def _existing_index_nonempty(emb_path, meta_path):
+    """True when the on-disk index already has at least one row."""
+    try:
+        if not emb_path.exists() or not meta_path.exists():
+            return False
+        meta = pickle.loads(meta_path.read_bytes())
+        emb = np.load(emb_path)
+        return (isinstance(meta, list) and len(meta) > 0
+                and getattr(emb, 'ndim', 0) == 2 and emb.shape[0] > 0)
+    except Exception:
+        return False
 
 
 def main():
@@ -263,11 +286,20 @@ def main():
     if not args.notes_dir:
         print(__doc__); return
     notes_dir = Path(args.notes_dir)
+    # Refuse before touching BRAIN_INDEX_DIR: a typo must not wipe a good index.
+    if not notes_dir.is_dir():
+        print('notes directory not found: %s' % notes_dir, file=sys.stderr)
+        raise SystemExit(1)
     out_dir = Path(os.getenv('BRAIN_INDEX_DIR', 'index'))
 
     result = build_index(notes_dir, out_dir=out_dir, full=args.full)
     if result['chunks'] == 0:
-        print('no indexable .md notes found under', notes_dir); return
+        if result.get('kept_existing'):
+            print('no indexable .md notes found under %s; existing index kept' % notes_dir,
+                  file=sys.stderr)
+        else:
+            print('no indexable .md notes found under %s' % notes_dir, file=sys.stderr)
+        raise SystemExit(1)
     if _ba.backend() == 'onnx':
         # Fetch the reranker too: otherwise the first recall from an MCP client is also
         # a ~470 MB download and runs into the client's tool timeout.

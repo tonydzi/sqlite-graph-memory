@@ -150,6 +150,8 @@ def check_index(index_dir=None):
             rows = e.shape[0] if len(e.shape) > 0 else 0
             return FAIL, 'The index is corrupt: %s rows (%d) != %s chunks (%d).' % (
                 emb.name, rows, meta.name, len(m)), 'Rebuild it: sgm-index /path/to/your/notes'
+        if e.shape[0] == 0:
+            return FAIL, 'The index has zero rows.', 'Rebuild it: sgm-index /path/to/your/notes'
     except Exception as exc:
         why = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         return FAIL, 'The index is unreadable or truncated (%s).' % why, 'Rebuild it: sgm-index /path/to/your/notes'
