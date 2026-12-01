@@ -14,6 +14,8 @@ The directory rejected the previous package because an unverified organization c
 
 ## v0.3.9 - 2026-11-14
 
+<!-- edited after release: the GitHub account bfs2021 no longer exists, so the handle is kept as plain text instead of a dead mention -->
+
 <!-- edited after release: the plugin paragraph described packaging that plugin 0.3.10 replaced; rewritten to point readers at the current package -->
 
 **Historical plugin packaging, superseded by plugin 0.3.10 above.** The original plugin registered a local stdio server and used a locked Python launcher. Its earlier connection checks applied to that package, not to the current instructions-only directory plugin. The launcher and its lockfile are now preserved in `examples/locked-mcp/` for separate manual configuration.
@@ -22,7 +24,7 @@ The directory rejected the previous package because an unverified organization c
 
 **Credits that predate the credit gate.** `scripts/credit_gate.py` checks merges since 2026-10-19, so two earlier outside contributions were never named here: @HeaTTap wrote the first tests for `looks_like_entity()` and `_links_in()` (#6, shipped in bench-v0.1), and @Deva4287 corrected the README test status (#7, same release). Recorded now so the changelog names every outside author.
 
-**Recall: the PPR lane resolves `[[folder/note]]` and `[[note.md]]` links.** `ppr.build()` now normalises a wikilink target the way the 1-hop lane does, so `SGM_PPR=1` and the graph hop count the same edges instead of the PageRank lane silently dropping folder-qualified and `.md` targets. Thanks @bfs2021 (#108), who picked up #103.
+**Recall: the PPR lane resolves `[[folder/note]]` and `[[note.md]]` links.** `ppr.build()` now normalises a wikilink target the way the 1-hop lane does, so `SGM_PPR=1` and the graph hop count the same edges instead of the PageRank lane silently dropping folder-qualified and `.md` targets. Thanks to bfs2021 (#108), who picked up #103.
 
 **Docs: the Stop-hook ledger is telemetry, not a recall input.** `README.md` and `FOR-ROBOTS.md` now say where the per-turn ledger is introduced that recall never reads it, so past turns do not change what `brain_ask.py` or the MCP server return, and the crash-safety note no longer implies the Stop-hook sits on the recall path. Thanks @dbdefault (#112), who picked up #105.
 
@@ -68,11 +70,13 @@ Registry with this release.
 
 ## v0.3.6 - 2026-11-03
 
+<!-- edited after release: the GitHub account bfs2021 no longer exists, so the handle is kept as plain text instead of a dead mention -->
+
 **Light backend: recall without torch.** New extra `[lite]` runs the same two models (multilingual-e5-base and the mMiniLMv2 reranker) on ONNX Runtime from their official ONNX exports: 155 MB installed instead of ~2 GB, and on the hub one MCP recall took 7.0 s instead of 33.8 s through torch, with the same hits and scores (embeddings agree to 3e-7). It is picked automatically when installed; `SGM_BACKEND=torch|onnx` forces either, and an index built by one backend works with the other. `pick_device()` no longer imports torch on this path: on a Windows CPU laptop that import alone took 44 s and pushed the first MCP call past the client's tool timeout (2026-11-01). Models stay in the persistent Hugging Face cache (`SGM_MODEL_CACHE` overrides), and `sgm-index` fetches the reranker too, so the first recall is not also a download. `sgm-doctor` reports the light backend. Install commands in README keep `[embeddings]` until `[lite]` is on PyPI.
 
 **`sgm-turnstate-show`: a corrupt ledger gets one line, not a traceback.** When `TURNSTATE_DB` is not a SQLite file the command now prints `not a database: <path>` on stderr and exits 1, leaving the file untouched; a missing ledger keeps its friendly line. Thanks @ShahadatTest (#77), who picked up #74.
 
-**`sgm-stats`: a wikilink inside inline code is no longer a graph edge.** `_links_in` already ignored fenced blocks; it now ignores inline code spans too, so an example like `` `[[x]]` `` stops inflating the link counts. Thanks @bfs2021 (#78), who picked up #72.
+**`sgm-stats`: a wikilink inside inline code is no longer a graph edge.** `_links_in` already ignored fenced blocks; it now ignores inline code spans too, so an example like `` `[[x]]` `` stops inflating the link counts. Thanks to bfs2021 (#78), who picked up #72.
 
 **`sgm-stats --json` on an empty folder prints JSON.** A cron script that parses the output now gets an object with `verdict: fail`, `exit_code: 2` and an `error` field instead of plain text; the exit code stays 2 and plain mode is unchanged. Thanks @sharmao07 (#79), who picked up #73.
 
