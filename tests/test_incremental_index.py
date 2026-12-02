@@ -16,6 +16,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from sqlite_graph_memory import index_notes, onnx_backend  # noqa: E402
@@ -305,3 +306,100 @@ def test_npy_meta_row_mismatch_forces_full_rebuild(tmp_path):
 
     assert len(fake.seen) == 3
     assert result["chunks"] == 3
+
+
+def _index_bytes(out_dir: Path):
+    """Snapshot index files for byte-for-byte comparisons."""
+    names = ("_brain_e5.npy", "_brain_e5_meta.pkl", "_brain_e5_manifest.json")
+    return {name: (out_dir / name).read_bytes()
+            for name in names if (out_dir / name).exists()}
+
+
+def test_missing_notes_dir_exits_nonzero_and_leaves_index_untouched(tmp_path, monkeypatch, capsys):
+    """Issue #130: sgm-index ./does-not-exist must not wipe BRAIN_INDEX_DIR."""
+    notes_dir = tmp_path / "notes"
+    notes_dir.mkdir()
+    _write_notes(notes_dir)
+    out_dir = tmp_path / "index"
+    build_index(notes_dir, out_dir=out_dir, encoder=CountingFakeEncoder())
+    before = _index_bytes(out_dir)
+
+    monkeypatch.setenv("BRAIN_INDEX_DIR", str(out_dir))
+    monkeypatch.setattr(sys, "argv", ["sgm-index", str(tmp_path / "does-not-exist")])
+
+    with pytest.raises(SystemExit) as exc:
+        index_notes.main()
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert "notes directory not found" in err
+    assert _index_bytes(out_dir) == before
+
+
+def test_empty_notes_folder_does_not_overwrite_nonempty_index(tmp_path, monkeypatch, capsys):
+    """Issue #130: existing folder with no .md must keep a non-empty index and exit 1."""
+    notes_dir = tmp_path / "notes"
+    notes_dir.mkdir()
+    _write_notes(notes_dir)
+    out_dir = tmp_path / "index"
+    build_index(notes_dir, out_dir=out_dir, encoder=CountingFakeEncoder())
+    before = _index_bytes(out_dir)
+
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    monkeypatch.setenv("BRAIN_INDEX_DIR", str(out_dir))
+    monkeypatch.setattr(sys, "argv", ["sgm-index", str(empty_dir)])
+
+    with pytest.raises(SystemExit) as exc:
+        index_notes.main()
+    assert exc.value.code == 1
+    err = capsys.readouterr().err
+    assert "no indexable" in err
+    assert "existing index kept" in err
+    assert _index_bytes(out_dir) == before
+
+    result = build_index(empty_dir, out_dir=out_dir, encoder=CountingFakeEncoder())
+    assert result["chunks"] == 0
+    assert result["kept_existing"] is True
+    assert _index_bytes(out_dir) == before
+
+
+def test_zero_chunk_first_run_then_normal_run_does_not_crash(tmp_path):
+    """Issue #130: a first empty run must not write (0, 0); the next real run succeeds."""
+    empty_dir = tmp_path / "empty"
+    empty_dir.mkdir()
+    out_dir = tmp_path / "index"
+
+    result0 = build_index(empty_dir, out_dir=out_dir, encoder=CountingFakeEncoder())
+    assert result0["chunks"] == 0
+    assert result0["kept_existing"] is False
+    assert not (out_dir / "_brain_e5.npy").exists()
+
+    notes_dir = tmp_path / "notes"
+    notes_dir.mkdir()
+    _write_notes(notes_dir)
+    fake = CountingFakeEncoder()
+    result = build_index(notes_dir, out_dir=out_dir, encoder=fake)
+    assert result["chunks"] == 3
+    assert len(fake.seen) == 3
+
+
+def test_legacy_zero_by_zero_index_rebuilds_on_next_real_run(tmp_path):
+    """Issue #130: an already-written (0, 0) index must not crash the next real index."""
+    import pickle
+
+    out_dir = tmp_path / "index"
+    out_dir.mkdir()
+    np.save(out_dir / "_brain_e5.npy", np.zeros((0, 0), dtype="float32"))
+    (out_dir / "_brain_e5_meta.pkl").write_bytes(pickle.dumps([]))
+    (out_dir / "_brain_e5_manifest.json").write_text(
+        json.dumps({"settings": index_notes._settings_fingerprint(), "files": {}}),
+        encoding="utf-8",
+    )
+
+    notes_dir = tmp_path / "notes"
+    notes_dir.mkdir()
+    _write_notes(notes_dir)
+    fake = CountingFakeEncoder()
+    result = build_index(notes_dir, out_dir=out_dir, encoder=fake)
+    assert result["chunks"] == 3
+    assert len(fake.seen) == 3
