@@ -1,0 +1,261 @@
+"""Tests for scripts/joss_ready.py, the JOSS pre-review readiness check.
+
+Written by a different model family (OpenAI Codex) from the code author (Anthropic Claude),
+so the tests are not the author grading its own work. Each test says which JOSS rule it guards.
+Two behavioural mutants (no +1 day on the six-month date, bots not filtered) turn them red.
+"""
+import datetime as dt
+import importlib.util
+import os
+import pathlib
+import shutil
+import subprocess
+
+import pytest
+
+spec = importlib.util.spec_from_file_location(
+    "joss_ready",
+    pathlib.Path(__file__).resolve().parents[1] / "scripts" / "joss_ready.py",
+)
+joss_ready = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(joss_ready)
+
+
+@pytest.mark.parametrize(
+    ("start", "expected"),
+    [
+        (dt.date(2023, 8, 31), dt.date(2024, 2, 29)),
+        (dt.date(2026, 8, 31), dt.date(2027, 2, 28)),
+    ],
+)
+def test_add_months_clamps_to_end_of_february(start, expected):
+    """Guard calendar-month clamping so the JOSS age calculation uses valid dates."""
+    assert joss_ready.add_months(start, 6) == expected
+
+
+def test_earliest_submission_is_strictly_more_than_six_months():
+    """Guard the strict age boundary to prevent another premature JOSS submission."""
+    earliest = joss_ready.earliest_submission(dt.date(2026, 7, 3))
+    assert earliest == dt.date(2027, 1, 4)
+    assert dt.date(2027, 1, 3) < earliest
+
+
+def test_months_without_commits_finds_gap_but_ignores_unfinished_month():
+    """Guard monthly activity checks against both missed gaps and premature JOSS failures."""
+    assert joss_ready.months_without_commits(
+        {"2026-07", "2026-09"},
+        dt.date(2026, 7, 3),
+        dt.date(2026, 10, 4),
+    ) == ["2026-08"]
+
+
+def test_section_problems_reports_missing_section():
+    """Guard required paper sections so an incomplete JOSS paper is caught."""
+    found = [s for s in joss_ready.REQUIRED_SECTIONS if s != "Software design"]
+    assert "missing section 'Software design'" in joss_ready.section_problems(found)
+
+
+def test_section_problems_reports_out_of_order_sections():
+    """Guard the required section order so the JOSS paper follows the requested format."""
+    found = list(joss_ready.REQUIRED_SECTIONS)
+    found[0], found[1] = found[1], found[0]
+    assert any("out of order" in problem for problem in joss_ready.section_problems(found))
+
+
+def test_body_word_count_excludes_non_body_material():
+    """Guard the JOSS word limit against counting metadata, headings, tables, or references."""
+    text = (
+        "---\ntitle: metadata words\nauthors: many words\n---\n"
+        "# Summary\n"
+        "Three body words\n"
+        "## Subheading with words\n"
+        "| table | row | words |\n"
+        "# References\n"
+        "Reference words must not count\n"
+    )
+    _, body = joss_ready.split_front_matter(text)
+    assert joss_ready.body_word_count(body) == 3
+
+
+def test_citations_find_missing_key_in_multicite():
+    """Guard against missing bibliography entries that would break the JOSS paper."""
+    citations = joss_ready.cited_keys("Prior work [@a; @b] and another [@c].")
+    bibliography = joss_ready.bib_keys("@article{a, title={A}}\n@misc{c, title={C}}")
+    assert citations == {"a", "b", "c"}
+    assert bibliography == {"a", "c"}
+    assert citations - bibliography == {"b"}
+
+
+def test_toml_version_only_reads_project_table():
+    """Guard version matching against unrelated tool versions in a JOSS resubmission."""
+    text = '[tool.x]\nversion = "9.9"\n[project]\nname = "example"\nversion = "1.2"\n'
+    assert joss_ready.toml_version(text) == "1.2"
+    assert joss_ready.toml_version('[tool.x]\nversion = "9.9"\n') is None
+    assert joss_ready.toml_version('[project]\nname = "example"\n[tool.x]\nversion = "9.9"\n') is None
+
+
+def test_cff_version_ignores_cff_format_version():
+    """Guard release version matching so the CFF format version cannot mask a JOSS mismatch."""
+    assert joss_ready.cff_version('cff-version: 1.2.0\nversion: "2.3.4"\n') == "2.3.4"
+    assert joss_ready.cff_version("cff-version: 1.2.0\n") is None
+
+
+def test_outside_contributors_filters_and_sorts():
+    """Guard the JOSS authorship warning by excluding known authors and bots while counting others."""
+    authors = [
+        "ALICE",
+        "alice-alias",
+        "Dependabot",
+        "BUILD[BOT]",
+        "GitHub-Actions",
+        "Zoe",
+        "Bob",
+        "Zoe",
+        "Bob",
+        "Zoe",
+        "Cara",
+    ]
+    assert joss_ready.outside_contributors(authors, {"Alice"}, {"Alice-Alias"}) == [
+        ("Zoe", 3),
+        ("Bob", 2),
+        ("Cara", 1),
+    ]
+
+
+def test_read_aliases_skips_comments_blanks_and_missing_file(tmp_path):
+    """Guard author aliases so comments or absent optional files do not distort JOSS authorship."""
+    path = tmp_path / "aliases.txt"
+    path.write_text("# comment\n\n  \nAlice Alias\n  # indented comment\n Bob \n", encoding="utf-8")
+    assert joss_ready.read_aliases(path) == {"Alice Alias", "Bob"}
+    assert joss_ready.read_aliases(tmp_path / "missing.txt") == set()
+
+
+@pytest.mark.skipif(shutil.which("git") is None, reason="git is required")
+def test_main_checks_age_activity_and_version_in_real_git_repo(tmp_path, capsys):
+    """Guard the complete JOSS resubmission gate using real dated commits and paper files."""
+    repo = tmp_path
+    subprocess.run(
+        ["git", "init", "-q", str(repo)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    paper_dir = repo / "paper"
+    paper_dir.mkdir()
+    sections = []
+    for section in joss_ready.REQUIRED_SECTIONS:
+        sections.append("# " + section + "\n")
+        if section == "Summary":
+            sections.append(" ".join(["research"] * 800) + " [@a]\n")
+    (paper_dir / "paper.md").write_text(
+        "---\nauthors:\n  - name: Alice\n---\n" + "\n".join(sections),
+        encoding="utf-8",
+    )
+    (paper_dir / "paper.bib").write_text("@article{a, title={A}}\n", encoding="utf-8")
+    (repo / "pyproject.toml").write_text('[project]\nversion = "1.0"\n', encoding="utf-8")
+    cff = repo / "CITATION.cff"
+    cff.write_text('cff-version: 1.2.0\nversion: "1.0"\n', encoding="utf-8")
+
+    for month in range(7, 13):
+        env = os.environ.copy()
+        env.update(
+            {
+                "GIT_AUTHOR_NAME": "Alice",
+                "GIT_AUTHOR_EMAIL": "alice@example.com",
+                "GIT_COMMITTER_NAME": "Alice",
+                "GIT_COMMITTER_EMAIL": "alice@example.com",
+                "GIT_AUTHOR_DATE": "2026-{:02d}-03T12:00:00+0000".format(month),
+                "GIT_COMMITTER_DATE": "2026-{:02d}-03T12:00:00+0000".format(month),
+            }
+        )
+        subprocess.run(
+            ["git", "-C", str(repo), "add", "."],
+            check=True,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        subprocess.run(
+            ["git", "-C", str(repo), "commit", "-q", "--allow-empty", "-m", "Monthly activity"],
+            check=True,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+
+    assert joss_ready.main(["--repo", str(repo), "--date", "2027-01-04"]) == 0
+    output = capsys.readouterr().out
+    for check in ("age:", "activity:", "paper sections:", "paper length:", "citations:", "version:"):
+        assert any(line.startswith("PASS") and check in line for line in output.splitlines())
+    assert not any(line.startswith("FAIL") for line in output.splitlines())
+
+    assert joss_ready.main(["--repo", str(repo), "--date", "2027-01-03"]) == 1
+    output = capsys.readouterr().out
+    assert any(line.startswith("FAIL") and "age:" in line for line in output.splitlines())
+
+    cff.write_text('cff-version: 1.2.0\nversion: "2.0"\n', encoding="utf-8")
+    assert joss_ready.main(["--repo", str(repo), "--date", "2027-01-04"]) == 1
+    output = capsys.readouterr().out
+    assert any(line.startswith("FAIL") and "version:" in line for line in output.splitlines())
+    assert any(line.startswith("PASS") and "age:" in line for line in output.splitlines())
+def test_main_activity_ignores_commits_after_target_date(tmp_path, capsys):
+    """Guard the JOSS monthly activity rule against commits after the target date."""
+    if shutil.which("git") is None:
+        pytest.skip("git is required")
+
+    repo = tmp_path
+    subprocess.run(
+        ["git", "init", "-q", str(repo)],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+    def commit(month):
+        env = os.environ.copy()
+        env.update(
+            {
+                "GIT_AUTHOR_NAME": "Alice",
+                "GIT_AUTHOR_EMAIL": "alice@example.com",
+                "GIT_COMMITTER_NAME": "Alice",
+                "GIT_COMMITTER_EMAIL": "alice@example.com",
+                "GIT_AUTHOR_DATE": "2026-{:02d}-03T12:00:00+0000".format(month),
+                "GIT_COMMITTER_DATE": "2026-{:02d}-03T12:00:00+0000".format(month),
+            }
+        )
+        subprocess.run(
+            ["git", "-C", str(repo), "commit", "-q", "--allow-empty", "-m", "Monthly activity"],
+            check=True,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+
+    commit(7)
+    commit(9)
+
+    assert joss_ready.main(["--repo", str(repo), "--date", "2026-09-20"]) == 1
+    output = capsys.readouterr().out
+    assert any(
+        line.startswith("FAIL") and "activity:" in line and "2026-08" in line
+        for line in output.splitlines()
+    )
+
+    commit(10)
+
+    assert joss_ready.main(["--repo", str(repo), "--date", "2026-09-20"]) == 1
+    output = capsys.readouterr().out
+    assert any(
+        line.startswith("FAIL") and "activity:" in line and "2026-08" in line
+        for line in output.splitlines()
+    )
+
+
+def test_cited_keys_ignores_email_inside_brackets():
+    """Guard JOSS citation checks against treating email addresses as references."""
+    assert joss_ready.cited_keys("text [mail a@b.com] and [@realkey]") == {"realkey"}
+
+
+def test_toml_version_reads_crlf_project_table():
+    """Guard JOSS release version matching when the TOML file uses CRLF line endings."""
+    assert joss_ready.toml_version('[project]\r\nversion = "9.9.9"\r\n') == "9.9.9"

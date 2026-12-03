@@ -1,0 +1,9 @@
+# Git author names that belong to the paper's author (one per line).
+# Read by scripts/joss_ready.py so the authorship check lists only real outside contributors.
+Anton Dzyatkovskiy
+Anton Dzyatkovsky (Mac16)
+Tony Dzi (Anton Dziatkovskii)
+TonyDzi
+tonydzi
+Palo Alto Ai Research Lab
+Palo-Alto-AI-Research-Lab
