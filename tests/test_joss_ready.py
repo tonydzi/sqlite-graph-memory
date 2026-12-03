@@ -198,8 +198,17 @@ def test_main_checks_age_activity_and_version_in_real_git_repo(tmp_path, capsys)
     output = capsys.readouterr().out
     assert any(line.startswith("FAIL") and "version:" in line for line in output.splitlines())
     assert any(line.startswith("PASS") and "age:" in line for line in output.splitlines())
-def test_main_activity_ignores_commits_after_target_date(tmp_path, capsys):
-    """Guard the JOSS monthly activity rule against commits after the target date."""
+def test_main_excludes_commits_after_target_date(tmp_path, capsys):
+    """Commits dated after the target are not public history "prior to submission".
+
+    The earlier test here was vacuous: it added a commit in a LATER month, which the
+    month-gap logic ignores anyway, so it stayed green even with the `<= target` filter
+    removed (mutant check, 2026-12-03). This version targets a date BEFORE every commit:
+    with the filter, `dates` is empty and main reports "age: no commits on or before
+    target"; drop the filter and main instead reads the first commit and prints the
+    ordinary age line, so this assertion reds on that mutant. It guards that a target
+    predating all history is handled by the filter, not by silently counting future
+    commits."""
     if shutil.which("git") is None:
         pytest.skip("git is required")
 
@@ -212,6 +221,8 @@ def test_main_activity_ignores_commits_after_target_date(tmp_path, capsys):
     )
 
     def commit(month):
+        # One empty commit dated the 3rd of `month` in 2026, so the test controls the
+        # exact commit dates the checker reads (no reliance on the real clock).
         env = os.environ.copy()
         env.update(
             {
@@ -231,24 +242,17 @@ def test_main_activity_ignores_commits_after_target_date(tmp_path, capsys):
             env=env,
         )
 
+    # Every commit is AFTER the target date, so from the target's point of view the repo
+    # has no public history yet.
     commit(7)
     commit(9)
 
-    assert joss_ready.main(["--repo", str(repo), "--date", "2026-09-20"]) == 1
+    assert joss_ready.main(["--repo", str(repo), "--date", "2026-06-01"]) == 1
     output = capsys.readouterr().out
     assert any(
-        line.startswith("FAIL") and "activity:" in line and "2026-08" in line
+        line.startswith("FAIL") and "age:" in line and "no commits on or before target" in line
         for line in output.splitlines()
-    )
-
-    commit(10)
-
-    assert joss_ready.main(["--repo", str(repo), "--date", "2026-09-20"]) == 1
-    output = capsys.readouterr().out
-    assert any(
-        line.startswith("FAIL") and "activity:" in line and "2026-08" in line
-        for line in output.splitlines()
-    )
+    ), "a target before all commits must report no on-or-before-target history, not read a future commit"
 
 
 def test_cited_keys_ignores_email_inside_brackets():

@@ -116,9 +116,12 @@ def cited_keys(body: str) -> set[str]:
     """Citation keys used as [@key] or [@a; @b] in Pandoc Markdown.
 
     An @ is a citation only right after '[', ';' or whitespace, so an email such as
-    [mail a@b.com] does not read as a key 'b' (panel finding, GLM)."""
+    [mail a@b.com] does not read as a key 'b' (panel finding, GLM). A dot is allowed
+    inside a key because Pandoc permits it (e.g. [@smith.2020]); without it such a key
+    truncated to 'smith' and gave a false 'missing citation' FAIL (panel finding,
+    Claude, 2026-12-03)."""
     spans = re.findall(r"\[[^\]]*@[^\]]*\]", body)
-    return set(re.findall(r"(?:[\[;]\s*|\s)@([A-Za-z0-9_:\-]+)", " ".join(spans)))
+    return set(re.findall(r"(?:[\[;]\s*|\s)@([A-Za-z0-9_:.\-]+)", " ".join(spans)))
 
 
 def bib_keys(bib: str) -> set[str]:
@@ -207,7 +210,8 @@ def main(argv: list[str] | None = None) -> int:
     first = dt.date.fromisoformat(min(dates))
     earliest = earliest_submission(first)
     report("PASS" if target >= earliest else "FAIL",
-           f"age: first commit {first}, earliest submission {earliest}, target {target}")
+           f"age: first commit {first}, earliest submission {earliest}, target {target}"
+           " (assumes the repo was PUBLIC since the first commit)")
 
     gaps = months_without_commits({d[:7] for d in dates}, first, target)
     report("PASS" if not gaps else "FAIL",
@@ -243,6 +247,11 @@ def main(argv: list[str] | None = None) -> int:
            else "authorship: outside contributors " + ", ".join(f"{n} ({c})" for n, c in others)
            + " -> add as co-authors or justify in the submission")
 
+    # JOSS counts six months of PUBLIC history, which git cannot see: the first commit
+    # may predate the repo going public (code kept private, then opened). The age check
+    # above uses the first commit as a proxy, so a repo opened recently can still PASS it
+    # wrongly. Surface this as a manual confirmation (panel finding, Codex, 2026-12-03).
+    print("MANUAL public history: confirm the GitHub 'public since' date is >6 months before the target; the age check uses the first commit, which can predate the repo going public")
     print("MANUAL research impact: external citations, use by other groups, or published workflows (editor's main reason)")
     print("MANUAL scope: the paper says which research question the software answers")
     print("MANUAL voice: anything JOSS editors or reviewers read in the review thread is written by the human author")
