@@ -32,12 +32,24 @@ which notes graph expansion promoted.
 
 # Statement of need
 
-Users of linked note-taking systems place `[[wikilinks]]` by hand, often over years.
-A link is typically a deliberate claim that two notes are related. Researchers who study
-retrieval over personal corpora, and practitioners who wire long-term memory into
-coding agents, need a small and inspectable system that (a) consumes this human graph
-as it is, (b) runs on a laptop against a private corpus (the software sends none of your notes off the
-machine; models are downloaded once from Hugging Face), and (c) exposes its own behaviour for measurement.
+Retrieval-augmented generation over a personal corpus usually treats it as a bag of
+documents and rediscovers relationships at query time with an embedding model. Yet users
+of linked note-taking systems place `[[wikilinks]]` by hand, often over years, and each
+link is a deliberate claim that two notes are related. The Graph RAG systems cited below
+instead *infer* a graph with a language model; whether a graph that is *already given* by
+the user earns its keep at retrieval time is a separate, measurable question and the one
+this software is built to answer: **for which kinds of query does expanding retrieval along
+a human-curated link graph beat dense retrieval alone, and when does it only add noise?**
+
+Answering that needs software, not just a claim: it must consume the existing graph as it
+is, run reproducibly on a private corpus, and expose its retrieval behaviour for
+measurement rather than hide it behind an API. `sqlite-graph-memory` does this for
+researchers who study retrieval over personal corpora and for practitioners who wire
+long-term memory into coding agents. It (a) reads the human wikilink graph as it is, (b)
+runs on a laptop against a private corpus (it sends none of your notes off the machine;
+models are downloaded once from Hugging Face), and (c) ships a query-class-stratified
+benchmark (`bench/`) and a paired A/B evaluation protocol (`eval/`) so the graph-expansion
+question is tested on one's own data, not assumed.
 
 # State of the field
 
