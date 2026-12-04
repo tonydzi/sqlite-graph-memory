@@ -131,7 +131,7 @@ Negative check, to prove the check can fail: set `BRAIN_INDEX_DIR` to a folder t
 
 Not proved by these: that the client loaded the MCP server. Run `claude mcp list` (Claude Code), or restart the client and ask it to list its tools, then ask it a question whose answer sits in the linked note and check that it calls `memory_recall`. Do not call MCP recall verified because the CLI works.
 
-For a clone, in a virtual environment: `pip install -e '.[lite]' pytest`, then `python -m pytest -q`. It needs no network and no model download. On 2026-11-14 it collected 326 tests. On Windows 11 with Python 3.12 the result was 323 passed, 1 skipped, 2 failed (`tests/test_bench.py::test_tangleclaw_style_adapter_and_leaderboard_result`, a `PermissionError` on a temporary SQLite file, and `tests/test_brain_ask.py::test_expand_1hop_prefers_exact_vault_relative_path_over_suffix_collision`). Treat those two as known Windows failures, not as a broken install.
+For a clone, run `pip install -e '.[lite]' pytest` in a virtual environment, then run `python -m pytest -q`. The tests need no network or model download. On Windows 11 with Python 3.12, `tests/test_brain_ask.py::test_expand_1hop_prefers_exact_vault_relative_path_over_suffix_collision` is a known failure. [Issue #126](https://github.com/tonydzi/sqlite-graph-memory/issues/126)
 
 ### Uninstall / rollback
 

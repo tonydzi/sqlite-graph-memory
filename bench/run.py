@@ -20,6 +20,7 @@ import json
 import sys
 import tempfile
 import time
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -87,6 +88,24 @@ def print_table(m):
               f(s['abstain_correct']), f(s['false_abstain'])))
 
 
+@contextmanager
+def adapter_workspace(adapter):
+    """Run an adapter's optional teardown before removing its temporary workspace."""
+    with ExitStack() as cleanup:
+        work = cleanup.enter_context(tempfile.TemporaryDirectory())
+        teardown = getattr(adapter, 'teardown', None)
+        if callable(teardown):
+            cleanup.callback(teardown)
+        try:
+            yield Path(work)
+        except BaseException:
+            try:
+                cleanup.close()
+            except Exception as error:
+                print(f'Benchmark workspace cleanup failed: {error}', file=sys.stderr)
+            raise
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--system', help='system name from an adapter SYSTEMS dict')
@@ -116,8 +135,8 @@ def main():
     adapter = mod.make(**kwargs)
 
     t0 = time.time()
-    with tempfile.TemporaryDirectory() as work:
-        adapter.setup(bc.VAULT, Path(work))
+    with adapter_workspace(adapter) as work:
+        adapter.setup(bc.VAULT, work)
         t_setup = time.time() - t0
         per_q = []
         for k, q in enumerate(questions):
