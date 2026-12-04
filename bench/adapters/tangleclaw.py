@@ -140,6 +140,11 @@ class Adapter:
             if dst in self.raw:
                 self.out_edges.setdefault(src, []).append(dst)
 
+    def teardown(self):
+        if self.con is not None:
+            self.con.close()
+            self.con = None
+
     def _has_unknown_entity(self, question):
         for m in CAP_SEQ_RX.finditer(question):
             words = [w for w in m.group(0).split() if w not in QWORDS]
