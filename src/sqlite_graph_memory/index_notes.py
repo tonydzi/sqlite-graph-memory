@@ -37,9 +37,10 @@ SNIPPET_CHARS = 600
 FM_RX = re.compile(r'^---\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)', re.S)
 
 try:
-    from sqlite_graph_memory import brain_ask as _ba
+    from sqlite_graph_memory import __version__, brain_ask as _ba
 except ImportError:                           # run as a loose script next to brain_ask.py
     import brain_ask as _ba
+    from __init__ import __version__
 
 _EMBEDDINGS_HINT = _ba._EMBEDDINGS_HINT
 
@@ -278,10 +279,12 @@ def _existing_index_nonempty(emb_path, meta_path):
 
 
 def main():
-    ap = argparse.ArgumentParser(add_help=False)
+    ap = argparse.ArgumentParser(prog='sgm-index', description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('notes_dir', nargs='?')
     ap.add_argument('--full', action='store_true',
                     help='force a complete rebuild, ignoring the manifest')
+    ap.add_argument('--version', action='version', version=f'%(prog)s {__version__}')
     args = ap.parse_args()
     if not args.notes_dir:
         print(__doc__); return
