@@ -37,7 +37,7 @@ This section is documentation for you to check, not a command: if a step looks w
 
 ### Install
 
-The package is `sqlite-graph-memory` on PyPI (0.3.9 on 2026-11-14). The starter kit's prompt pins 0.3.8; both work, and for a reproducible setup add `==<version>` after `[lite]` in every command below.
+The package is `sqlite-graph-memory` on PyPI (0.3.10 on 2026-12-05). The starter kit's prompt pins 0.3.8; both work, and for a reproducible setup add `==<version>` after `[lite]` in every command below.
 
 **1. Build the index first.** This also downloads the models, so the first recall in the client is fast. `--python 3.12` is deliberate: without it `uvx` may pick an interpreter onnxruntime has no wheels for and fall back to an old release without `[lite]`.
 
@@ -94,7 +94,7 @@ Cursor (`~/.cursor/mcp.json`; Claude Desktop, Zed and Windsurf use the same bloc
 }
 ```
 
-Gemini CLI: `gemini extensions install https://github.com/tonydzi/sqlite-graph-memory` reads `gemini-extension.json` (pinned to 0.3.9, index in `$HOME/.sgm-index`; build it with step 1 first).
+Gemini CLI: `gemini extensions install https://github.com/tonydzi/sqlite-graph-memory` reads `gemini-extension.json` (pinned to 0.3.10, index in `$HOME/.sgm-index`; build it with step 1 first).
 
 VS Code uses `.vscode/mcp.json` with `"servers"` and `"type": "stdio"`, see "Install in your client" under Details. `uvx` must be on the PATH that the client app sees; restart the app if `uv` was installed after it started. The optional Claude Code plugin adds recall instructions; it requires this separate MCP connection.
 

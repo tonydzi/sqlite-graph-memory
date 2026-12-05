@@ -32,6 +32,6 @@ body:
       options:
         - "Yes, with my name and link"
         - "Yes, without my name"
-        - "No, keep it private to the maintainers"
+        - "No, do not list it (this issue itself stays public)"
     validations:
       required: true
