@@ -10,9 +10,19 @@ authors:
   - name: Anton Dziatkovskii
     orcid: 0000-0001-7408-3054
     affiliation: 1
+  - name: Vardhman Gupta
+    orcid: 0009-0006-7261-9875
+    affiliation: 2
+  - name: Jason Vaughan
+    orcid: 0009-0005-0467-6475
+    affiliation: 3
 affiliations:
   - name: Palo Alto AI Research Lab, Palo Alto, CA, USA
     index: 1
+  - name: PicadoLabs
+    index: 2
+  - name: Visual Works, LLC (TangleClaw)
+    index: 3
 date: 16 November 2026
 bibliography: paper.bib
 ---
@@ -58,7 +68,7 @@ The dominant Graph RAG recipes build the graph with a language model: GraphRAG
 an open knowledge graph for associative retrieval, and Zep [@zep] maintains a
 temporal knowledge graph for agent memory. Their extraction step costs tokens and can
 invent edges.
-I built a new tool because the design question differs: the graph is given, not
+We built a new tool because the design question differs: the graph is given, not
 inferred, so the contribution is query-time use of an existing graph and the means
 to measure whether it helps, not a better extractor.
 
@@ -83,13 +93,13 @@ download or network.
 The protocol and pilot telemetry are in a companion preprint
 [@dziatkovskii2026graphrag], archived on Zenodo with a DOI. The repository is public since 3 July 2026 and
 has tagged releases, a changelog, continuous integration on Python 3.9 to 3.13, and a
-published PyPI package. Outside contributors have merged pull requests. Adoption beyond the author is small: 15 stars and 15 forks on
+published PyPI package. Outside contributors have merged pull requests. Adoption beyond the authors is small: 15 stars and 15 forks on
 GitHub (16 November 2026).
 
 The repository also ships `bench/`, an open leaderboard (memory-bench v0.1, `bench/results/`: a
 synthetic vault of 202 notes and 91 questions) in which memory systems are compared
 on recall@5 and on abstaining when the answer is absent. CI-reproduced rows are rerun in
-continuous integration, and two reference rows came from an outside author. Its classes are fact (28 questions), bridge (15), paraphrase (10), paraphrase-bridge
+continuous integration, and two reference rows came from one of the co-authors. Its classes are fact (28 questions), bridge (15), paraphrase (10), paraphrase-bridge
 (6), temporal (10) and two absent-answer classes (22). Recall measures retrieval
 alone, as the share of a question's support notes found in the top 5 of the 69 answerable
 questions; abstention is decided separately, by a different rule in each adapter (for
@@ -117,9 +127,10 @@ synthetic vault.
 Generative AI was used throughout: Claude Code (Anthropic; Opus 5 and 5.5, Sonnet 5.5,
 Fable 5 and 5.1) and Codex CLI (OpenAI; GPT-6) for code, refactoring, tests and
 documentation, and Claude for drafting and copy-editing this paper. The model is
-recorded in the `Assisted-by` trailer of 101 of the repository's 169 commits. The human
-author set the problem, the design decisions above and the evaluation protocol, and
-reviewed, edited and validated all generated code and text. Correctness was checked by
+recorded in the `Assisted-by` trailer of 101 of the repository's 169 commits. The first author set the problem, the design
+decisions above and the evaluation protocol. The human authors reviewed, edited and
+validated the AI-assisted code and text, including the co-authors' AI-assisted pull
+requests, which were developed under human design and review. Correctness was checked by
 the test suite and a second model family reviewing the author's changes.
 
 # Acknowledgements

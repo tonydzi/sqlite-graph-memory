@@ -6,6 +6,10 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## Unreleased
 
+**Benchmark adapters close before the workspace is removed.** Thanks @maoji-y (#138, closes #125): the optional adapter teardown now runs before the temporary directory is deleted, so an open `tangleclaw.db` no longer fails the run with `WinError 32` on Windows or masks the real benchmark error.
+
+**Paper co-authors.** @Kaap10 (Vardhman Gupta) and @Jason-Vaughan (Jason Vaughan) are now listed in `paper/paper.md` and `CITATION.cff` (#139).
+
 **`sgm-index` no longer wipes a good index.** Thanks @Beehtrix (#134, closes #130): a missing notes folder now exits 1 before `BRAIN_INDEX_DIR` is touched, a run that finds zero chunks keeps an existing non-empty index and exits non-zero, no `(0, 0)` array is written, and `sgm-doctor` reports a zero-row index as `[FAIL]`.
 
 **Docs: README badge for the Awesome AI Agents listing.** Thanks @NipunaRanasinghe (#127): the README now carries an "Emerging in Awesome AI Agents" badge that links to the project's entry in the emerging list, the same entry that was added in NipunaRanasinghe/awesome-ai-agents#278.

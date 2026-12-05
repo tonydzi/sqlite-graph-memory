@@ -9,6 +9,14 @@ authors:
     given-names: Anton
     orcid: "https://orcid.org/0000-0001-7408-3054"
     affiliation: "Palo Alto AI Research Lab"
+  - family-names: Gupta
+    given-names: Vardhman
+    orcid: "https://orcid.org/0009-0006-7261-9875"
+    affiliation: "PicadoLabs"
+  - family-names: Vaughan
+    given-names: Jason
+    orcid: "https://orcid.org/0009-0005-0467-6475"
+    affiliation: "Visual Works, LLC (TangleClaw)"
 repository-code: "https://github.com/tonydzi/sqlite-graph-memory"
 url: "https://github.com/tonydzi/sqlite-graph-memory"
 abstract: >-
