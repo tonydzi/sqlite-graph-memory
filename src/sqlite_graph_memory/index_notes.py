@@ -59,14 +59,24 @@ def _require_sentence_transformers():
     return sentence_transformers
 
 
-def chunks_of(text):
-    step = CHUNK_CHARS - CHUNK_OVERLAP
-    for start in range(0, max(len(text), 1), step):
+def _windows(text, step):
+    for start in range(0, len(text), step):
         c = text[start:start + CHUNK_CHARS].strip()
-        if len(c) >= 40:
+        if c:
             yield c
         if start + CHUNK_CHARS >= len(text):
             break
+
+
+def chunks_of(text):
+    found = False
+    for chunk in _windows(text, CHUNK_CHARS - CHUNK_OVERLAP):
+        if len(chunk) >= 40:
+            found = True
+            yield chunk
+    if not found:
+        # Keep sparse text once, without duplicating fragments across overlaps.
+        yield from _windows(text.strip(), CHUNK_CHARS)
 
 
 def fm_date(fm):
@@ -166,7 +176,8 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     missing/corrupt manifest/index or a changed chunking setting.
     ``encoder``, when given, is called as ``encoder.encode(texts)`` or
     ``encoder(texts)`` — inject a fake in tests so no model ever loads.
-    Returns {'chunks': int, 'files': int, 'new_texts': int}.
+    Returns row, indexed file, newly embedded text and skipped note counts,
+    plus whether an existing index was preserved after an empty run.
     """
     notes_dir = Path(notes_dir)
     out_dir = Path(out_dir) if out_dir is not None else Path('index')
@@ -206,24 +217,29 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     current_files = {}
     for p in notes:
         key = str(p)
-        st = p.stat()
         prev = old_files.get(key) if not do_full else None
-        if (isinstance(prev, dict)
-                and prev.get('size') == st.st_size
-                and prev.get('mtime') == st.st_mtime
-                and isinstance(prev.get('hash'), str)
-                and prev.get('hash')):
-            file_hash = prev['hash']
-        else:
-            file_hash = _file_hash(p)
+        try:
+            st = p.stat()
+            if (isinstance(prev, dict)
+                    and prev.get('size') == st.st_size
+                    and prev.get('mtime') == st.st_mtime
+                    and isinstance(prev.get('hash'), str)
+                    and prev.get('hash')):
+                file_hash = prev['hash']
+            else:
+                file_hash = _file_hash(p)
+        except OSError:
+            continue
         current_files[key] = {'size': st.st_size, 'mtime': st.st_mtime, 'hash': file_hash}
 
     if do_full:
         old_meta, old_emb, old_files = [], None, {}
         changed_or_new = set(current_files)
     else:
-        unchanged = {path for path, info in current_files.items()
-                     if old_files.get(path, {}).get('hash') == info['hash']}
+        # Older manifests also cached short notes for which they wrote no rows.
+        indexed_paths = {m['path'] for m in old_meta}
+        unchanged = {path for path in indexed_paths & current_files.keys()
+                     if old_files.get(path, {}).get('hash') == current_files[path]['hash']}
         changed_or_new = set(current_files) - unchanged
         kept_mask = [m['path'] in unchanged for m in old_meta]
         old_meta = [m for m, keep in zip(old_meta, kept_mask) if keep]
@@ -252,7 +268,8 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     # (0, 0) array that later crashes incremental re-index / recall (issue #130).
     if not meta:
         kept = _existing_index_nonempty(emb_path, meta_path)
-        return {'chunks': 0, 'files': 0, 'new_texts': 0, 'kept_existing': kept}
+        return {'chunks': 0, 'files': 0, 'new_texts': 0, 'skipped': len(notes),
+                'kept_existing': kept}
 
     np.save(emb_path, emb)
     meta_path.write_bytes(pickle.dumps(meta))
@@ -261,7 +278,7 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
 
     files = len({m['path'] for m in meta})
     return {'chunks': len(meta), 'files': files, 'new_texts': len(new_texts),
-            'kept_existing': False}
+            'skipped': len(notes) - files, 'kept_existing': False}
 
 
 def _existing_index_nonempty(emb_path, meta_path):
@@ -293,12 +310,13 @@ def main():
     out_dir = Path(os.getenv('BRAIN_INDEX_DIR', 'index'))
 
     result = build_index(notes_dir, out_dir=out_dir, full=args.full)
+    skipped = result.get('skipped', 0)
+    skip_summary = (' (%d %s skipped: empty or unreadable)' %
+                    (skipped, 'note' if skipped == 1 else 'notes')) if skipped else ''
     if result['chunks'] == 0:
-        if result.get('kept_existing'):
-            print('no indexable .md notes found under %s; existing index kept' % notes_dir,
-                  file=sys.stderr)
-        else:
-            print('no indexable .md notes found under %s' % notes_dir, file=sys.stderr)
+        kept = '; existing index kept' if result.get('kept_existing') else ''
+        print('no indexable .md notes found under %s%s%s' % (notes_dir, skip_summary, kept),
+              file=sys.stderr)
         raise SystemExit(1)
     if _ba.backend() == 'onnx':
         # Fetch the reranker too: otherwise the first recall from an MCP client is also
@@ -307,7 +325,8 @@ def main():
             _ba._onnx().prefetch()
         except Exception as exc:              # offline: the first recall fetches it instead
             print('reranker not prefetched (%s); the first recall will fetch it' % type(exc).__name__)
-    print('indexed %d chunks from %d files -> %s' % (result['chunks'], result['files'], out_dir))
+    print('indexed %d chunks from %d files%s -> %s' %
+          (result['chunks'], result['files'], skip_summary, out_dir))
 
 
 if __name__ == '__main__':

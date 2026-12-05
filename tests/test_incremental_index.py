@@ -403,3 +403,81 @@ def test_legacy_zero_by_zero_index_rebuilds_on_next_real_run(tmp_path):
     result = build_index(notes_dir, out_dir=out_dir, encoder=fake)
     assert result["chunks"] == 3
     assert len(fake.seen) == 3
+
+
+def test_readme_notes_and_skipped_count(tmp_path, monkeypatch, capsys):
+    notes = tmp_path / 'notes'
+    notes.mkdir()
+    bodies = {'project-ouzel': 'Built with [[tool-lanternfish]]',
+              'tool-lanternfish': 'written in Elixir',
+              'meeting-lighthouse': 'See [[project-ouzel]]'}
+    for name, body in bodies.items():
+        (notes / (name + '.md')).write_text(body, encoding='utf-8')
+    out = tmp_path / 'index'
+    monkeypatch.setenv('BRAIN_INDEX_DIR', str(out))
+    monkeypatch.setenv('SGM_BACKEND', 'torch')
+    monkeypatch.setattr(sys, 'argv', ['sgm-index', str(notes)])
+    monkeypatch.setattr(index_notes._ba, 'load_encoder', CountingFakeEncoder)
+
+    index_notes.main()
+    assert f'indexed 3 chunks from 3 files -> {out}' in capsys.readouterr().out
+    _, meta = load_index(out / '_brain_e5.npy', out / '_brain_e5_meta.pkl')
+    assert {row['title']: row['snippet'] for row in meta} == bodies
+
+    (notes / 'empty.md').write_text('---\ndate: 2026-01-01\n---\n  \n', encoding='utf-8')
+    for _ in range(2):
+        index_notes.main()
+        assert '1 note skipped' in capsys.readouterr().out
+
+
+def test_only_empty_note_reports_skip(tmp_path, monkeypatch, capsys):
+    (tmp_path / 'empty.md').write_text('  \n', encoding='utf-8')
+    monkeypatch.setenv('BRAIN_INDEX_DIR', str(tmp_path / 'index'))
+    monkeypatch.setattr(sys, 'argv', ['sgm-index', str(tmp_path)])
+    with pytest.raises(SystemExit) as exc:
+        index_notes.main()
+    assert exc.value.code == 1
+    assert '1 note skipped' in capsys.readouterr().err
+
+
+def test_retries_short_note_cached_without_rows(tmp_path, monkeypatch):
+    notes = tmp_path / 'notes'
+    notes.mkdir()
+    (notes / 'long.md').write_text(BODY_A, encoding='utf-8')
+    (notes / 'short.md').write_text('written in Elixir', encoding='utf-8')
+    out = tmp_path / 'index'
+    with monkeypatch.context() as legacy:
+        legacy.setattr(index_notes, 'chunks_of', lambda text: [text] if len(text) >= 40 else [])
+        build_index(notes, out, encoder=CountingFakeEncoder())
+    fake = CountingFakeEncoder()
+    result = build_index(notes, out, encoder=fake)
+    assert result['files'] == 2
+    assert fake.seen == ['passage: written in Elixir']
+
+
+def test_short_windows_preserve_content_without_duplicate_padding():
+    assert list(index_notes.chunks_of(' ' * 1001 + 'hello' + ' ' * 300)) == ['hello']
+    long_body = 'x' * 1000
+    assert list(index_notes.chunks_of(long_body + ' ' * 210 + 'tail')) == [long_body]
+
+
+def test_unreadable_note_is_counted_and_retried(tmp_path, monkeypatch):
+    notes = tmp_path / 'notes'
+    notes.mkdir()
+    (notes / 'short.md').write_text('written in Elixir', encoding='utf-8')
+    (notes / 'long.md').write_text(BODY_A, encoding='utf-8')
+    out = tmp_path / 'index'
+    file_hash = index_notes._file_hash
+
+    def deny_one(path):
+        if path.name == 'short.md':
+            raise PermissionError(path)
+        return file_hash(path)
+
+    with monkeypatch.context() as denied:
+        denied.setattr(index_notes, '_file_hash', deny_one)
+        result = build_index(notes, out, encoder=CountingFakeEncoder())
+        assert result['files'] == result['skipped'] == 1
+    fake = CountingFakeEncoder()
+    assert build_index(notes, out, encoder=fake)['skipped'] == 0
+    assert fake.seen == ['passage: written in Elixir']
