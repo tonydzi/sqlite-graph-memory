@@ -5,6 +5,9 @@ Pipeline: e5-base dense retrieve (top-60, dedup by file) -> optional 1-hop wikil
 graph expansion -> dense order (cross-encoder rerank only with --rerank) -> top-12.
 
 USAGE:
+  sgm-ask [options] [--] "question"
+  sgm-ask -h | --help | --version
+  sgm-ask -- "--help"                        # ask a question that starts with dashes
   python brain_ask.py "question"              # vector-only (Direct memory)
   python brain_ask.py --graph "question"      # vector + graph expansion (Associative)
   python brain_ask.py --ab "question"         # run BOTH, diff, log to SQLite (ab_recall)
@@ -537,15 +540,26 @@ def _parse_pool(args, env=None):
 
 def main():
     args = sys.argv[1:]
+    literal_query = []
+    if '--' in args:
+        separator = args.index('--')
+        args, literal_query = args[:separator], args[separator + 1:]
+    if '-h' in args or '--help' in args:
+        print(__doc__)
+        return
     if '--version' in args:
         from sqlite_graph_memory import __version__
         print('sgm-ask %s' % __version__)
         return
     pool, args = _parse_pool(args)
+    flags = {'--ask', '--graph', '--ab', '--ppr', '--rerank'}
+    for arg in args:
+        if arg.startswith('--') and arg not in flags:
+            print('sgm-ask: unknown option: %s' % arg, file=sys.stderr)
+            raise SystemExit(2)
     ask = '--ask' in args
     graph = '--graph' in args; ab = '--ab' in args
-    flags = {'--ask', '--graph', '--ab', '--ppr', '--rerank'}
-    query = ' '.join(a for a in args if a not in flags)
+    query = ' '.join([a for a in args if a not in flags] + literal_query)
     if not query or not EMB.exists():
         sys.stderr.write('need an embedding index (%s) and a query — run index_notes.py first\n' % EMB)
         if query and not EMB.exists():

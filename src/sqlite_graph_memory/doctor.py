@@ -185,6 +185,11 @@ def render(results):
 
 
 def main():
+    if '-h' in sys.argv[1:] or '--help' in sys.argv[1:]:
+        print('usage: sgm-doctor [-h]\n\n'
+              'Check Python, SQLite, dependencies, cached models, and the embedding index.\n\n'
+              '  -h, --help  show this help message and exit')
+        return 0
     text, fails = render(run_checks())
     print(text)
     return 1 if fails else 0

@@ -6,6 +6,8 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## Unreleased
 
+**CLI help and version no longer start work.** Thanks @muhammadfahrulazwar (#141, closes #133): `sgm-index --help`, `sgm-ask --help` and `sgm-doctor --help` print usage and exit before any indexing, recall or diagnostics; `sgm-index --version` prints the installed version; `sgm-ask` rejects an unknown long option with exit code 2 instead of embedding it as the query, and treats everything after `--` as literal query text.
+
 ## v0.3.10 - 2026-12-05
 
 **Benchmark adapters close before the workspace is removed.** Thanks @maoji-y (#138, closes #125): the optional adapter teardown now runs before the temporary directory is deleted, so an open `tangleclaw.db` no longer fails the run with `WinError 32` on Windows or masks the real benchmark error.
