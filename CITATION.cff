@@ -2,11 +2,21 @@ cff-version: 1.2.0
 message: "If you use sqlite-graph-memory in research or software, please cite it as below."
 title: "sqlite-graph-memory"
 type: software
+version: "0.3.10"
+date-released: "2026-11-14"
 authors:
   - family-names: Dziatkovskii
     given-names: Anton
     orcid: "https://orcid.org/0000-0001-7408-3054"
     affiliation: "Palo Alto AI Research Lab"
+  - family-names: Gupta
+    given-names: Vardhman
+    orcid: "https://orcid.org/0009-0006-7261-9875"
+    affiliation: "PicadoLabs"
+  - family-names: Vaughan
+    given-names: Jason
+    orcid: "https://orcid.org/0009-0005-0467-6475"
+    affiliation: "Visual Works, LLC (TangleClaw)"
 repository-code: "https://github.com/tonydzi/sqlite-graph-memory"
 url: "https://github.com/tonydzi/sqlite-graph-memory"
 abstract: >-

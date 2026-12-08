@@ -6,13 +6,29 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## Unreleased
 
+**CLI help and version no longer start work.** Thanks @muhammadfahrulazwar (#141, closes #133): `sgm-index --help`, `sgm-ask --help` and `sgm-doctor --help` print usage and exit before any indexing, recall or diagnostics; `sgm-index --version` prints the installed version; `sgm-ask` rejects an unknown long option with exit code 2 instead of embedding it as the query, and treats everything after `--` as literal query text.
+
+## v0.3.10 - 2026-12-05
+
+**Benchmark adapters close before the workspace is removed.** Thanks @maoji-y (#138, closes #125): the optional adapter teardown now runs before the temporary directory is deleted, so an open `tangleclaw.db` no longer fails the run with `WinError 32` on Windows or masks the real benchmark error.
+
+**Paper co-authors.** @Kaap10 (Vardhman Gupta) and @Jason-Vaughan (Jason Vaughan) are now listed in `paper/paper.md` and `CITATION.cff` (#139).
+
+**`sgm-index` no longer wipes a good index.** Thanks @Beehtrix (#134, closes #130): a missing notes folder now exits 1 before `BRAIN_INDEX_DIR` is touched, a run that finds zero chunks keeps an existing non-empty index and exits non-zero, no `(0, 0)` array is written, and `sgm-doctor` reports a zero-row index as `[FAIL]`.
+
 **Docs: README badge for the Awesome AI Agents listing.** Thanks @NipunaRanasinghe (#127): the README now carries an "Emerging in Awesome AI Agents" badge that links to the project's entry in the emerging list, the same entry that was added in NipunaRanasinghe/awesome-ai-agents#278.
+
+**Research-use issue form.** The "do not list" answer no longer promises privacy: a GitHub issue is public either way.
+
+This is library version 0.3.10. The older "Plugin 0.3.10" entry below numbered only the plugin package, while the library was still 0.3.9.
 
 ## Plugin 0.3.10 - 2026-11-16
 
 The directory rejected the previous package because an unverified organization cannot ship a local MCP server or executable files. `plugin/` now contains only a recall workflow skill, JSON metadata and an icon. It does not install or start a server. A separately configured `memory_recall` tool and prebuilt index are required; without that tool the skill explains the prerequisite and stops. The old launcher and lockfile remain outside the directory package in `examples/locked-mcp/`. Library version unchanged.
 
 ## v0.3.9 - 2026-11-14
+
+<!-- edited after release: the GitHub account bfs2021 no longer exists, so the handle is kept as plain text instead of a dead mention -->
 
 <!-- edited after release: the plugin paragraph described packaging that plugin 0.3.10 replaced; rewritten to point readers at the current package -->
 
@@ -22,7 +38,7 @@ The directory rejected the previous package because an unverified organization c
 
 **Credits that predate the credit gate.** `scripts/credit_gate.py` checks merges since 2026-10-19, so two earlier outside contributions were never named here: @HeaTTap wrote the first tests for `looks_like_entity()` and `_links_in()` (#6, shipped in bench-v0.1), and @Deva4287 corrected the README test status (#7, same release). Recorded now so the changelog names every outside author.
 
-**Recall: the PPR lane resolves `[[folder/note]]` and `[[note.md]]` links.** `ppr.build()` now normalises a wikilink target the way the 1-hop lane does, so `SGM_PPR=1` and the graph hop count the same edges instead of the PageRank lane silently dropping folder-qualified and `.md` targets. Thanks @bfs2021 (#108), who picked up #103.
+**Recall: the PPR lane resolves `[[folder/note]]` and `[[note.md]]` links.** `ppr.build()` now normalises a wikilink target the way the 1-hop lane does, so `SGM_PPR=1` and the graph hop count the same edges instead of the PageRank lane silently dropping folder-qualified and `.md` targets. Thanks to bfs2021 (#108), who picked up #103.
 
 **Docs: the Stop-hook ledger is telemetry, not a recall input.** `README.md` and `FOR-ROBOTS.md` now say where the per-turn ledger is introduced that recall never reads it, so past turns do not change what `brain_ask.py` or the MCP server return, and the crash-safety note no longer implies the Stop-hook sits on the recall path. Thanks @dbdefault (#112), who picked up #105.
 
@@ -68,11 +84,13 @@ Registry with this release.
 
 ## v0.3.6 - 2026-11-03
 
+<!-- edited after release: the GitHub account bfs2021 no longer exists, so the handle is kept as plain text instead of a dead mention -->
+
 **Light backend: recall without torch.** New extra `[lite]` runs the same two models (multilingual-e5-base and the mMiniLMv2 reranker) on ONNX Runtime from their official ONNX exports: 155 MB installed instead of ~2 GB, and on the hub one MCP recall took 7.0 s instead of 33.8 s through torch, with the same hits and scores (embeddings agree to 3e-7). It is picked automatically when installed; `SGM_BACKEND=torch|onnx` forces either, and an index built by one backend works with the other. `pick_device()` no longer imports torch on this path: on a Windows CPU laptop that import alone took 44 s and pushed the first MCP call past the client's tool timeout (2026-11-01). Models stay in the persistent Hugging Face cache (`SGM_MODEL_CACHE` overrides), and `sgm-index` fetches the reranker too, so the first recall is not also a download. `sgm-doctor` reports the light backend. Install commands in README keep `[embeddings]` until `[lite]` is on PyPI.
 
 **`sgm-turnstate-show`: a corrupt ledger gets one line, not a traceback.** When `TURNSTATE_DB` is not a SQLite file the command now prints `not a database: <path>` on stderr and exits 1, leaving the file untouched; a missing ledger keeps its friendly line. Thanks @ShahadatTest (#77), who picked up #74.
 
-**`sgm-stats`: a wikilink inside inline code is no longer a graph edge.** `_links_in` already ignored fenced blocks; it now ignores inline code spans too, so an example like `` `[[x]]` `` stops inflating the link counts. Thanks @bfs2021 (#78), who picked up #72.
+**`sgm-stats`: a wikilink inside inline code is no longer a graph edge.** `_links_in` already ignored fenced blocks; it now ignores inline code spans too, so an example like `` `[[x]]` `` stops inflating the link counts. Thanks to bfs2021 (#78), who picked up #72.
 
 **`sgm-stats --json` on an empty folder prints JSON.** A cron script that parses the output now gets an object with `verdict: fail`, `exit_code: 2` and an `error` field instead of plain text; the exit code stays 2 and plain mode is unchanged. Thanks @sharmao07 (#79), who picked up #73.
 

@@ -31,6 +31,18 @@ def test_full_index_ok(tmp_path):
     assert doctor.check_index(tmp_path)[0] == doctor.OK
 
 
+def test_zero_row_index_is_not_ok(tmp_path):
+    """Issue #130: an index with zero rows must fail, not report All good."""
+    import pickle
+    import numpy as np
+    np.save(tmp_path / "_brain_e5.npy", np.zeros((0, 4), dtype="float32"))
+    (tmp_path / "_brain_e5_meta.pkl").write_bytes(pickle.dumps([]))
+    status, what, fix = doctor.check_index(tmp_path)
+    assert status == doctor.FAIL
+    assert "zero" in what.lower()
+    assert "sgm-index" in fix
+
+
 def test_empty_or_truncated_index_fails(tmp_path):
     (tmp_path / "_brain_e5.npy").touch()
     (tmp_path / "_brain_e5_meta.pkl").touch()

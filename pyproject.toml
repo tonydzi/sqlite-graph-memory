@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "sqlite-graph-memory"
-version = "0.3.9"
+version = "0.3.10"
 description = "Associative memory for LLM agents: Graph RAG over a folder of markdown notes, in one SQLite file, with no server to run."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -64,7 +64,7 @@ lite = [
 embeddings = [
   "sentence-transformers>=2.6",
   "numpy<2; sys_platform == 'darwin' and platform_machine == 'x86_64'",
-  "transformers<4.50; sys_platform == 'darwin' and platform_machine == 'x86_64'",
+  "transformers<4.58; sys_platform == 'darwin' and platform_machine == 'x86_64'",
   "sentence-transformers<5; sys_platform == 'darwin' and platform_machine == 'x86_64'",
 ]
 

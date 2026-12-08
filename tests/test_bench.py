@@ -2,9 +2,12 @@
 """The bench's scorer and gate, without any model: the parts every submission relies on."""
 import copy
 import json
+import sqlite3
 import subprocess
 import sys
 from pathlib import Path
+
+import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'bench'))
@@ -151,6 +154,48 @@ def test_tangleclaw_style_adapter_and_leaderboard_result():
                           '--reproduce', 'tangleclaw-style', '--tolerance', '0'],
                          capture_output=True, text=True)
     assert rep.returncode == 0, rep.stdout + rep.stderr
+
+
+@pytest.mark.parametrize('failure', [None, 'setup', 'ask'])
+def test_benchmark_closes_tangleclaw_workspace(monkeypatch, tmp_path, failure):
+    import run as bench_run
+
+    path, mod, kwargs = bench_run.find_system('tangleclaw-style')
+    adapter = mod.make(**kwargs)
+    setup, ask = adapter.setup, adapter.ask
+    connection = workspace = None
+
+    def setup_and_record(vault, work):
+        nonlocal connection, workspace
+        setup(vault, work)
+        connection, workspace = adapter.con, work
+        if failure == 'setup':
+            raise RuntimeError('setup failed')
+
+    def ask_or_fail(question):
+        if failure == 'ask':
+            raise RuntimeError('ask failed')
+        return ask(question)
+
+    monkeypatch.setattr(adapter, 'setup', setup_and_record)
+    monkeypatch.setattr(adapter, 'ask', ask_or_fail)
+    monkeypatch.setattr(mod, 'make', lambda **_: adapter)
+    monkeypatch.setattr(bench_run, 'find_system', lambda _: (path, mod, kwargs))
+    monkeypatch.setattr(bench_run.tempfile, 'tempdir', str(tmp_path))
+    monkeypatch.setattr(sys, 'argv', ['run.py', '--system', 'tangleclaw-style', '--limit', '1'])
+
+    try:
+        if failure is None:
+            assert bench_run.main() == 0
+        else:
+            with pytest.raises(RuntimeError, match=f'{failure} failed'):
+                bench_run.main()
+        assert not workspace.exists()
+        with pytest.raises(sqlite3.ProgrammingError, match='closed database'):
+            connection.execute('SELECT 1')
+    finally:
+        if connection is not None:
+            connection.close()
 
 
 def test_plain_rag_adapter_and_leaderboard_result():
