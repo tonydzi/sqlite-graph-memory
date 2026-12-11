@@ -88,6 +88,18 @@ it added noise in pilot runs; a note's `superseded_by` link is still followed, s
 stay reachable. The test suite needs no model
 download or network.
 
+The retrieval knobs are themselves testable. `eval/run_ablation.py` scores a grid of
+configurations (expansion on or off, neighbour seeds, neighbour cap, dense pool size,
+entity gate) on one gold file, reusing the same pipeline functions as the query command.
+The dense pass runs once per question and each cell slices the widest pool, so only the
+rerank repeats. The default grid changes one axis at a time against the 1-hop
+configuration, and a `--grid` argument takes multi-axis cells. Besides the retrieval
+metrics, each cell reports how often the entity gate suppressed the hop, how often
+neighbours entered the pool, and how much they reordered the top 12, which separates "the
+graph did nothing" from "the graph reordered results without changing the answer". A
+`--pool` override changes the dense pool without changing the default of 60, so pool-size
+sweeps can be repeated on another vault.
+
 # Research impact statement
 
 The protocol and pilot telemetry are in a companion preprint
@@ -121,6 +133,14 @@ ablation. Retrieval can succeed while the answer is withheld: the reranker thres
 discards every paraphrase answer (false abstain 1.00 on that class). With so few
 questions per class the numbers are directional, significance was not assessed, and they come from one
 synthetic vault.
+
+The leaderboard accepts adapters for other memory designs. One CI-reproduced reference row,
+`tangleclaw-style`, is a standard-library pipeline in the style of TangleClaw's markdown
+continuity (BM25 with SQLite FTS5, 1-hop wikilinks and frontmatter `superseded_by` lineage).
+It matches BM25 on R@5 (0.77), resolves all 10 superseded-decision questions, abstains on
+all 10 absent-entity questions, and scores 0.00 on paraphrase, since it has no embedding
+model. It arrived as one adapter module with its result file and a test, which is the
+extension path the benchmark offers other projects.
 
 # AI usage disclosure
 
