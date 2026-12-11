@@ -2,13 +2,40 @@
 
 <!-- mcp-name: io.github.tonydzi/sqlite-graph-memory -->
 
+**Claude Code forgets what you decided yesterday. This remembers your notes.**
+
+Point it at the folder of markdown notes you already keep (an Obsidian vault works). Then you can:
+
+- **Ask** a question in plain words and get back the closest notes, by name.
+- **Connect** it to Claude Code, Cursor or Codex, so your assistant looks things up on its own.
+- **Follow** the links between your notes to the one a plain search misses.
+- **Keep** your notes as they are: it only reads them, and the index stays on your computer.
+- **Check** on your own notes whether the links helped: `--ab` shows plain search and link-following side by side. How much the links add depends on your notes and the question.
+
+![A question is typed into sgm-ask --ab --rerank: in which programming language is the tool behind Project Ouzel written. The list that comes back has the note tool-lanternfish in second place, marked as found through a link, and the next command prints its line: Lanternfish is written in Elixir](docs/quick.gif)
+
+## Install
+
+With Python 3.12 (on some Macs a newer Python quietly gets an old release that has no `[lite]`):
+
+```bash
+pip install 'sqlite-graph-memory[lite]'
+```
+
+Then `sgm-index ./notes` reads your notes (the first run downloads about 1.1 GB of search models, once) and `sgm-ask --ab "your question"` lists the closest notes, plain search and link-following side by side. It always returns the nearest ones, so read the top hit before trusting it. The clip above adds `--rerank`, a second ranking pass that is off by default. No account and no API key. To plug it into your assistant, see [Install in your client](#install-in-your-client).
+
+## People who built this with us
+
+Fourteen people outside the lab have work merged here:
+[@Jason-Vaughan](https://github.com/Jason-Vaughan) · [@Kaap10](https://github.com/Kaap10) · [@Deva4287](https://github.com/Deva4287) · [@maoji-y](https://github.com/maoji-y) · [@dbdefault](https://github.com/dbdefault) · [@Vamsi-2581](https://github.com/Vamsi-2581) · [@sharmao07](https://github.com/sharmao07) · [@ShahadatTest](https://github.com/ShahadatTest) · [@NipunaRanasinghe](https://github.com/NipunaRanasinghe) · [@BiswasNehaa](https://github.com/BiswasNehaa) · [@Khushbu677](https://github.com/Khushbu677) · [@HeaTTap](https://github.com/HeaTTap) · [@Beehtrix](https://github.com/Beehtrix) · [@muhammadfahrulazwar](https://github.com/muhammadfahrulazwar)
+
+What each of them did is in the [CHANGELOG](CHANGELOG.md), by handle. Want your name here? There is [a queue of scoped issues](#contributors-welcome--and-there-is-a-queue), free to take.
+
 [![tonydzi/sqlite-graph-memory MCP server](https://glama.ai/mcp/servers/tonydzi/sqlite-graph-memory/badges/score.svg)](https://glama.ai/mcp/servers/tonydzi/sqlite-graph-memory) [![PyPI](https://img.shields.io/pypi/v/sqlite-graph-memory)](https://pypi.org/project/sqlite-graph-memory/) [![tests](https://img.shields.io/github/actions/workflow/status/tonydzi/sqlite-graph-memory/tests.yml?label=tests)](https://github.com/tonydzi/sqlite-graph-memory/actions/workflows/tests.yml) [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.tonydzi%2Fsqlite--graph--memory-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=sqlite-graph-memory) [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE) [![Emerging in Awesome AI Agents](https://img.shields.io/badge/Emerging_in-Awesome_AI_Agents-0969da)](https://github.com/NipunaRanasinghe/awesome-ai-agents/blob/main/EMERGING.md)
 
-**Memory for Claude Code, Cursor and Codex over the markdown notes you already keep. It follows your `[[wikilinks]]` to the note a plain vector search misses. One SQLite file, no LLM API key, MIT.**
+## How it differs from the neighbours
 
 For people who keep a folder of markdown notes (an Obsidian vault works) and want their coding agent to recall what they already wrote, without a memory service that rewrites it for them.
-
-**How it differs from the neighbours**
 
 | | sqlite-graph-memory | basic-memory | mem0, Graphiti, cognee |
 |---|---|---|---|
@@ -265,8 +292,10 @@ It fits [Andrej Karpathy's LLM Wiki pattern](https://gist.github.com/karpathy/44
 ```bash
 pip install 'sqlite-graph-memory[lite]'
 sgm-index ./notes
-sgm-ask --ab "In which programming language is the tool behind Project Ouzel written?"
+sgm-ask --ab --rerank "In which programming language is the tool behind Project Ouzel written?"
 ```
+
+`--rerank` adds a second ranking pass, off by default since 0.3.7. This example needs it: without the flag both lists come out the same for this question (checked on 0.3.10, 11 Dec 2026).
 
 On an Intel Mac, use Python 3.12 with `pip install`. On a newer Python it can quietly install 0.3.5, which has no `[lite]`.
 
