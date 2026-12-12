@@ -6,6 +6,10 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## Unreleased
 
+
+## v0.3.11 - 2026-12-12
+
+**A note that fails to read once is no longer dropped from the index.** If a file cannot be read during an incremental run (a sync in progress, a lock), `sgm-index` keeps its previous rows until the next run instead of removing the note from search.
 **README opens with what it does for you.** The first screen is now one plain sentence, five things you can do, a 15-second recording of a real question and the note that answers it (`docs/quick.gif`, rendered by `docs/quick.sh`), the one-line install and the names of the fourteen outside contributors. The comparison with neighbouring projects moved below it unchanged. Recording the clip showed that the "Three commands" example no longer printed the output shown under it: the rerank has been off by default since 0.3.7, and without it the graph list equals the vector list for that question. The command now passes `--rerank` and says why.
 
 **CLI help and version no longer start work.** Thanks @muhammadfahrulazwar (#141, closes #133): `sgm-index --help`, `sgm-ask --help` and `sgm-doctor --help` print usage and exit before any indexing, recall or diagnostics; `sgm-index --version` prints the installed version; `sgm-ask` rejects an unknown long option with exit code 2 instead of embedding it as the query, and treats everything after `--` as literal query text.

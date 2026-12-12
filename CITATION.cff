@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use sqlite-graph-memory in research or software, please cite it as below."
 title: "sqlite-graph-memory"
 type: software
-version: "0.3.10"
-date-released: "2026-11-14"
+version: "0.3.11"
+date-released: "2026-12-12"
 authors:
   - family-names: Dziatkovskii
     given-names: Anton

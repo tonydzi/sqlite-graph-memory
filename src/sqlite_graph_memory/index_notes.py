@@ -230,6 +230,10 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
             else:
                 file_hash = _file_hash(p)
         except OSError:
+            # A transient read error must not drop a note that is already indexed:
+            # keep its previous record so its rows survive until the next run.
+            if isinstance(prev, dict) and isinstance(prev.get('hash'), str):
+                current_files[key] = prev
             continue
         current_files[key] = {'size': st.st_size, 'mtime': st.st_mtime, 'hash': file_hash}
 
