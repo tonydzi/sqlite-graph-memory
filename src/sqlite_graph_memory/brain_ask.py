@@ -50,6 +50,10 @@ RERANK_MODEL = 'cross-encoder/mmarco-mMiniLMv2-L12-H384-v1'
 TOPK_RETRIEVE = 60
 TOPN = 12
 GHOPS, GMAX = 15, 40   # graph-expansion: expand from top-GHOPS hits, add at most GMAX neighbours
+# Dense-order blend for 1-hop neighbours: w * parent_sim + (1 - w) * self_sim.
+# Measured on bench/vault (250-q gold + 69-q bench): 0.5 lifts bridge R@12 from 0.181 to 0.425
+# without hurting title/body/heading nDCG@12.
+GRAPH_PARENT_WEIGHT = 0.5
 
 # Known single-token product/tool names for the entity gate (see looks_like_entity).
 # Extend with the tools/projects that appear in YOUR vault.
@@ -346,6 +350,43 @@ def _resolve_target_chunks(tgt, by_base, meta, root=None):
     return exact if exact else suffix_matches
 
 
+def _walk_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, root=None,
+               only_superseded=False):
+    """Follow 1-hop OUTGOING wikilinks from `base_order[:ghops]` -> (added, parent_sims)."""
+    added = []
+    parent_sims = {}
+    if not base_order:
+        return added, parent_sims
+    by_base = by_base or index_by_basename(meta)
+    if root is None:
+        root = getattr(by_base, 'root', None)
+    if root is None:
+        root = vault_root(meta)
+    in_base = set(base_order)
+    seen = set(base_order)
+    for i in base_order[:ghops]:
+        targets = _superseded_links_in(meta[i]['path']) if only_superseded else _links_in(meta[i]['path'])
+        psim = float(sims[i])
+        for tgt in targets:
+            idxs = _resolve_target_chunks(tgt, by_base, meta, root=root)
+            if not idxs:
+                continue
+            best = max(idxs, key=lambda j: sims[j])   # best chunk of neighbour for THIS query
+            if best in in_base:
+                continue
+            if best not in parent_sims or psim > parent_sims[best]:
+                parent_sims[best] = psim
+            if best in seen:
+                continue
+            seen.add(best)
+            added.append(best)
+            if len(added) >= gmax:
+                break
+        if len(added) >= gmax:
+            break
+    return added, parent_sims
+
+
 def expand_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, root=None,
                  only_superseded=False):
     """Follow 1-hop OUTGOING wikilinks from the top vector hits and return the neighbour
@@ -357,29 +398,44 @@ def expand_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, ro
 
     Bounded by ghops/gmax. CRASH-SAFETY: any failure returns [] and the caller degrades to
     vector-only -- worst case you get the old result, never an empty or broken recall."""
-    added = []
-    if not base_order: return added
+    if not base_order:
+        return []
     try:
-        by_base = by_base or index_by_basename(meta)
-        if root is None:
-            root = getattr(by_base, 'root', None)
-        if root is None:
-            root = vault_root(meta)
-        in_order = set(base_order)
-        for i in base_order[:ghops]:
-            targets = _superseded_links_in(meta[i]['path']) if only_superseded else _links_in(meta[i]['path'])
-            for tgt in targets:
-                idxs = _resolve_target_chunks(tgt, by_base, meta, root=root)
-                if not idxs: continue
-                best = max(idxs, key=lambda j: sims[j])   # best chunk of neighbour for THIS query
-                if best in in_order: continue
-                in_order.add(best); added.append(best)
-                if len(added) >= gmax: break
-            if len(added) >= gmax: break
+        added, _ = _walk_1hop(sims, meta, base_order, by_base=by_base, ghops=ghops, gmax=gmax,
+                              root=root, only_superseded=only_superseded)
+        return added
     except Exception as e:
         sys.stderr.write(("graph-expansion fell back to vector (%s)" % e) + chr(10))
         return []
-    return added
+
+
+def blend_graph_sims(sims, meta, base_order, added, by_base=None, ghops=GHOPS, gmax=GMAX,
+                     root=None, only_superseded=False, weight=GRAPH_PARENT_WEIGHT):
+    """Return a copy of `sims` where 1-hop `added` neighbours blend parent and own similarity.
+
+    Without a cross-encoder (`ce=None`), `expand_1hop()` only adds notes outside the dense
+    pool, so every added note sits below every pool member and cannot enter `topn=12`.
+    Blending `weight * best_parent_sim + (1 - weight) * sims[j]` (floored at `sims[j]`) lets
+    strong graph neighbours compete for top-12 while keeping rank order among siblings from
+    the same parent. CRASH-SAFETY: any failure returns `sims` unchanged."""
+    if not added or not base_order:
+        return sims
+    try:
+        _, parent_sims = _walk_1hop(sims, meta, base_order, by_base=by_base, ghops=ghops,
+                                    gmax=max(gmax, len(added)), root=root,
+                                    only_superseded=only_superseded)
+        if not parent_sims:
+            return sims
+        out = np.array(sims, copy=True)
+        for j in added:
+            if j in parent_sims:
+                blended = weight * parent_sims[j] + (1.0 - weight) * float(sims[j])
+                if blended > out[j]:
+                    out[j] = blended
+        return out
+    except Exception as e:
+        sys.stderr.write(("graph-score blend fell back to dense (%s)" % e) + chr(10))
+        return sims
 
 
 def rerank_enabled(env=None, argv=None):
@@ -599,15 +655,16 @@ def main():
 
     # dense order by default; the cross-encoder runs only when asked (--rerank / SGM_RERANK=1)
     ce = load_reranker(dev) if rerank_enabled(argv=args) else None
-    def rerank(cand):
+    def rerank(cand, cand_sims=sims):
         if not ppr_stems:
-            return rerank_candidates(ce, query, cand, meta, sims=sims)
-        full = rerank_candidates(ce, query, cand, meta, topn=None, sims=sims)   # fusion needs the tail
+            return rerank_candidates(ce, query, cand, meta, sims=cand_sims)
+        full = rerank_candidates(ce, query, cand, meta, topn=None, sims=cand_sims)   # fusion needs the tail
         return fuse_ppr(full, meta, ppr_stems, TOPN)
 
     # --ab: run BOTH paths in ONE process, diff, log. Answers "does graph REALLY help?"
     if ab:
-        A = rerank(base_order); B = rerank(graph_order)
+        ab_sims = blend_graph_sims(sims, meta, base_order, added) if (ce is None and added) else sims
+        A = rerank(base_order); B = rerank(graph_order, cand_sims=ab_sims)
         a_paths = {meta[i]['path'] for i, _ in A}
         promoted = [(r, meta[i]['title']) for r, (i, _) in enumerate(B, 1)
                     if i in graph_set]                        # graph notes that reached top-N
@@ -669,9 +726,13 @@ def main():
         sup_added = expand_1hop(sims, meta, base_order, only_superseded=True)
         order = base_order + sup_added
         graph_set = set(sup_added)
+        eff_sims = (blend_graph_sims(sims, meta, base_order, sup_added, only_superseded=True)
+                    if ce is None and sup_added else sims)
     else:
         order = graph_order if graph else base_order
-    reranked = rerank(order)
+        eff_sims = (blend_graph_sims(sims, meta, base_order, added)
+                    if graph and ce is None and added else sims)
+    reranked = rerank(order, cand_sims=eff_sims)
     scope = 'all' + (' /graph+%d' % len(graph_set) if graph else '') + (' /ppr' if ppr_stems else '')
     lines = [f'QUERY: {query}', f'(scope={scope}; e5 {len(order)} files -> {"rerank" if ce is not None else "dense"}; {len(meta)} chunks)', '']
     if ask:
