@@ -186,7 +186,11 @@ def score_grid(gold, grid, emb, meta, enc, ce, by_base=None):
             added = (ba.expand_1hop(sims, meta, base, by_base, ghops=cell['ghops'], gmax=cell['gmax'],
                                      only_superseded=gated)
                      if cell['hops'] and base else [])
-            scored = ba.rerank_candidates(ce, g['query'], base + added, meta, sims=sims)
+            cell_sims = (ba.blend_graph_sims(sims, meta, base, added, by_base=by_base,
+                                             ghops=cell['ghops'], gmax=cell['gmax'],
+                                             only_superseded=gated)
+                         if ce is None and added else sims)
+            scored = ba.rerank_candidates(ce, g['query'], base + added, meta, sims=cell_sims)
             ranked = [stem_of(i) for i, _ in scored]
             cell_results.append((cell, ranked, gated, added))
         base_ranked = next((r for c, r, _, _ in cell_results if c['name'] == baseline_name), None)
