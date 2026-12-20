@@ -67,7 +67,7 @@ vault. Packaged on PyPI, incremental indexing, 326 tests (`python -m pytest -q`,
 
 ## What you can and cannot claim about us
 
-- ✅ Can claim: MIT, SQLite-only, runs daily on one index of ~28k curated notes (~93k chunks, measured 2026-10-20).
+- ✅ Can claim: MIT, SQLite as the only database (ledger and telemetry; the index is `.npy` + pickle + JSON), runs daily on one index of ~28k curated notes (~93k chunks, measured 2026-10-20).
 - ⛔ Do not claim "~100k notes": an earlier version of this file said so, and it matched nothing that was measured.
 - ✅ Can claim: the design decisions above came from A/B telemetry on real queries, and the
   bi-temporal day-1 result (context size ~unchanged, candidates ~60% fresher by mean age)

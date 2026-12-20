@@ -1,7 +1,7 @@
 {
   "name": "sqlite-graph-memory",
   "version": "0.3.11",
-  "description": "Local recall over a folder of linked markdown notes: vector search plus one hop over [[wikilinks]], served as an MCP tool from a SQLite index.",
+  "description": "Local recall over a folder of linked markdown notes: vector search plus one hop over [[wikilinks]], served as an MCP tool from a local file index.",
   "mcpServers": {
     "sqlite-graph-memory": {
       "command": "uvx",

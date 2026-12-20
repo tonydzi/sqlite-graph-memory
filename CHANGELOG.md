@@ -6,6 +6,8 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## Unreleased
 
+**Descriptions no longer say the index is SQLite.** The search index is a NumPy `.npy` matrix, a pickle and a JSON manifest; SQLite holds only the per-turn ledger, the A/B log and optional eval results. The package, MCP registry, Gemini and marketplace descriptions, the README and the docs now say so. The README also gives the real first download with `[lite]`: about 1.6 GB (embedding model plus the optional reranker), not 1.1 GB. No change to indexing or recall.
+
 
 ## v0.3.11 - 2026-12-12
 
