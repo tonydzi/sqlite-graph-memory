@@ -6,6 +6,8 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## Unreleased
 
+**Fresh `[lite]` installs work again.** `tokenizers` 1.0.0 (2026-12-15) removed calls we use, so a new `[lite]` install crashed in `sgm-index` with `AttributeError: ... 'enable_truncation'`. The extra now requires `tokenizers<1`, and CI runs the light stack from the built wheel with the versions pip resolves. On v0.3.11 the workaround is `pip install "tokenizers<1"`, or `--with "tokenizers<1"` for `uvx`.
+
 **Descriptions no longer say the index is SQLite.** The search index is a NumPy `.npy` matrix, a pickle and a JSON manifest; SQLite holds only the per-turn ledger, the A/B log and optional eval results. The package, MCP registry, Gemini and marketplace descriptions, the README and the docs now say so. The README also gives the real first download with `[lite]`: about 1.6 GB (embedding model plus the optional reranker), not 1.1 GB. No change to indexing or recall.
 
 

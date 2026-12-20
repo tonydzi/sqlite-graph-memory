@@ -81,6 +81,15 @@ jobs:
         run: |
           python -m venv /tmp/clean
           /tmp/clean/bin/pip install dist/*.whl
+      - name: the [lite] extra must work with the newest dependencies pip resolves
+        # The pytest job does not install [lite], so its tests are skipped there, and the
+        # resolve step above never imports it. tokenizers 1.0 broke every fresh install
+        # that way. This runs the light stack from the wheel; no model is downloaded.
+        run: |
+          python -m venv /tmp/lite
+          /tmp/lite/bin/pip install "$(echo dist/*.whl)[lite]" pytest
+          /tmp/lite/bin/python -c "from sqlite_graph_memory import onnx_backend; assert onnx_backend.available()"
+          /tmp/lite/bin/python -m pytest -rs tests/test_onnx_backend.py
       - name: every advertised command must start
         run: |
           for cmd in sgm-index sgm-ask sgm-mcp sgm-turnstate-hook sgm-turnstate-show sqlite-graph-memory; do
