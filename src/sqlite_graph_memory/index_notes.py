@@ -326,12 +326,13 @@ def main():
               file=sys.stderr)
         raise SystemExit(1)
     if _ba.backend() == 'onnx':
-        # Fetch the reranker too: otherwise the first recall from an MCP client is also
-        # a ~470 MB download and runs into the client's tool timeout.
+        # Fetch the reranker too. Recall loads it only with --rerank / SGM_RERANK=1; without
+        # this, the first such recall from an MCP client is also a ~470 MB download and
+        # runs into the client's tool timeout.
         try:
             _ba._onnx().prefetch()
-        except Exception as exc:              # offline: the first recall fetches it instead
-            print('reranker not prefetched (%s); the first recall will fetch it' % type(exc).__name__)
+        except Exception as exc:              # offline: the first reranked recall fetches it
+            print('reranker not prefetched (%s); the first recall with rerank on will fetch it' % type(exc).__name__)
     print('indexed %d chunks from %d files%s -> %s' %
           (result['chunks'], result['files'], skip_summary, out_dir))
 

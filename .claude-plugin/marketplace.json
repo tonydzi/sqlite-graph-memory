@@ -5,7 +5,7 @@
     "url": "https://github.com/tonydzi"
   },
   "metadata": {
-    "description": "Recall over your markdown notes: vector search plus your [[wikilinks]] as a graph, in SQLite.",
+    "description": "Recall over your markdown notes: vector search plus your [[wikilinks]] as a graph, in local files.",
     "version": "0.3.10"
   },
   "plugins": [

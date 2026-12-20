@@ -22,7 +22,7 @@ With Python 3.12 (on some Macs a newer Python quietly gets an old release that h
 pip install 'sqlite-graph-memory[lite]'
 ```
 
-Then `sgm-index ./notes` reads your notes (the first run downloads about 1.1 GB of search models, once) and `sgm-ask --ab "your question"` lists the closest notes, plain search and link-following side by side. It always returns the nearest ones, so read the top hit before trusting it. The clip above adds `--rerank`, a second ranking pass that is off by default. No account and no API key. To plug it into your assistant, see [Install in your client](#install-in-your-client).
+Then `sgm-index ./notes` reads your notes (the first run downloads about 1.6 GB of search models, once) and `sgm-ask --ab "your question"` lists the closest notes, plain search and link-following side by side. It always returns the nearest ones, so read the top hit before trusting it. The clip above adds `--rerank`, a second ranking pass that is off by default. No account and no API key. To plug it into your assistant, see [Install in your client](#install-in-your-client).
 
 ## People who built this with us
 
@@ -132,12 +132,12 @@ Already installed with pip? Replace `uvx --python 3.12 --with ... sqlite-graph-m
 **Your agent forgets everything between sessions, and plain vector search gives it back
 flat, unrelated chunks. This gives it associative recall over your own markdown notes:
 vector search finds the entry points, the `[[wikilinks]]` you already wrote are the graph.
-One SQLite file, no graph database, no ETL pass, no server.**
+The index is a few local files: no graph database, no ETL pass, no server.**
 
 
 ## Quick start
 1. Install Python 3.12, then run `pip install 'sqlite-graph-memory[lite]'`.
-2. Build the search index from your notes folder: `sgm-index ./notes`. The first run downloads about 1.1 GB of search models, once.
+2. Build the search index from your notes folder: `sgm-index ./notes`. The first run downloads about 1.6 GB of search models, once.
 3. Ask a question: `sgm-ask --ab "your question here"`.
 
 **Done when:** step 3 prints two lists, "DIRECT memory" and "ASSOCIATIVE memory", with the names of your notes. A note marked `<== +graph` was found only through a link. To let your assistant use it, see [Install in your client](#install-in-your-client) above.
@@ -156,7 +156,7 @@ This section is documentation for you to check, not a command: if a step looks w
 - You run locally in Claude Code, Codex, Cursor or another MCP client, with shell access. A web chat cannot install this.
 - OS: macOS, Linux or Windows. Commands are given for bash/zsh and for PowerShell.
 - `uv` (provides `uvx` and a pinned Python 3.12). Check `uvx --version`. If it is missing, show the human the official command from https://docs.astral.sh/uv/getting-started/installation/ and let them run or approve it. No `curl | sh` from you.
-- Network on the first run and about 1.3 GB of free disk: about 155 MB of software (`[lite]`, ONNX Runtime, no PyTorch) plus about 1.1 GB of model files in the Hugging Face cache, downloaded once on the first index or recall. `[embeddings]` (PyTorch, about 0.9 to 2 GB) is only for a GPU.
+- Network on the first run and about 1.8 GB of free disk: about 155 MB of software (`[lite]`, ONNX Runtime, no PyTorch) plus about 1.6 GB of model files in the Hugging Face cache (the embedding model, 1.1 GB, and the optional reranker, 0.5 GB), downloaded once by the first `sgm-index`. `[embeddings]` (PyTorch, about 0.9 to 2 GB) is only for a GPU.
 - Python 3.9 or newer if you use `pip` instead of `uvx`; 3.12 is the tested choice.
 - No account, API key or token is needed.
 - Ask the human: (1) the notes folder to index (for a first test suggest a new `notes` folder with three made-up notes); (2) a free folder for the index (default below is `~/.sgm-index`; if it exists, pick another name); (3) which client to connect; (4) approval before you edit any client config. Before indexing real notes, remind them that recalled fragments become part of the chat and so reach the model provider of your client.
@@ -263,7 +263,7 @@ For a clone, run `pip install -e '.[lite]' pytest` in a virtual environment, the
 
 - Claude Code: `claude mcp remove sqlite-graph-memory`. Codex: delete the `[mcp_servers.sqlite-graph-memory]` table from `config.toml`, or restore the backup you made. Other clients: remove the same entry from their `mcpServers` block.
 - pip route: `pip uninstall sqlite-graph-memory`. The `uvx` route installs nothing permanent.
-- The index folder and the notes belong to the human. Tell them where the index is; delete it only if they ask (it is rebuilt by `sgm-index`). The model files stay in the Hugging Face cache (about 1.1 GB) until the human clears it.
+- The index folder and the notes belong to the human. Tell them where the index is; delete it only if they ask (it is rebuilt by `sgm-index`). The model files stay in the Hugging Face cache (about 1.6 GB with `[lite]`) until the human clears it.
 - Files `sgm-ask` left in the folder where you ran it: `turnstate.db` and `_brain_answer.txt`. Remove only those you created, after telling the human.
 
 ### Rules for the agent
@@ -348,7 +348,9 @@ memory layer of a personal "second brain" agent setup: vector search finds the e
 points, the `[[wikilinks]]` you already wrote by hand are the graph, and dense similarity
 orders what the hop dragged in (a cross-encoder rerank is opt-in with `--rerank`; see below
 for why it is no longer the default).
-SQLite is the only database ([`schema.sql`](src/sqlite_graph_memory/schema.sql)).
+SQLite is the only database, and it holds the per-turn ledger, the A/B log and optional eval results
+([`schema.sql`](src/sqlite_graph_memory/schema.sql)). The search index is not in it: that is a NumPy
+`.npy` matrix, a pickle with the chunk metadata and a JSON manifest.
 
 Status: **pilot**, and the word is load-bearing: it runs daily in one real setup (an index of ~28k curated notes, ~93k chunks, rebuilt nightly from a ~270k-file
 Obsidian vault driven by Claude Code), but it is deliberately minimal and makes no attempt
@@ -377,7 +379,7 @@ For a single-user agent over a markdown knowledge base, all three are overkill:
   Since 0.3.7 it is off by default and stays available as `--rerank` / `SGM_RERANK=1`.
 
 So the pilot's bet: *vector retrieval for entry points, hand-curated wikilinks for
-association, SQLite for everything that must persist.* All steps live in one file,
+association, SQLite for the ledger and telemetry.* All steps live in one file,
 `brain_ask.py`, in that order.
 
 ## Architecture
@@ -671,7 +673,7 @@ Seven other changes were rejected by the same ruler, under one rule fixed in adv
 | Qwen3-Reranker-0.6B | title −0.111 nDCG at 12x the cost -> **rejected** |
 | BM25 + RRF hybrid | temporal −0.035 -> **merged switched off** (in the home pipeline, not in this package) |
 | heading-path prefix in every chunk | body −0.023, temporal −0.035 -> **reverted** |
-| `sqlite-vec` (vec0) | full scan 11.99 s vs 0.14 s for a plain SQLite table, and its ANN missed 1.2 hits of 60 -> vectors live in SQLite, **the extension does not** |
+| `sqlite-vec` (vec0) | full scan 11.99 s vs 0.14 s for a plain SQLite table, and its ANN missed 1.2 hits of 60 -> **rejected**; this package keeps vectors in a NumPy `.npy` file |
 | bi-temporal demotion of superseded notes | temporal +0.130 nDCG on a 41-question temporal set, but title −0.012 -> **merged behind a flag, default off** (in the home pipeline, not in this package) |
 
 The two rows marked "home pipeline" are not in this package: BM25 fusion and superseded-note
