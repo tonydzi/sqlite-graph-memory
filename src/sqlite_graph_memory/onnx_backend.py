@@ -14,7 +14,7 @@ pinned by tests/test_onnx_backend.py against sentence-transformers outputs.
 
 Models are cached by huggingface_hub in its persistent cache (HF_HUB_CACHE, default
 ~/.cache/huggingface/hub), never in the system temp dir, so Windows cleanup does not
-force a second 1.6 GB download. SGM_MODEL_CACHE overrides the folder.
+force a second download. SGM_MODEL_CACHE overrides the folder.
 
 Input:  lists of strings (encode) or (query, passage) pairs (predict).
 Output: float32 numpy arrays shaped like the sentence-transformers calls they replace.
@@ -49,10 +49,15 @@ def _fetch(repo, files):
     return [hf_hub_download(repo, f, cache_dir=cache) for f in files]
 
 
-def prefetch():
-    """Fetch both models now, so the first recall is not also a 1.6 GB download."""
+def prefetch(rerank=False):
+    """Fetch the models a recall needs now, so the first recall is not also a download.
+
+    The embedding model (~1.1 GB) always; the reranker (~0.5 GB) only when asked, because
+    recall loads it only with --rerank / SGM_RERANK=1.
+    """
     _fetch(E5_REPO, E5_FILES)
-    _fetch(RERANK_REPO, RERANK_FILES)
+    if rerank:
+        _fetch(RERANK_REPO, RERANK_FILES)
 
 
 def _session(model_path):

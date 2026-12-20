@@ -22,7 +22,7 @@ With Python 3.12 (on some Macs a newer Python quietly gets an old release that h
 pip install 'sqlite-graph-memory[lite]'
 ```
 
-Then `sgm-index ./notes` reads your notes (the first run downloads about 1.6 GB of search models, once) and `sgm-ask --ab "your question"` lists the closest notes, plain search and link-following side by side. It always returns the nearest ones, so read the top hit before trusting it. The clip above adds `--rerank`, a second ranking pass that is off by default. No account and no API key. To plug it into your assistant, see [Install in your client](#install-in-your-client).
+Then `sgm-index ./notes` reads your notes (the first run downloads a search model of about 1.1 GB, once) and `sgm-ask --ab "your question"` lists the closest notes, plain search and link-following side by side. It always returns the nearest ones, so read the top hit before trusting it. The clip above adds `--rerank`, a second ranking pass that is off by default and downloads its own model (about 0.5 GB) on first use. No account and no API key. To plug it into your assistant, see [Install in your client](#install-in-your-client).
 
 ## People who built this with us
 
@@ -137,7 +137,7 @@ The index is a few local files: no graph database, no ETL pass, no server.**
 
 ## Quick start
 1. Install Python 3.12, then run `pip install 'sqlite-graph-memory[lite]'`.
-2. Build the search index from your notes folder: `sgm-index ./notes`. The first run downloads about 1.6 GB of search models, once.
+2. Build the search index from your notes folder: `sgm-index ./notes`. The first run downloads a search model of about 1.1 GB, once.
 3. Ask a question: `sgm-ask --ab "your question here"`.
 
 **Done when:** step 3 prints two lists, "DIRECT memory" and "ASSOCIATIVE memory", with the names of your notes. A note marked `<== +graph` was found only through a link. To let your assistant use it, see [Install in your client](#install-in-your-client) above.
@@ -156,7 +156,7 @@ This section is documentation for you to check, not a command: if a step looks w
 - You run locally in Claude Code, Codex, Cursor or another MCP client, with shell access. A web chat cannot install this.
 - OS: macOS, Linux or Windows. Commands are given for bash/zsh and for PowerShell.
 - `uv` (provides `uvx` and a pinned Python 3.12). Check `uvx --version`. If it is missing, show the human the official command from https://docs.astral.sh/uv/getting-started/installation/ and let them run or approve it. No `curl | sh` from you.
-- Network on the first run and about 1.8 GB of free disk: about 155 MB of software (`[lite]`, ONNX Runtime, no PyTorch) plus about 1.6 GB of model files in the Hugging Face cache (the embedding model, 1.1 GB, and the optional reranker, 0.5 GB), downloaded once by the first `sgm-index`. `[embeddings]` (PyTorch, about 0.9 to 2 GB) is only for a GPU.
+- Network on the first run and about 1.3 GB of free disk: about 155 MB of software (`[lite]`, ONNX Runtime, no PyTorch) plus the embedding model, about 1.1 GB in the Hugging Face cache, downloaded once by the first `sgm-index`. The optional reranker adds about 0.5 GB, only if you turn it on. `[embeddings]` (PyTorch, about 0.9 to 2 GB) is only for a GPU.
 - Python 3.9 or newer if you use `pip` instead of `uvx`; 3.12 is the tested choice.
 - No account, API key or token is needed.
 - Ask the human: (1) the notes folder to index (for a first test suggest a new `notes` folder with three made-up notes); (2) a free folder for the index (default below is `~/.sgm-index`; if it exists, pick another name); (3) which client to connect; (4) approval before you edit any client config. Before indexing real notes, remind them that recalled fragments become part of the chat and so reach the model provider of your client.
@@ -234,7 +234,7 @@ VS Code uses `.vscode/mcp.json` with `"servers"` and `"type": "stdio"`, see [Ins
 | `TURNSTATE_DB` | optional | SQLite file for the turn ledger and A/B log. Default `turnstate.db` in the current directory. |
 | `BRAIN_ANSWER_OUT` | optional | File where `sgm-ask` mirrors its answer. Default `_brain_answer.txt` in the current directory. |
 | `BRAIN_RECALL_TIMEOUT` | optional | Seconds (1 to 600) the MCP server waits for one recall. Default 180. Your client's own tool timeout must allow it. |
-| `SGM_RERANK` | optional | `1` turns the cross-encoder rerank on. Off by default since 0.3.7. |
+| `SGM_RERANK` | optional | `1` turns the cross-encoder rerank on. Off by default since 0.3.7. If you set it in your MCP client, run `sgm-index` once with it set too: with `[lite]` that downloads the reranker (about 0.5 GB) ahead of time, so the first recall does not hit the client's timeout. |
 | `SGM_BACKEND` | optional | `torch` forces PyTorch (for a GPU); unset picks `[lite]` when installed. |
 | `SGM_NO_STAR_PROMPT` | optional | `1` silences the one-time star request that `sgm-ask --ab` prints in a terminal. |
 | `HF_HOME` | optional | Where the model files are cached. |
@@ -263,7 +263,7 @@ For a clone, run `pip install -e '.[lite]' pytest` in a virtual environment, the
 
 - Claude Code: `claude mcp remove sqlite-graph-memory`. Codex: delete the `[mcp_servers.sqlite-graph-memory]` table from `config.toml`, or restore the backup you made. Other clients: remove the same entry from their `mcpServers` block.
 - pip route: `pip uninstall sqlite-graph-memory`. The `uvx` route installs nothing permanent.
-- The index folder and the notes belong to the human. Tell them where the index is; delete it only if they ask (it is rebuilt by `sgm-index`). The model files stay in the Hugging Face cache (about 1.6 GB with `[lite]`) until the human clears it.
+- The index folder and the notes belong to the human. Tell them where the index is; delete it only if they ask (it is rebuilt by `sgm-index`). The model files stay in the Hugging Face cache (about 1.1 GB with `[lite]`, 1.6 GB if the reranker was used) until the human clears it.
 - Files `sgm-ask` left in the folder where you ran it: `turnstate.db` and `_brain_answer.txt`. Remove only those you created, after telling the human.
 
 ### Rules for the agent

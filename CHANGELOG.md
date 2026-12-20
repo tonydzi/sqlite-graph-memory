@@ -8,7 +8,9 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 **Fresh `[lite]` installs work again.** `tokenizers` 1.0.0 (2026-12-15) removed calls we use, so a new `[lite]` install crashed in `sgm-index` with `AttributeError: ... 'enable_truncation'`. The extra now requires `tokenizers<1`, and CI now runs our tokenizer code from the installed wheel against the release pip resolves. On v0.3.11 the workaround is `pip install "tokenizers<1"`, or `--with "tokenizers<1"` for `uvx`.
 
-**Descriptions no longer say the index is SQLite.** The search index is a NumPy `.npy` matrix, a pickle and a JSON manifest; SQLite holds only the per-turn ledger, the A/B log and optional eval results. The package, MCP registry, Gemini and marketplace descriptions, the README and the docs now say so. The README also gives the real first download with `[lite]`: about 1.6 GB (embedding model plus the optional reranker), not 1.1 GB. No change to indexing or recall.
+**Descriptions no longer say the index is SQLite.** The search index is a NumPy `.npy` matrix, a pickle and a JSON manifest; SQLite holds only the per-turn ledger, the A/B log and optional eval results. The package, MCP registry, Gemini and marketplace descriptions, the README and the docs now say so. No change to indexing or recall.
+
+**`sgm-index` no longer downloads a reranker you have not turned on.** With `[lite]`, the first run fetched the cross-encoder (about 0.5 GB) even though the rerank has been off by default since 0.3.7. It now fetches only the embedding model, about 1.1 GB instead of 1.6 GB. With `SGM_RERANK=1` set, `sgm-index` still downloads the reranker ahead of time; otherwise the first `--rerank` recall does.
 
 
 ## v0.3.11 - 2026-12-12
