@@ -81,10 +81,11 @@ jobs:
         run: |
           python -m venv /tmp/clean
           /tmp/clean/bin/pip install dist/*.whl
-      - name: the [lite] extra must work with the newest dependencies pip resolves
+      - name: the [lite] extra must get a tokenizers release whose API we can call
         # The pytest job does not install [lite], so its tests are skipped there, and the
         # resolve step above never imports it. tokenizers 1.0 broke every fresh install
-        # that way. This runs the light stack from the wheel; no model is downloaded.
+        # that way. This runs our tokenizer code from the installed wheel. onnxruntime and
+        # huggingface_hub are only imported here: running them needs a model download.
         run: |
           python -m venv /tmp/lite
           /tmp/lite/bin/pip install "$(echo dist/*.whl)[lite]" pytest
