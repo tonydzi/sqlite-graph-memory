@@ -5,7 +5,7 @@
   "folders": ["docs", "bench", "examples"],
   "excludeFolders": ["tests", "eval"],
   "rules": [
-    "Install with pip install sqlite-graph-memory; indexing and rerank need the [embeddings] extra.",
+    "Install with pip install sqlite-graph-memory; indexing and recall need the [lite] extra (ONNX, no torch) or [embeddings] (torch).",
     "The MCP server entry point is sgm-mcp; it exposes one tool, memory_recall.",
     "Markdown notes are canonical; the index is .npy + pickle + JSON manifest; the SQLite file holds only the turns ledger, ab_recall telemetry and optional eval results."
   ]
