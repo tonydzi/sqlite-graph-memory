@@ -326,13 +326,14 @@ def main():
               file=sys.stderr)
         raise SystemExit(1)
     if _ba.backend() == 'onnx':
-        # Fetch the reranker too. Recall loads it only with --rerank / SGM_RERANK=1; without
-        # this, the first such recall from an MCP client is also a ~470 MB download and
-        # runs into the client's tool timeout.
+        # Have the recall models on disk before an MCP client asks: a download inside the
+        # first recall can run into the client's tool timeout. An unchanged index loads no
+        # encoder, so the embedding model is fetched here too. The reranker (~0.5 GB) is
+        # fetched only with SGM_RERANK=1, the same switch that makes recall use it.
         try:
-            _ba._onnx().prefetch()
-        except Exception as exc:              # offline: the first reranked recall fetches it
-            print('reranker not prefetched (%s); the first recall with rerank on will fetch it' % type(exc).__name__)
+            _ba._onnx().prefetch(rerank=_ba.rerank_enabled(argv=[]))
+        except Exception as exc:              # offline: the first recall fetches what is missing
+            print('models not prefetched (%s); the first recall will fetch what is missing' % type(exc).__name__)
     print('indexed %d chunks from %d files%s -> %s' %
           (result['chunks'], result['files'], skip_summary, out_dir))
 
