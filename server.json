@@ -7,19 +7,19 @@
     "url": "https://github.com/tonydzi/sqlite-graph-memory",
     "source": "github"
   },
-  "version": "0.3.11",
+  "version": "0.3.12",
   "packages": [
     {
       "registryType": "pypi",
       "registryBaseUrl": "https://pypi.org",
       "identifier": "sqlite-graph-memory",
-      "version": "0.3.11",
+      "version": "0.3.12",
       "runtimeHint": "uvx",
       "runtimeArguments": [
         {
           "type": "named",
           "name": "--with",
-          "value": "sqlite-graph-memory[lite]==0.3.11",
+          "value": "sqlite-graph-memory[lite]==0.3.12",
           "description": "Recall needs the embedding and reranker models; [lite] runs them on ONNX Runtime without torch."
         },
         {
