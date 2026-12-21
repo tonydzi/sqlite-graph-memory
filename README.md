@@ -2,6 +2,8 @@
 
 <!-- mcp-name: io.github.tonydzi/sqlite-graph-memory -->
 
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-tonydzi-sqlite-graph-memory-3abd842a/badge.svg)](https://www.tensorblock.co/mcp/servers/github-tonydzi-sqlite-graph-memory-3abd842a)
+
 **Claude Code forgets what you decided yesterday. This remembers your notes.**
 
 Point it at the folder of markdown notes you already keep (an Obsidian vault works). Then you can:
