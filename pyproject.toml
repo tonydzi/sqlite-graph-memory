@@ -45,7 +45,7 @@ dependencies = ["numpy>=1.24"]
 # Windows: `import torch` alone took 44 s and the client hit its 60 s tool timeout.
 # brain_ask picks this stack automatically when it is installed (SGM_BACKEND overrides).
 lite = [
-  "onnxruntime>=1.17",
+  "onnxruntime>=1.24.3",
   # tokenizers 1.0 (2026-12-15) removed enable_truncation / enable_padding and moved
   # encoding to a compiled object, so onnx_backend fails there with AttributeError.
   "tokenizers>=0.15,<1",
