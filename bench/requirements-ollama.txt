@@ -2,7 +2,7 @@
 # committed results were produced with. Install into a separate venv: numpy 2.x here does
 # not belong next to the torch 2.4.1 stack of requirements.txt.
 #   ollama/ollama:0.40.4 serving nomic-embed-text (digest 0a109f422b47)
-fidelis-memory[hybrid]==0.2.0
+fidelis-memory[hybrid]==0.3.0
 mem0ai==2.2.1
 chromadb==1.5.9
 qdrant-client==1.20.1
