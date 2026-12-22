@@ -61,6 +61,8 @@ jobs:
       - name: build the distributions
         run: |
           python -m pip install --upgrade pip build twine
+          # A wheel left in dist/ by an earlier build would be installed and tested too.
+          rm -rf dist
           python -m build
       - name: the metadata PyPI will see must be valid
         run: python -m twine check dist/*
@@ -80,7 +82,9 @@ jobs:
       - name: install the wheel into a pristine venv
         run: |
           python -m venv /tmp/clean
-          /tmp/clean/bin/pip install dist/*.whl
+          # A glob here breaks on two wheels; the script fails by name when it is not one.
+          WHEEL="$(python scripts/pick_wheel.py dist)"
+          /tmp/clean/bin/pip install "$WHEEL"
       - name: the [lite] extra must get a tokenizers release whose API we can call
         # The pytest job does not install [lite], so its tests are skipped there, and the
         # resolve step above never imports it. tokenizers 1.0 broke every fresh install
@@ -88,7 +92,8 @@ jobs:
         # huggingface_hub are only imported here: running them needs a model download.
         run: |
           python -m venv /tmp/lite
-          /tmp/lite/bin/pip install "$(echo dist/*.whl)[lite]" pytest
+          WHEEL="$(python scripts/pick_wheel.py dist)"
+          /tmp/lite/bin/pip install "${WHEEL}[lite]" pytest
           # Run a copy outside the checkout: the test file puts ../src first on sys.path,
           # and in the repo that would test the source tree instead of the wheel.
           mkdir -p /tmp/lite-run/tests
