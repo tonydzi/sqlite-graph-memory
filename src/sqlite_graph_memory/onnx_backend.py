@@ -71,9 +71,17 @@ def _session(model_path):
 def _tokenizer(path):
     from tokenizers import Tokenizer
     tok = Tokenizer.from_file(path)
-    tok.enable_truncation(max_length=MAX_LEN)
-    tok.enable_padding()
-    return tok
+    if hasattr(tok, 'enable_truncation'):          # tokenizers 0.x
+        tok.enable_truncation(max_length=MAX_LEN)
+        tok.enable_padding()
+        return tok
+    # tokenizers 1.x (Python 3.11+): settings are attributes and encoding moved to the
+    # immutable object compile() returns. Same defaults as the 0.x calls above: pad to the
+    # longest row of the batch with id 0, truncate on the right, longest sequence first.
+    from tokenizers import Padding, Truncation
+    tok.truncation = Truncation(MAX_LEN)
+    tok.padding = Padding()
+    return tok.compile()
 
 
 def _feed(sess, encs):

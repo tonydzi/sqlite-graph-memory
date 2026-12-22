@@ -4,6 +4,10 @@ What shipped, in plain words. Entries below v0.1.3 were written on 2026-09-05 fr
 release notes that already existed — the file itself did not exist until then, so those three are
 recorded after the fact rather than backdated to look contemporaneous.
 
+## Unreleased
+
+**`[lite]` works with `tokenizers` 1.x.** The extra no longer caps `tokenizers` below 1.0. The ONNX backend now calls whichever API the installed release has: `enable_truncation` / `enable_padding` on 0.x, `Truncation` / `Padding` plus `compile()` on 1.x. Both give the same token ids, attention masks and type ids for the two models we use (compared on 0.23.3 and 1.0.0). `tokenizers` 1.0 needs Python 3.11 or newer, so Python 3.9 and 3.10 keep installing 0.x.
+
 ## v0.3.12 - 2026-12-21
 
 **Fresh `[lite]` installs work again.** `tokenizers` 1.0.0 (2026-12-15) removed calls we use, so a new `[lite]` install crashed in `sgm-index` with `AttributeError: ... 'enable_truncation'`. The extra now requires `tokenizers<1`, and CI now runs our tokenizer code from the installed wheel against the release pip resolves. On v0.3.11 the workaround is `pip install "tokenizers<1"`, or `--with "tokenizers<1"` for `uvx`.
