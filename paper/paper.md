@@ -23,7 +23,7 @@ affiliations:
     index: 2
   - name: Visual Works, LLC (TangleClaw)
     index: 3
-date: 16 November 2026
+date: 22 December 2026
 bibliography: paper.bib
 ---
 
@@ -33,8 +33,8 @@ bibliography: paper.bib
 note corpus (an Obsidian or Logseq vault, or any folder of Markdown). It combines
 dense vector retrieval (`multilingual-e5-base`, 1,200-character chunks, top 60), a
 bounded one-hop expansion over the *human-curated wikilink graph* that such corpora
-already contain, and optional cross-encoder reranking (`mmarco-mMiniLMv2`, off by default since 0.3.7). The index (a float32 NumPy matrix and a pickled chunk-metadata file) lives in one directory and is served through the Model
-Context Protocol (MCP) and a command-line interface; a SQLite file holds only the per-turn ledger and the A/B log. Wikilinks are read from the
+already contain, and optional cross-encoder reranking (`mmarco-mMiniLMv2`, off by default since 0.3.7). The index (a float32 NumPy matrix, a pickled chunk-metadata file and a JSON manifest for incremental re-indexing) lives in one directory and is served through the Model
+Context Protocol (MCP) and a command-line interface; SQLite holds only telemetry: the per-turn ledger, the A/B log and optional evaluation results. Wikilinks are read from the
 notes at query time and are not copied into a graph database, which avoids a
 separately maintained edge copy; the index itself still needs a refresh after edits. A per-turn ledger, derived from the agent transcript by a Stop hook, records each
 turn's ask, summary, tools and decision lines; a separate A/B log records, per query,
@@ -57,7 +57,7 @@ measurement rather than hide it behind an API. `sqlite-graph-memory` does this f
 researchers who study retrieval over personal corpora and for practitioners who wire
 long-term memory into coding agents. It (a) reads the human wikilink graph as it is, (b)
 runs on a laptop against a private corpus (it sends none of your notes off the machine;
-models are downloaded once from Hugging Face), and (c) ships a query-class-stratified
+the embedding model is downloaded once from Hugging Face, the optional reranker only if enabled), and (c) ships a query-class-stratified
 benchmark (`bench/`) and a paired A/B evaluation protocol (`eval/`) so the graph-expansion
 question is tested on one's own data, not assumed.
 
@@ -80,12 +80,12 @@ ranking stays with the dense similarity or, when enabled, the cross-encoder. Wit
 12 returned results, so the graph changes results only with reranking or PageRank fusion.
 Second, storage is
 plain: the index is one directory of files, SQLite holds the turn ledger and the A/B log
-under a documented schema. Third, measurement is part of the
-product: the software includes a paired evaluation protocol with a query-class-stratified benchmark (`eval/`)
-and a public leaderboard (`bench/`). This article does not claim that graph expansion improves retrieval; it provides the means to test that on private data.
+under a documented schema, plus optional evaluation results. Third, measurement is part of the
+product: the software includes a paired evaluation protocol (`eval/`)
+and a query-class-stratified benchmark with a public leaderboard (`bench/`). This article does not claim that graph expansion improves retrieval; it provides the means to test that on private data.
 A query-side entity gate switches expansion off for short name or tool lookups, where
 it added noise in pilot runs; a note's `superseded_by` link is still followed, so replaced facts
-stay reachable. The test suite needs no model
+stay in the candidate pool. The test suite needs no model
 download or network.
 
 Retrieval parameters are testable via `eval/run_ablation.py`, which scores grids over expansion, neighbour seeds/cap, dense pool size, and the entity gate against one gold file using the production query pipeline. It runs one dense pass per question and slices the widest pool per cell, repeating only reranking. Defaults sweep one axis at a time against 1-hop; `--grid` runs multi-axis cells, and `--pool` overrides pool size without altering the default of 60. Alongside retrieval metrics, each cell reports `gate_rate`, `hop_applied_rate`, and `rank_churn` (top-12), separating "the graph did nothing" from "the graph reordered results without changing the answer."
@@ -95,8 +95,8 @@ Retrieval parameters are testable via `eval/run_ablation.py`, which scores grids
 The protocol and pilot telemetry are in a companion preprint
 [@dziatkovskii2026graphrag], archived on Zenodo with a DOI. The repository is public since 3 July 2026 and
 has tagged releases, a changelog, continuous integration on Python 3.9 to 3.13, and a
-published PyPI package. Outside contributors have merged pull requests. Adoption beyond the authors is small: 15 stars and 15 forks on
-GitHub (16 November 2026).
+published PyPI package. Outside contributors have merged pull requests. Adoption beyond the authors is small: 21 stars and 19 forks on
+GitHub (22 December 2026).
 
 The repository also ships `bench/`, an open leaderboard (memory-bench v0.1, `bench/results/`: a
 synthetic vault of 202 notes and 91 questions) in which memory systems are compared
@@ -124,21 +124,26 @@ discards every paraphrase answer (false abstain 1.00 on that class). With so few
 questions per class the numbers are directional, significance was not assessed, and they come from one
 synthetic vault.
 
-The leaderboard accepts adapters for external memory designs. One CI-reproduced reference row, `tangleclaw-style`, implements a standard-library pipeline modeled on TangleClaw's markdown continuity [@vaughan2026tangleclaw] (SQLite FTS5/BM25, 1-hop wikilinks, frontmatter `superseded_by` lineage). It matches BM25 on R@5 (0.77), resolves 10/10 superseded-decision questions, abstains on 10/10 absent-entity questions, and scores 0.00 on paraphrase (lexical-only, no embedding model), demonstrating the single-adapter extension path for `bench/`.
+The leaderboard accepts adapters for external memory designs. One CI-reproduced reference row, `tangleclaw-style`, implements a standard-library pipeline modeled on TangleClaw's markdown continuity [@vaughan2026tangleclaw] (SQLite FTS5/BM25, 1-hop wikilinks, frontmatter `superseded_by` lineage). It matches BM25 on R@5 (0.77), resolves 10/10 superseded-decision questions (as plain BM25 also does on this vault), abstains on 10/10 absent-entity questions (BM25: 8/10), and scores 0.00 on paraphrase (lexical-only, no embedding model), demonstrating the single-adapter extension path for `bench/`.
 
 # AI usage disclosure
 
-Generative AI was used throughout: Claude Code (Anthropic; Opus 5 and 5.5, Sonnet 5.5,
-Fable 5 and 5.1) and Codex CLI (OpenAI; GPT-6) for code, refactoring, tests and
-documentation, and Claude for drafting and copy-editing this paper. The model is
-recorded in the `Assisted-by` trailer of 101 of the repository's 169 commits. The first author set the problem, the design
+Generative AI was used throughout: Claude Code (Anthropic; Opus 4.8, 5 and 5.5, Sonnet 5.5,
+Fable 5, 5.1 and 5.2) and Codex CLI (OpenAI; GPT-6 and GPT-6.1) for code, refactoring, tests and
+documentation, and Claude for drafting and copy-editing this paper; several reviews used panels of
+other models (Grok, Gemini, DeepSeek, Kimi, Mistral, GLM), and one proofread of this paper
+used GPT-6 and Gemini 4. The tool, and in most
+cases the model, is recorded in an `Assisted-by` line of 112 of the 202 commits up to release 0.3.12. The first author set the problem, the design
 decisions above and the evaluation protocol. The human authors reviewed, edited and
 validated the AI-assisted code and text, including the co-authors' AI-assisted pull
 requests, which were developed under human design and review. Correctness was checked by
-the test suite and a second model family reviewing the author's changes.
+the test suite and, for part of the first author's changes, by review from a second model family.
 
 # Acknowledgements
 
-No external funding.
+We thank the contributors whose pull requests were merged: muhammadfahrulazwar, Beehtrix,
+maoji-y, Vamsi-2581, sharmao07, ShahadatTest and bfs2021 (bug fixes); BiswasNehaa (a
+command-line flag); HeaTTap and Khushbu677 (tests); and Deva4287, dbdefault and
+NipunaRanasinghe (documentation). No external funding.
 
 # References

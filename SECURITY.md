@@ -1,9 +1,9 @@
 # Security
 
-sqlite-graph-memory runs locally: it reads your markdown notes, writes one SQLite
-file next to them and serves an MCP endpoint over stdio. It makes no network
-calls of its own; the embedding and reranker models are downloaded by
-sentence-transformers on first use.
+sqlite-graph-memory runs locally: it reads your markdown notes, writes a local index
+(`.npy`, `.pkl`, JSON manifest) plus an optional SQLite telemetry file, and serves an MCP endpoint over stdio. It makes no network
+calls of its own; the embedding and reranker models are downloaded
+from Hugging Face on first use.
 
 ## Supported versions
 

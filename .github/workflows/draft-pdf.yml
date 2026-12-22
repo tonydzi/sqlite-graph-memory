@@ -1,0 +1,30 @@
+name: Draft PDF
+# Compiles paper/paper.md with the JOSS toolchain, so a front-matter or citation error
+# shows up in CI and not on submission day.
+on:
+  pull_request:
+    paths: ["paper/**", ".github/workflows/draft-pdf.yml"]
+  push:
+    branches: [main]
+    paths: ["paper/**", ".github/workflows/draft-pdf.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    name: Paper Draft
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Build draft PDF
+        uses: openjournals/openjournals-draft-action@af22ceb4b8f9eff6b3a13c05747ccc2f573cf2e6 # master, 2026-12-22
+        with:
+          journal: joss
+          paper-path: paper/paper.md
+      - name: Upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paper
+          path: paper/paper.pdf

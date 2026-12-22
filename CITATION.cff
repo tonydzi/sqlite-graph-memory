@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use sqlite-graph-memory in research or software, please cite it as below."
 title: "sqlite-graph-memory"
 type: software
-version: "0.3.11"
-date-released: "2026-12-12"
+version: "0.3.12"
+date-released: "2026-12-21"
 authors:
   - family-names: Dziatkovskii
     given-names: Anton
@@ -20,7 +20,7 @@ authors:
 repository-code: "https://github.com/tonydzi/sqlite-graph-memory"
 url: "https://github.com/tonydzi/sqlite-graph-memory"
 abstract: >-
-  Graph RAG on SQLite for AI agents: vector retrieval + hand-curated wikilink graph + cross-encoder rerank, with a zero-token per-turn memory ledger. Working pilot.
+  Graph RAG for AI agents over a linked note corpus: vector retrieval + hand-curated wikilink graph + optional cross-encoder rerank, with a zero-token per-turn memory ledger in SQLite. Working pilot.
 license: MIT
 keywords:
   - retrieval-augmented generation
