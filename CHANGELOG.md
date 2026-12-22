@@ -4,7 +4,9 @@ What shipped, in plain words. Entries below v0.1.3 were written on 2026-09-05 fr
 release notes that already existed — the file itself did not exist until then, so those three are
 recorded after the fact rather than backdated to look contemporaneous.
 
-## Unreleased
+## v0.3.13 - unreleased
+
+**`sgm-ask --rerank` no longer starts a 0.5 GB download without a word.** With `[lite]`, the first `--rerank` recall fetched the reranker inside the call and said nothing about it. Now `sgm-index --rerank <notes_dir>` downloads it ahead of time; a first recall without it prints one line on stderr (what is being downloaded, about 0.5 GB, and that command); and with `HF_HUB_OFFLINE=1` the recall stops with one plain line instead of a traceback. Once the model is cached nothing is printed.
 
 **`[lite]` works with `tokenizers` 1.x.** The extra no longer caps `tokenizers` below 1.0. The ONNX backend now calls whichever API the installed release has: `enable_truncation` / `enable_padding` on 0.x, `Truncation` / `Padding` plus `compile()` on 1.x. Both give the same token ids, attention masks and type ids for the two models we use (compared on 0.23.3 and 1.0.0). `tokenizers` 1.0 needs Python 3.11 or newer, so Python 3.9 and 3.10 keep installing 0.x.
 
