@@ -266,7 +266,7 @@ def test_toml_version_reads_crlf_project_table():
 
 
 def test_acknowledged_contributor_is_not_listed():
-    """Guard the authorship rule: a committer named in Acknowledgements needs no further decision."""
+    """Guard the authorship rule: a committer named in Acknowledgements is not listed as missing (the check sees names, not merit)."""
     ack = joss_ready.acknowledgements_text(
         "# Summary\nx\n# Acknowledgements\n\nWe thank sharmao07 and HeaTTap.\n# References\n")
     left = joss_ready.unacknowledged([("Sharma", 1), ("HeaTTap", 1)], ack, {"sharma": "sharmao07"})

@@ -297,7 +297,8 @@ def main(argv: list[str] | None = None) -> int:
     if not others:
         report("PASS", "authorship: only paper authors commit")
     elif not left:
-        report("PASS", f"authorship: {len(others)} outside git names, all named in Acknowledgements")
+        report("PASS", f"authorship: {len(others)} outside git names, all named in Acknowledgements"
+               " (names only; who is an author is the authors' decision, see paper/JOSS-PREP.md)")
     else:
         report("WARN", "authorship: outside contributors " + ", ".join(f"{n} ({c})" for n, c in left)
                + " -> add as co-authors or name them in Acknowledgements")
