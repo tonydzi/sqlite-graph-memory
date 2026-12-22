@@ -11,7 +11,7 @@ personal by default — propose, do not ingest.
 
 The memory layer of a personal second-brain agent setup, extracted and published: dense
 retrieval plus 1-hop `[[wikilink]]` expansion plus a cross-encoder reranker, with SQLite as
-the only database. Three scripts, MIT. Status is **pilot** — it runs daily on one index of ~28k curated notes (~93k chunks) drawn from a ~270k-file
+the only database (ledger and telemetry only; the index is local files). Three scripts, MIT. Status is **pilot** — it runs daily on one index of ~28k curated notes (~93k chunks) drawn from a ~270k-file
 vault. Packaged on PyPI, incremental indexing, 326 tests (`python -m pytest -q`, no model download).
 
 ## The alpha, ranked
