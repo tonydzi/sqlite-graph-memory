@@ -51,8 +51,11 @@ TOPK_RETRIEVE = 60
 TOPN = 12
 GHOPS, GMAX = 15, 40   # graph-expansion: expand from top-GHOPS hits, add at most GMAX neighbours
 # Dense-order blend for 1-hop neighbours: w * parent_sim + (1 - w) * self_sim.
-# Measured on bench/vault (250-q gold + 69-q bench): 0.5 lifts bridge R@12 from 0.181 to 0.425
-# without hurting title/body/heading nDCG@12.
+# Measured on bench/vault with the 250-question gold set from
+#   python eval/build_gold.py bench/vault --n-per-class 60 --seed 42
+#   python eval/run_ablation.py --gold <that file>
+# 0.5 lifts bridge Recall@12 from 0.181 to 0.425 (nDCG@12 0.138 -> 0.311) and leaves
+# title/body/heading/temporal Recall@12, MRR and nDCG@12 unchanged.
 GRAPH_PARENT_WEIGHT = 0.5
 
 # Known single-token product/tool names for the entity gate (see looks_like_entity).

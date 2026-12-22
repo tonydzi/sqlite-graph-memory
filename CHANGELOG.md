@@ -4,6 +4,10 @@ What shipped, in plain words. Entries below v0.1.3 were written on 2026-09-05 fr
 release notes that already existed — the file itself did not exist until then, so those three are
 recorded after the fact rather than backdated to look contemporaneous.
 
+## Unreleased
+
+**A linked note can reach the top 12 without `--rerank`.** Thanks @patro-amit (#144, closes #132): since 0.3.7 results are ordered by dense similarity, and a note added by the graph hop always scored below the whole 60-note pool, so it could never be shown. A hop note now scores `max(own, 0.5 * best linking note + 0.5 * own)`. On the 202-note bench vault (250 questions from `python eval/build_gold.py bench/vault --n-per-class 60 --seed 42`, scored by `eval/run_ablation.py`) Recall@12 for questions answered by a linked note goes from 0.181 to 0.425 and overall from 0.804 to 0.862; title, heading, body and temporal scores do not move. The order with `--rerank` is unchanged.
+
 ## v0.3.12 - 2026-12-21
 
 **Fresh `[lite]` installs work again.** `tokenizers` 1.0.0 (2026-12-15) removed calls we use, so a new `[lite]` install crashed in `sgm-index` with `AttributeError: ... 'enable_truncation'`. The extra now requires `tokenizers<1`, and CI now runs our tokenizer code from the installed wheel against the release pip resolves. On v0.3.11 the workaround is `pip install "tokenizers<1"`, or `--with "tokenizers<1"` for `uvx`.

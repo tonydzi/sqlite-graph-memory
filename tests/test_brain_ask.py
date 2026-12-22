@@ -425,3 +425,35 @@ def test_blend_graph_sims_floors_at_own_sim_and_is_crash_safe(tmp_path):
     # Crash-safety: non-iterable/broken base_order or unreadable path returns raw sims unchanged.
     assert ba.blend_graph_sims(sims, meta, [0], []) is sims
     assert ba.blend_graph_sims(sims, [{"path": None}], [0], [1]) is sims
+
+
+def test_blend_graph_sims_pins_best_parent_and_half_weight(tmp_path):
+    """The blend is exactly `0.5 * best_parent_sim + 0.5 * own_sim`, taken from the BEST linking
+    parent, and it touches only the added neighbour. Goes red if the worst parent is used or if
+    GRAPH_PARENT_WEIGHT drifts from 0.5 (both mutants stayed green before this test, #144)."""
+    import numpy as np
+    from sqlite_graph_memory import brain_ask as ba
+
+    strong = tmp_path / "strong.md"
+    weak = tmp_path / "weak.md"
+    child = tmp_path / "child.md"
+    for note in (strong, weak):
+        note.write_text("# %s\n[[child]]\n" % note.stem, encoding="utf-8")
+    child.write_text("# child\n", encoding="utf-8")
+    meta = [{"path": str(p), "title": p.stem, "snippet": ""} for p in (strong, weak, child)]
+    sims = np.array([0.9, 0.5, 0.2], dtype="float32")
+    base = [0, 1]                       # dense order: the strong parent first, then the weak one
+    added = ba.expand_1hop(sims, meta, base)
+    assert added == [2]
+
+    assert ba.GRAPH_PARENT_WEIGHT == 0.5
+    blended = ba.blend_graph_sims(sims, meta, base, added)
+    assert float(blended[2]) == pytest.approx(0.5 * 0.9 + 0.5 * 0.2)   # 0.55; the worst parent gives 0.35
+    assert float(blended[0]) == pytest.approx(0.9)                     # pool members keep their score
+    assert float(blended[1]) == pytest.approx(0.5)
+    assert float(sims[2]) == pytest.approx(0.2)                        # the input is not mutated
+
+    # the same answer when the weak parent is walked first: "best" is the highest sim, not the first seen
+    assert float(ba.blend_graph_sims(sims, meta, [1, 0], added)[2]) == pytest.approx(0.55)
+    # and the weight argument is what scales it
+    assert float(ba.blend_graph_sims(sims, meta, base, added, weight=0.25)[2]) == pytest.approx(0.375)
