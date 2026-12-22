@@ -16,7 +16,7 @@ the manifest, or change one of the chunking settings below) to force a complete
 rebuild.
 
 USAGE:
-  python index_notes.py <notes_dir> [--full]
+  python index_notes.py <notes_dir> [--full] [--rerank]
 Config (env, optional):
   BRAIN_INDEX_DIR     output dir (default: ./index)
   BRAIN_INDEX_HIDDEN  1 = also index dot-files and dot-directories (default:
@@ -305,6 +305,9 @@ def main():
     ap.add_argument('notes_dir', nargs='?')
     ap.add_argument('--full', action='store_true',
                     help='force a complete rebuild, ignoring the manifest')
+    ap.add_argument('--rerank', action='store_true',
+                    help='also download the reranker model now (about 0.5 GB, [lite] backend), '
+                         'so the first `sgm-ask --rerank` does not download it inside the call')
     ap.add_argument('--version', action='version', version=f'%(prog)s {__version__}')
     args = ap.parse_args()
     if not args.notes_dir:
@@ -329,11 +332,14 @@ def main():
         # Have the recall models on disk before an MCP client asks: a download inside the
         # first recall can run into the client's tool timeout. An unchanged index loads no
         # encoder, so the embedding model is fetched here too. The reranker (~0.5 GB) is
-        # fetched only with SGM_RERANK=1, the same switch that makes recall use it.
+        # fetched only with --rerank or SGM_RERANK=1, the switch that makes recall use it.
         try:
-            _ba._onnx().prefetch(rerank=_ba.rerank_enabled(argv=[]))
+            _ba._onnx().prefetch(rerank=args.rerank or _ba.rerank_enabled(argv=[]))
         except Exception as exc:              # offline: the first recall fetches what is missing
             print('models not prefetched (%s); the first recall will fetch what is missing' % type(exc).__name__)
+    elif args.rerank:
+        print('--rerank downloads the reranker ahead of time only with the [lite] backend; '
+              'on torch the first `sgm-ask --rerank` downloads it', file=sys.stderr)
     print('indexed %d chunks from %d files%s -> %s' %
           (result['chunks'], result['files'], skip_summary, out_dir))
 

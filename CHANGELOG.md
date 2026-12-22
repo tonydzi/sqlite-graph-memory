@@ -4,6 +4,10 @@ What shipped, in plain words. Entries below v0.1.3 were written on 2026-09-05 fr
 release notes that already existed — the file itself did not exist until then, so those three are
 recorded after the fact rather than backdated to look contemporaneous.
 
+## v0.3.13 - unreleased
+
+**`sgm-ask --rerank` no longer starts a 0.5 GB download without a word.** With `[lite]`, the first `--rerank` recall fetched the reranker inside the call and said nothing about it. Now `sgm-index --rerank <notes_dir>` downloads it ahead of time; a first recall without it prints one line on stderr (what is being downloaded, about 0.5 GB, and that command); and with `HF_HUB_OFFLINE=1` the recall stops with one plain line instead of a traceback. Once the model is cached nothing is printed.
+
 ## v0.3.12 - 2026-12-21
 
 **Fresh `[lite]` installs work again.** `tokenizers` 1.0.0 (2026-12-15) removed calls we use, so a new `[lite]` install crashed in `sgm-index` with `AttributeError: ... 'enable_truncation'`. The extra now requires `tokenizers<1`, and CI now runs our tokenizer code from the installed wheel against the release pip resolves. On v0.3.11 the workaround is `pip install "tokenizers<1"`, or `--with "tokenizers<1"` for `uvx`.
