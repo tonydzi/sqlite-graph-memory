@@ -657,7 +657,11 @@ def main():
         ppr_stems = ppr_lane(meta, sims, base_order)
 
     # dense order by default; the cross-encoder runs only when asked (--rerank / SGM_RERANK=1)
-    ce = load_reranker(dev) if rerank_enabled(argv=args) else None
+    try:
+        ce = load_reranker(dev) if rerank_enabled(argv=args) else None
+    except _onnx().RerankerMissing as exc:    # offline and never downloaded: one line, no traceback
+        print('sgm-ask: %s' % exc, file=sys.stderr)
+        raise SystemExit(1)
     def rerank(cand, cand_sims=sims):
         if not ppr_stems:
             return rerank_candidates(ce, query, cand, meta, sims=cand_sims)

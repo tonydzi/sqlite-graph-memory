@@ -234,7 +234,7 @@ VS Code uses `.vscode/mcp.json` with `"servers"` and `"type": "stdio"`, see [Ins
 | `TURNSTATE_DB` | optional | SQLite file for the turn ledger and A/B log. Default `turnstate.db` in the current directory. |
 | `BRAIN_ANSWER_OUT` | optional | File where `sgm-ask` mirrors its answer. Default `_brain_answer.txt` in the current directory. |
 | `BRAIN_RECALL_TIMEOUT` | optional | Seconds (1 to 600) the MCP server waits for one recall. Default 180. Your client's own tool timeout must allow it. |
-| `SGM_RERANK` | optional | `1` turns the cross-encoder rerank on. Off by default since 0.3.7. If you set it in your MCP client, run `sgm-index` once with it set too: with `[lite]` that downloads the reranker (about 0.5 GB) ahead of time, so the first recall does not hit the client's timeout. |
+| `SGM_RERANK` | optional | `1` turns the cross-encoder rerank on. Off by default since 0.3.7. If you set it in your MCP client, run `sgm-index --rerank <notes_dir>` once (or `sgm-index` with the variable set): with `[lite]` that downloads the reranker (about 0.5 GB) ahead of time, so the first recall does not hit the client's timeout. |
 | `SGM_BACKEND` | optional | `torch` forces PyTorch (for a GPU); unset picks `[lite]` when installed. |
 | `SGM_NO_STAR_PROMPT` | optional | `1` silences the one-time star request that `sgm-ask --ab` prints in a terminal. |
 | `HF_HOME` | optional | Where the model files are cached. |
@@ -295,7 +295,7 @@ sgm-index ./notes
 sgm-ask --ab --rerank "In which programming language is the tool behind Project Ouzel written?"
 ```
 
-`--rerank` adds a second ranking pass, off by default since 0.3.7. The output block below shows `--rerank` logits; without `--rerank`, default dense ordering also promotes `tool-lanternfish` to second place via parent-weighted similarity.
+`--rerank` adds a second ranking pass, off by default since 0.3.7. The output block below shows `--rerank` logits; without `--rerank`, default dense ordering also promotes `tool-lanternfish` to second place via parent-weighted similarity. With `[lite]` the first `--rerank` recall downloads the reranker (about 0.5 GB) and says so on stderr; `sgm-index --rerank ./notes` downloads it ahead of time, and with `HF_HUB_OFFLINE=1` a recall without the model stops with a one-line error.
 
 On an Intel Mac, use Python 3.12 with `pip install`. On a newer Python it can quietly install 0.3.5, which has no `[lite]`.
 

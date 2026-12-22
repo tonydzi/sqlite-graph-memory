@@ -9,6 +9,18 @@
 # A major here is a deliberate migration with a re-baselined bench, not a weekly bot PR.
 # Measured 2026-10-20: the first run opened #44 (transformers 5.20.1) and #45
 # (sentence-transformers 6.1.0), and both failed `reproduce`.
+#
+# onnxruntime: ignored entirely. pyproject.toml carries a floor (`onnxruntime>=1.17`), and the
+# bot's only move is to raise it. From 1.24.1 on, PyPI has no macOS x86_64 wheel and no cp39 or
+# cp310 wheel (1.23.2 is the last with macosx x86_64 + cp310; 1.19.2 the last with cp39), so a
+# higher floor makes [lite] uninstallable on Intel Macs and on Python 3.9/3.10. Measured
+# 2026-12-21: #151 (>=1.24.3) failed `installable` with "[lite] does not resolve to
+# onnxruntime on x86_64-apple-darwin with Python 3.12".
+#
+# fidelis-memory: ignored entirely. bench/requirements-ollama.txt pins the version the
+# committed fidelis row was produced with. Measured 2026-12-21: #152 (0.2.0 -> 0.3.0) failed
+# `reproduce` with drift 0.5000 against a 0.02 tolerance, 91/91 questions changed. Moving the
+# pin means re-measuring that row and committing bench/results/fidelis.json with it by hand.
 version: 2
 updates:
   - package-ecosystem: "github-actions"
@@ -32,3 +44,5 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "numpy"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "onnxruntime"
+      - dependency-name: "fidelis-memory"

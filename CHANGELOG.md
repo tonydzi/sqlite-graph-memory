@@ -4,9 +4,11 @@ What shipped, in plain words. Entries below v0.1.3 were written on 2026-09-05 fr
 release notes that already existed — the file itself did not exist until then, so those three are
 recorded after the fact rather than backdated to look contemporaneous.
 
-## Unreleased
+## v0.3.13 - unreleased
 
 **A linked note can reach the top 12 without `--rerank`.** Thanks @patro-amit (#144, closes #132): since 0.3.7 results are ordered by dense similarity, and a note added by the graph hop always scored below the whole 60-note pool, so it could never be shown. A hop note now scores `max(own, 0.5 * best linking note + 0.5 * own)`. On the 202-note bench vault (250 questions from `python eval/build_gold.py bench/vault --n-per-class 60 --seed 42`, scored by `eval/run_ablation.py`) Recall@12 for questions answered by a linked note goes from 0.181 to 0.425 and overall from 0.804 to 0.862; title, heading, body and temporal scores do not move. The order with `--rerank` is unchanged.
+
+**`sgm-ask --rerank` no longer starts a 0.5 GB download without a word.** With `[lite]`, the first `--rerank` recall fetched the reranker inside the call and said nothing about it. Now `sgm-index --rerank <notes_dir>` downloads it ahead of time; a first recall without it prints one line on stderr (what is being downloaded, about 0.5 GB, and that command); and with `HF_HUB_OFFLINE=1` the recall stops with one plain line instead of a traceback. Once the model is cached nothing is printed.
 
 ## v0.3.12 - 2026-12-21
 
