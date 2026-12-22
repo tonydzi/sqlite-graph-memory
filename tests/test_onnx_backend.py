@@ -152,7 +152,8 @@ def test_installed_tokenizers_still_has_the_api_we_call(tmp_path):
     """The resolved `tokenizers` release must truncate, pad and encode the way we call it.
 
     tokenizers 1.0 removed enable_truncation and broke every fresh [lite] install while CI
-    stayed green, because nothing ran the light stack. No model download is needed here.
+    stayed green, because nothing ran the light stack. _tokenizer now calls either API and
+    CI runs this test on 1.x and on 0.x. No model download is needed here.
     """
     import json
     path = tmp_path / "tokenizer.json"
@@ -165,6 +166,9 @@ def test_installed_tokenizers_still_has_the_api_we_call(tmp_path):
     long, short = onnx_backend._tokenizer(str(path)).encode_batch(["tea " * 600, "tea"])
     assert len(long.ids) == len(short.ids) == onnx_backend.MAX_LEN
     assert sum(short.attention_mask) == 1
+    assert list(short.ids) == [1] + [0] * (onnx_backend.MAX_LEN - 1)   # padded right, id 0
+    assert list(long.ids) == [1] * onnx_backend.MAX_LEN
+    assert sum(long.attention_mask) == onnx_backend.MAX_LEN
     pair, = onnx_backend._tokenizer(str(path)).encode_batch([("tea", "tea tea")])
     assert len(pair.ids) == len(pair.type_ids) == 3
 

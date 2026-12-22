@@ -88,7 +88,7 @@ jobs:
       - name: the [lite] extra must get a tokenizers release whose API we can call
         # The pytest job does not install [lite], so its tests are skipped there, and the
         # resolve step above never imports it. tokenizers 1.0 broke every fresh install
-        # that way. This runs our tokenizer code from the installed wheel. onnxruntime and
+        # that way; onnx_backend now calls either API. This runs our tokenizer code from the installed wheel. onnxruntime and
         # huggingface_hub are only imported here: running them needs a model download.
         run: |
           python -m venv /tmp/lite
@@ -100,6 +100,12 @@ jobs:
           cp tests/test_onnx_backend.py /tmp/lite-run/tests/
           cd /tmp/lite-run
           /tmp/lite/bin/python -c "from sqlite_graph_memory import onnx_backend as b; print(b.__file__); assert 'site-packages' in b.__file__ and b.available()"
+          /tmp/lite/bin/python -m pytest -rs tests/test_onnx_backend.py
+          # The resolver picks tokenizers 1.x on this Python. Python 3.9 and 3.10 cannot
+          # install 1.x and stay on 0.x, so run the same test against that line too.
+          /tmp/lite/bin/python -c "import tokenizers as t; print('tokenizers', t.__version__); assert int(t.__version__.split('.')[0]) >= 1"
+          /tmp/lite/bin/pip install "tokenizers<1"
+          /tmp/lite/bin/python -c "import tokenizers as t; print('tokenizers', t.__version__); assert t.__version__.startswith('0.')"
           /tmp/lite/bin/python -m pytest -rs tests/test_onnx_backend.py
       - name: every advertised command must start
         run: |
