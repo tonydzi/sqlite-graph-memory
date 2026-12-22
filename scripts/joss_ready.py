@@ -13,8 +13,11 @@ What it checks (each line prints PASS, WARN or FAIL):
   * paper length: the body (front matter and table rows excluded) is 750 to 1750 words;
   * citations: every [@key] cited in paper.md exists in paper/paper.bib;
   * version: CITATION.cff `version` equals the pyproject.toml version;
-  * authorship (WARN only): human committers who are not paper authors are listed, because
-    the editor asked for a justification of a single-author paper with outside contributors.
+  * bibliography (WARN only): entries in paper.bib that the paper never cites;
+  * authorship (WARN only): human committers who are not paper authors must be named in the
+    paper's Acknowledgements section. paper/joss-contributors.txt maps a git author name to
+    the name printed there (`git name = printed name`); anyone not found is listed, because
+    the editor asked for a justification of the author list with outside contributors.
 
 What it does not check: research impact (external citations or usage), scope, and the
 quality of the writing. Those need a human reading; they are printed as manual items.
@@ -165,6 +168,43 @@ def outside_contributors(git_authors: list[str], paper_authors: set[str], aliase
     return sorted(counts.items(), key=lambda kv: (-kv[1], kv[0]))
 
 
+def acknowledgements_text(body: str) -> str:
+    """Text of the '# Acknowledgements' section (empty string when the section is absent)."""
+    m = re.search(r"^# Acknowledge?ments\s*$(.*?)(?=^# |\Z)", body, re.M | re.S)
+    return m.group(1) if m else ""
+
+
+def read_contributor_map(path: Path) -> dict[str, str]:
+    """`git author name = name printed in the paper` pairs from a text file, one per line;
+    '#' comments and blank lines ignored. Keys are lower-cased for matching."""
+    out: dict[str, str] = {}
+    if not path.exists():
+        return out
+    for ln in path.read_text(encoding="utf-8").splitlines():
+        ln = ln.strip()
+        if ln and not ln.startswith("#") and "=" in ln:
+            git_name, printed = (part.strip() for part in ln.split("=", 1))
+            # A pair with an empty side names nobody; keeping it would let the
+            # contributor pass the check without appearing in the paper.
+            if git_name and printed:
+                out[git_name.lower()] = printed
+    return out
+
+
+def unacknowledged(others: list[tuple[str, int]], ack: str, printed: dict[str, str]) -> list[tuple[str, int]]:
+    """Outside contributors whose printed name (mapped, else the git name) is not a whole
+    word in the Acknowledgements text. A whole-word match keeps 'zgy' from hiding inside
+    another handle. Whitespace is collapsed on both sides, so a two-word name that the
+    paper wraps across lines still matches; an empty name never matches."""
+    ack = " ".join(ack.split())
+    missing = []
+    for name, count in others:
+        shown = " ".join(printed.get(name.lower(), name).split())
+        if not shown or not re.search(r"(?<![\w-])" + re.escape(shown) + r"(?![\w-])", ack):
+            missing.append((name, count))
+    return missing
+
+
 def read_aliases(path: Path) -> set[str]:
     """Alias names from a text file, one per line; '#' comments and blank lines ignored."""
     if not path.exists():
@@ -227,10 +267,17 @@ def main(argv: list[str] | None = None) -> int:
         n = body_word_count(body)
         report("PASS" if MIN_WORDS <= n <= MAX_WORDS else "FAIL", f"paper length: {n} words (want {MIN_WORDS}-{MAX_WORDS})")
         bib = repo / "paper" / "paper.bib"
-        missing = sorted(cited_keys(body) - bib_keys(bib.read_text(encoding="utf-8"))) if bib.exists() else ["<no paper.bib>"]
+        defined = bib_keys(bib.read_text(encoding="utf-8")) if bib.exists() else None
+        missing = sorted(cited_keys(body) - defined) if defined is not None else ["<no paper.bib>"]
         report("PASS" if not missing else "FAIL", "citations: " + ("all keys in paper.bib" if not missing else "missing " + ", ".join(missing)))
+        # An entry nobody cites is not an error for Pandoc, but a reviewer reads it as a leftover.
+        # Only [@key] citations are seen; a key cited as bare @key or through nocite shows up here.
+        if defined is not None:
+            unused = sorted(defined - cited_keys(body))
+            report("PASS" if not unused else "WARN",
+                   "bibliography: " + ("every entry is cited" if not unused else "never cited: " + ", ".join(unused)))
     else:
-        front = ""
+        front = body = ""
         report("FAIL", "paper sections: paper/paper.md not found")
 
     py = repo / "pyproject.toml"
@@ -242,10 +289,19 @@ def main(argv: list[str] | None = None) -> int:
     authors = paper_author_names(front)
     aliases = set(a.alias) | read_aliases(repo / "paper" / "joss-author-aliases.txt")
     others = outside_contributors(_git(repo, "log", "--format=%an").splitlines(), authors, aliases)
-    report("PASS" if not others else "WARN",
-           "authorship: only paper authors commit" if not others
-           else "authorship: outside contributors " + ", ".join(f"{n} ({c})" for n, c in others)
-           + " -> add as co-authors or justify in the submission")
+    # Naming a contributor in Acknowledgements records the authors' decision; it does not
+    # make the decision. Whether each person belongs there or in the author list is judged by
+    # the authors (paper/JOSS-PREP.md). The ones the paper does not name are still undecided.
+    left = unacknowledged(others, acknowledgements_text(body),
+                          read_contributor_map(repo / "paper" / "joss-contributors.txt"))
+    if not others:
+        report("PASS", "authorship: only paper authors commit")
+    elif not left:
+        report("PASS", f"authorship: {len(others)} outside git names, all named in Acknowledgements"
+               " (names only; who is an author is the authors' decision, see paper/JOSS-PREP.md)")
+    else:
+        report("WARN", "authorship: outside contributors " + ", ".join(f"{n} ({c})" for n, c in left)
+               + " -> add as co-authors or name them in Acknowledgements")
 
     # JOSS counts six months of PUBLIC history, which git cannot see: the first commit
     # may predate the repo going public (code kept private, then opened). The age check
