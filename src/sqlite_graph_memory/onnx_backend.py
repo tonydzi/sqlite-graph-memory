@@ -21,6 +21,7 @@ Output: float32 numpy arrays shaped like the sentence-transformers calls they re
 Called by: brain_ask.load_encoder / load_reranker when the backend resolves to "onnx".
 """
 import os
+import sys
 
 import numpy as np
 
@@ -29,6 +30,12 @@ E5_FILES = ('onnx/model.onnx', 'onnx/tokenizer.json')
 RERANK_REPO = 'cross-encoder/mmarco-mMiniLMv2-L12-H384-v1'
 RERANK_FILES = ('onnx/model.onnx', 'tokenizer.json')
 MAX_LEN = 512   # sentence-transformers max_seq_length / max_length for both checkpoints
+RERANK_SIZE = 'about 0.5 GB'
+PRELOAD_HINT = 'sgm-index --rerank <notes_dir>'
+
+
+class RerankerMissing(RuntimeError):
+    """The reranker is not in the cache and the machine is set to stay offline."""
 
 
 def available():
@@ -49,11 +56,47 @@ def _fetch(repo, files):
     return [hf_hub_download(repo, f, cache_dir=cache) for f in files]
 
 
+def _cached(repo, files):
+    """True when every named file of the repo is already in the local cache. No network."""
+    from huggingface_hub import try_to_load_from_cache
+    cache = os.getenv('SGM_MODEL_CACHE') or None
+    return all(isinstance(try_to_load_from_cache(repo, f, cache_dir=cache), str) for f in files)
+
+
+def _offline():
+    """HF_HUB_OFFLINE as huggingface_hub reads it: 1 / ON / YES / TRUE, any case."""
+    return (os.getenv('HF_HUB_OFFLINE') or '').strip().upper() in ('1', 'ON', 'YES', 'TRUE')
+
+
+def announce_reranker_download():
+    """Say on stderr that this recall is about to download the reranker, or refuse offline.
+
+    Why: `sgm-ask --rerank` used to start a ~0.5 GB download inside the call with no word
+    about what it was, how big, or how to do it ahead of time. Silent once the files are cached.
+    """
+    try:
+        if _cached(RERANK_REPO, RERANK_FILES):
+            return
+    except Exception:      # cannot inspect the cache (old huggingface_hub): load as before
+        return
+    if _offline():
+        raise RerankerMissing(
+            'the reranker model (%s, %s) is not on this machine and HF_HUB_OFFLINE is set, '
+            'so it cannot be downloaded. With a network connection run: %s ; or drop '
+            '--rerank / SGM_RERANK=1 to recall without it.'
+            % (RERANK_REPO, RERANK_SIZE, PRELOAD_HINT))
+    sys.stderr.write(
+        'the reranker model is not on this machine yet: downloading %s (%s, once) into the '
+        'Hugging Face cache. To download it ahead of time: %s\n'
+        % (RERANK_REPO, RERANK_SIZE, PRELOAD_HINT))
+    sys.stderr.flush()
+
+
 def prefetch(rerank=False):
     """Fetch the models a recall needs now, so the first recall is not also a download.
 
-    The embedding model (~1.1 GB) always; the reranker (~0.5 GB) only when asked, because
-    recall loads it only with --rerank / SGM_RERANK=1.
+    The embedding model (~1.1 GB) always; the reranker (~0.5 GB) only when asked
+    (`sgm-index --rerank` or SGM_RERANK=1), because recall loads it only with rerank on.
     """
     _fetch(E5_REPO, E5_FILES)
     if rerank:
@@ -119,6 +162,7 @@ class CrossEncoder:
     """
 
     def __init__(self):
+        announce_reranker_download()
         model, tok = _fetch(RERANK_REPO, RERANK_FILES)
         self.sess = _session(model)
         self.tok = _tokenizer(tok)
