@@ -343,7 +343,7 @@ exists so you can measure which one wins on your own notes.
 
 ## What it is
 
-Graph RAG on SQLite for AI agents — a working pilot, not a framework. It is the extracted
+Graph RAG over your markdown notes for AI agents — a working pilot, not a framework. It is the extracted
 memory layer of a personal "second brain" agent setup: vector search finds the entry
 points, the `[[wikilinks]]` you already wrote by hand are the graph, and dense similarity
 orders what the hop dragged in (a cross-encoder rerank is opt-in with `--rerank`; see below
@@ -825,7 +825,7 @@ One click and an agent reads the repo, pulls out the patterns and helps you appl
 <summary>Copy the prompt (works in any agent: Gemini, Grok, a local model, your own CLI)</summary>
 
 ```text
-Read this repo: https://github.com/tonydzi/sqlite-graph-memory (“sqlite-graph-memory” - Graph RAG on SQLite for AI agents: vector retrieval + hand-curated wikilink graph + cross-encoder rerank, with a zero-token per-turn memory ledger. Working pilot). Work out what problem it actually solves, pull out the reusable patterns and help me apply them to my own setup. Start by asking what I am working on.
+Read this repo: https://github.com/tonydzi/sqlite-graph-memory (“sqlite-graph-memory” - Graph RAG over your markdown notes for AI agents: vector retrieval + hand-curated wikilink graph + cross-encoder rerank, with a zero-token per-turn memory ledger. Working pilot). Work out what problem it actually solves, pull out the reusable patterns and help me apply them to my own setup. Start by asking what I am working on.
 ```
 
 </details>
