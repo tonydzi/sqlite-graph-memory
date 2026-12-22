@@ -1,0 +1,19 @@
+# git author name = name printed in the paper's Acknowledgements (one per line).
+# Read by scripts/joss_ready.py: every outside committer must be named in that section.
+# Decision of 22 December 2026 (see paper/JOSS-PREP.md, "Authorship decision"): the people
+# below each had one or two small, self-contained pull requests merged, so they are
+# acknowledged, not listed as authors. bfs2021 and zgy are one person (same commit email).
+Azwardream = muhammadfahrulazwar
+Beehtrix = Beehtrix
+maoji-y = maoji-y
+Vamsi-2581 = Vamsi-2581
+Sharma = sharmao07
+ShahadatTest = ShahadatTest
+bfs2021 = bfs2021
+zgy = bfs2021
+Neha Biswas = BiswasNehaa
+HeaTTap = HeaTTap
+Khushbu Kumari = Khushbu677
+Deva4287 = Deva4287
+dbdefault = dbdefault
+Nipuna Ranasinghe = NipunaRanasinghe

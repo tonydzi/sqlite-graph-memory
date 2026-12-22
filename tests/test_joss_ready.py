@@ -263,3 +263,109 @@ def test_cited_keys_ignores_email_inside_brackets():
 def test_toml_version_reads_crlf_project_table():
     """Guard JOSS release version matching when the TOML file uses CRLF line endings."""
     assert joss_ready.toml_version('[project]\r\nversion = "9.9.9"\r\n') == "9.9.9"
+
+
+def test_acknowledged_contributor_is_not_listed():
+    """Guard the authorship rule: a committer named in Acknowledgements needs no further decision."""
+    ack = joss_ready.acknowledgements_text(
+        "# Summary\nx\n# Acknowledgements\n\nWe thank sharmao07 and HeaTTap.\n# References\n")
+    left = joss_ready.unacknowledged([("Sharma", 1), ("HeaTTap", 1)], ack, {"sharma": "sharmao07"})
+    assert left == []
+
+
+def test_unnamed_contributor_is_still_listed():
+    """Guard against a silent pass: a committer missing from Acknowledgements must be reported."""
+    ack = joss_ready.acknowledgements_text("# Acknowledgements\n\nWe thank sharmao07.\n# References\n")
+    left = joss_ready.unacknowledged([("Sharma", 1), ("Newcomer", 3)], ack, {"sharma": "sharmao07"})
+    assert left == [("Newcomer", 3)]
+
+
+def test_contributor_name_outside_acknowledgements_does_not_count():
+    """Guard the section boundary: a name in another section is not an acknowledgement."""
+    ack = joss_ready.acknowledgements_text(
+        "# Summary\nHeaTTap wrote tests.\n# Acknowledgements\n\nNo external funding.\n# References\n")
+    assert joss_ready.unacknowledged([("HeaTTap", 1)], ack, {}) == [("HeaTTap", 1)]
+
+
+def test_contributor_match_is_whole_word():
+    """Guard against a short handle hiding inside a longer one (zgy inside zgy-fork)."""
+    assert joss_ready.unacknowledged([("zgy", 1)], "We thank zgy-fork and bigzgy.", {}) == [("zgy", 1)]
+
+
+def test_contributor_map_parses_pairs_and_skips_comments(tmp_path):
+    """Guard the map file format read for the authorship check."""
+    f = tmp_path / "m.txt"
+    f.write_text("# note\n\nNeha Biswas = BiswasNehaa\nbroken line\n", encoding="utf-8")
+    assert joss_ready.read_contributor_map(f) == {"neha biswas": "BiswasNehaa"}
+
+
+def test_empty_printed_name_never_counts_as_acknowledged(tmp_path):
+    """Guard against a silent pass: 'Name =' in the map must not hide a contributor."""
+    f = tmp_path / "m.txt"
+    f.write_text("Newcomer =\n= orphan\n", encoding="utf-8")
+    assert joss_ready.read_contributor_map(f) == {}
+    assert joss_ready.unacknowledged([("Newcomer", 1)], "We thank nobody.", {"newcomer": ""}) == [("Newcomer", 1)]
+    assert joss_ready.unacknowledged([("", 1)], "", {}) == [("", 1)]
+
+
+def test_two_word_name_wrapped_across_lines_is_found():
+    """Guard hard-wrapped paper text: a name split by a line break is still an acknowledgement."""
+    assert joss_ready.unacknowledged([("Neha Biswas", 1)], "We thank Neha\nBiswas for tests.", {}) == []
+
+
+def test_name_with_regex_characters_is_matched_literally():
+    """Guard re.escape: a handle with a dot or plus must not act as a pattern."""
+    assert joss_ready.unacknowledged([("a.b+c", 1)], "We thank a.b+c.", {}) == []
+    assert joss_ready.unacknowledged([("a.b+c", 1)], "We thank aXbbc.", {}) == [("a.b+c", 1)]
+
+
+def _commit(repo, name, date):
+    """One empty commit by `name` on `date` in the temporary repository."""
+    env = os.environ.copy()
+    env.update({"GIT_AUTHOR_NAME": name, "GIT_AUTHOR_EMAIL": "x@example.com",
+                "GIT_COMMITTER_NAME": name, "GIT_COMMITTER_EMAIL": "x@example.com",
+                "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date})
+    subprocess.run(["git", "-C", str(repo), "commit", "-q", "--allow-empty", "-m", "work"],
+                   check=True, capture_output=True, text=True, env=env)
+
+
+def test_main_reports_unnamed_committer_and_uncited_entry(tmp_path, capsys):
+    """Guard the wiring in main(): an outside committer is a WARN until the paper's
+    Acknowledgements names them through the map file, and an uncited bib entry is a WARN."""
+    if shutil.which("git") is None:
+        pytest.skip("git is required")
+    repo = tmp_path
+    subprocess.run(["git", "-C", str(repo), "init", "-q"], check=True, capture_output=True)
+    paper_dir = repo / "paper"
+    paper_dir.mkdir()
+    head = "---\nauthors:\n  - name: Alice\n---\n"
+    filler = " ".join(["word"] * 800)
+    def paper(ack):
+        return (head + "# Summary\n" + filler + " [@a]\n# Statement of need\nx\n# State of the field\nx\n"
+                "# Software design\nx\n# Research impact statement\nx\n# AI usage disclosure\nx\n"
+                "# Acknowledgements\n" + ack + "\n# References\nbob-handle\n")
+    (paper_dir / "paper.md").write_text(paper("No funding."), encoding="utf-8")
+    (paper_dir / "paper.bib").write_text("@article{a, title={A}}\n@misc{leftover, title={B}}\n", encoding="utf-8")
+    (paper_dir / "joss-contributors.txt").write_text("Bob Builder = bob-handle\n", encoding="utf-8")
+    (repo / "pyproject.toml").write_text('[project]\nversion = "1.0"\n', encoding="utf-8")
+    (repo / "CITATION.cff").write_text('cff-version: 1.2.0\nversion: "1.0"\n', encoding="utf-8")
+    for month in range(7, 13):
+        _commit(repo, "Alice", "2026-{:02d}-03T12:00:00+0000".format(month))
+    _commit(repo, "Bob Builder", "2026-12-04T12:00:00+0000")
+
+    assert joss_ready.main(["--repo", str(repo), "--date", "2027-01-04"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert any(ln.startswith("WARN") and "authorship:" in ln and "Bob Builder (1)" in ln for ln in lines)
+    assert any(ln.startswith("WARN") and "bibliography:" in ln and "leftover" in ln for ln in lines)
+
+    (paper_dir / "paper.md").write_text(paper("We thank bob-handle. No funding."), encoding="utf-8")
+    (paper_dir / "paper.bib").write_text("@article{a, title={A}}\n", encoding="utf-8")
+    assert joss_ready.main(["--repo", str(repo), "--date", "2027-01-04"]) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert any(ln.startswith("PASS") and "authorship:" in ln for ln in lines)
+    assert any(ln.startswith("PASS") and "bibliography:" in ln for ln in lines)
+
+    (paper_dir / "paper.bib").unlink()
+    joss_ready.main(["--repo", str(repo), "--date", "2027-01-04"])
+    lines = capsys.readouterr().out.splitlines()
+    assert not any("bibliography:" in ln for ln in lines)
