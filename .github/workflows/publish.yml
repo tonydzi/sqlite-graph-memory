@@ -36,6 +36,8 @@ jobs:
       - name: Build sdist and wheel
         run: |
           python -m pip install --upgrade pip build twine
+          # Everything in dist/ is uploaded to PyPI: start from an empty one.
+          rm -rf dist
           python -m build
           python -m twine check --strict dist/*
       - name: The wheel must be installable before it is publishable
@@ -43,7 +45,8 @@ jobs:
         # a release is the last moment anyone can still stop a broken wheel.
         run: |
           python -m venv /tmp/clean
-          /tmp/clean/bin/pip install dist/*.whl
+          WHEEL="$(python scripts/pick_wheel.py dist)"
+          /tmp/clean/bin/pip install "$WHEEL"
           for cmd in sgm-index sgm-ask sgm-mcp sgm-turnstate-hook sgm-turnstate-show sqlite-graph-memory; do
             test -x "/tmp/clean/bin/$cmd" || { echo "::error::$cmd missing from wheel"; exit 1; }
           done
