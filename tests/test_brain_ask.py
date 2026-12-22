@@ -324,3 +324,136 @@ def test_parse_pool_flag_and_env_override_without_changing_default():
         ba._parse_pool(["--pool", "abc"], env={})
     with pytest.raises(SystemExit):
         ba._parse_pool(["--pool"], env={})
+
+
+def _build_overflow_vault(tmp_path, n_pool_notes=65):
+    """Build > 60 notes in the dense pool plus one linked note outside it (issue #132)."""
+    import numpy as np
+
+    notes = []
+    for k in range(n_pool_notes):
+        p = tmp_path / ("note-%02d.md" % k)
+        body = "# note-%02d\n\nSee [[linked-target]].\n" % k if k == 0 else "# note-%02d\n\nFiller.\n" % k
+        p.write_text(body, encoding="utf-8")
+        notes.append({"path": str(p), "title": "note-%02d" % k, "snippet": "note %02d" % k})
+
+    linked = tmp_path / "linked-target.md"
+    linked.write_text("# linked-target\n\nLinked answer.\n", encoding="utf-8")
+    notes.append({"path": str(linked), "title": "linked-target", "snippet": "linked answer"})
+
+    # Realistic e5-like cosine distribution matching Project Ouzel: one strong seed
+    # hit (0.86), 64 background notes (0.80..0.75) filling the top-60 pool, and the
+    # linked note outside the pool (0.74, rank 66).
+    pool_sims = np.concatenate([
+        np.array([0.86], dtype="float32"),
+        np.linspace(0.80, 0.75, n_pool_notes - 1, dtype="float32"),
+    ])
+    sims = np.append(pool_sims, np.float32(0.74))
+    return notes, sims
+
+
+def _stub_dense_cli(monkeypatch, tmp_path, notes, sims):
+    from sqlite_graph_memory import brain_ask as ba
+
+    emb = tmp_path / "_brain_e5.npy"
+    emb.write_bytes(b"stub")
+    ans = tmp_path / "answer.txt"
+    monkeypatch.setattr(ba, "EMB", emb)
+    monkeypatch.setattr(ba, "AB_DB", tmp_path / "turnstate.db")
+    monkeypatch.setattr(ba, "pick_device", lambda: "cpu")
+    monkeypatch.setattr(ba, "load_index", lambda: (None, notes))
+    monkeypatch.setattr(ba, "load_encoder", lambda dev=None: None)
+    monkeypatch.setattr(
+        ba, "load_reranker", lambda dev=None: (_ for _ in ()).throw(AssertionError("reranker must stay off"))
+    )
+    monkeypatch.setattr(ba, "query_sims", lambda enc, emb_m, q: sims)
+    monkeypatch.setenv("BRAIN_ANSWER_OUT", str(ans))
+    monkeypatch.setenv("SGM_NO_STAR_PROMPT", "1")
+    return ans
+
+
+def test_default_graph_order_puts_linked_note_outside_pool_into_top12(tmp_path, monkeypatch):
+    """Issue #132: default dense `--graph` ordering must let a linked note outside top-60 enter top-12."""
+    from sqlite_graph_memory import brain_ask as ba
+
+    notes, sims = _build_overflow_vault(tmp_path)
+    base = ba.retrieve_candidates(sims, notes)
+    assert len(base) == ba.TOPK_RETRIEVE == 60
+    linked_idx = len(notes) - 1
+    assert linked_idx not in base
+
+    ans = _stub_dense_cli(monkeypatch, tmp_path, notes, sims)
+    monkeypatch.setattr(sys, "argv", ["sgm-ask", "--graph", "how does memory work"])
+    ba.main()
+
+    lines = ans.read_text(encoding="utf-8").splitlines()
+    hit_lines = [l for l in lines if l.lstrip().startswith(tuple("%d." % r for r in range(1, 13)))]
+    assert len(hit_lines) == 12
+    assert any("linked-target +graph" in l for l in hit_lines), lines
+
+
+def test_default_ab_promotes_linked_note_in_associative_arm(tmp_path, monkeypatch):
+    """Issue #132: `--ab` without `--rerank` must differ when a strong hit links outside top-60."""
+    from sqlite_graph_memory import brain_ask as ba
+
+    notes, sims = _build_overflow_vault(tmp_path)
+    ans = _stub_dense_cli(monkeypatch, tmp_path, notes, sims)
+    monkeypatch.setattr(sys, "argv", ["sgm-ask", "--ab", "how does memory work"])
+    ba.main()
+
+    text = ans.read_text(encoding="utf-8")
+    assert "promoted 1 new notes into top-12, 1 of them via graph" in text
+    direct_part, assoc_part = text.split("--- ASSOCIATIVE memory", 1)
+    assert "linked-target" not in direct_part
+    assert "linked-target  <== +graph" in assoc_part
+
+
+def test_blend_graph_sims_floors_at_own_sim_and_is_crash_safe(tmp_path):
+    """blend_graph_sims never demotes a neighbour below its own sim and degrades to raw sims on error."""
+    import numpy as np
+    from sqlite_graph_memory import brain_ask as ba
+
+    a = tmp_path / "a.md"
+    b = tmp_path / "b.md"
+    a.write_text("# a\n[[b]]\n", encoding="utf-8")
+    b.write_text("# b\n", encoding="utf-8")
+    meta = [{"path": str(a), "title": "a", "snippet": ""}, {"path": str(b), "title": "b", "snippet": ""}]
+    sims = np.array([0.4, 0.8], dtype="float32")  # child already beats parent
+    blended = ba.blend_graph_sims(sims, meta, [0], [1])
+    assert float(blended[1]) == pytest.approx(0.8)
+
+    # Crash-safety: non-iterable/broken base_order or unreadable path returns raw sims unchanged.
+    assert ba.blend_graph_sims(sims, meta, [0], []) is sims
+    assert ba.blend_graph_sims(sims, [{"path": None}], [0], [1]) is sims
+
+
+def test_blend_graph_sims_pins_best_parent_and_half_weight(tmp_path):
+    """The blend is exactly `0.5 * best_parent_sim + 0.5 * own_sim`, taken from the BEST linking
+    parent, and it touches only the added neighbour. Goes red if the worst parent is used or if
+    GRAPH_PARENT_WEIGHT drifts from 0.5 (both mutants stayed green before this test, #144)."""
+    import numpy as np
+    from sqlite_graph_memory import brain_ask as ba
+
+    strong = tmp_path / "strong.md"
+    weak = tmp_path / "weak.md"
+    child = tmp_path / "child.md"
+    for note in (strong, weak):
+        note.write_text("# %s\n[[child]]\n" % note.stem, encoding="utf-8")
+    child.write_text("# child\n", encoding="utf-8")
+    meta = [{"path": str(p), "title": p.stem, "snippet": ""} for p in (strong, weak, child)]
+    sims = np.array([0.9, 0.5, 0.2], dtype="float32")
+    base = [0, 1]                       # dense order: the strong parent first, then the weak one
+    added = ba.expand_1hop(sims, meta, base)
+    assert added == [2]
+
+    assert ba.GRAPH_PARENT_WEIGHT == 0.5
+    blended = ba.blend_graph_sims(sims, meta, base, added)
+    assert float(blended[2]) == pytest.approx(0.5 * 0.9 + 0.5 * 0.2)   # 0.55; the worst parent gives 0.35
+    assert float(blended[0]) == pytest.approx(0.9)                     # pool members keep their score
+    assert float(blended[1]) == pytest.approx(0.5)
+    assert float(sims[2]) == pytest.approx(0.2)                        # the input is not mutated
+
+    # the same answer when the weak parent is walked first: "best" is the highest sim, not the first seen
+    assert float(ba.blend_graph_sims(sims, meta, [1, 0], added)[2]) == pytest.approx(0.55)
+    # and the weight argument is what scales it
+    assert float(ba.blend_graph_sims(sims, meta, base, added, weight=0.25)[2]) == pytest.approx(0.375)

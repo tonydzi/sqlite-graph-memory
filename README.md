@@ -295,7 +295,7 @@ sgm-index ./notes
 sgm-ask --ab --rerank "In which programming language is the tool behind Project Ouzel written?"
 ```
 
-`--rerank` adds a second ranking pass, off by default since 0.3.7. This example needs it: without the flag both lists come out the same for this question (checked on 0.3.10, 11 Dec 2026). With `[lite]` the first `--rerank` recall downloads the reranker (about 0.5 GB) and says so on stderr; `sgm-index --rerank ./notes` downloads it ahead of time, and with `HF_HUB_OFFLINE=1` a recall without the model stops with a one-line error.
+`--rerank` adds a second ranking pass, off by default since 0.3.7. The output block below shows `--rerank` logits; without `--rerank`, default dense ordering also promotes `tool-lanternfish` to second place via parent-weighted similarity. With `[lite]` the first `--rerank` recall downloads the reranker (about 0.5 GB) and says so on stderr; `sgm-index --rerank ./notes` downloads it ahead of time, and with `HF_HUB_OFFLINE=1` a recall without the model stops with a one-line error.
 
 On an Intel Mac, use Python 3.12 with `pip install`. On a newer Python it can quietly install 0.3.5, which has no `[lite]`.
 

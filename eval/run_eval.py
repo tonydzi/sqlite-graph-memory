@@ -145,16 +145,18 @@ def score_gold(gold, progress=True, ppr=False):
         base = ba.retrieve_candidates(sims, meta)
         added = ba.expand_1hop(sims, meta, base, by_base)
         lists = {'vector': ba.rerank_candidates(ce, g['query'], base, meta, sims=sims)}
+        graph_sims = (ba.blend_graph_sims(sims, meta, base, added, by_base=by_base)
+                      if ce is None and added else sims)
         if ppr:
             # One rerank of the graph pool serves both modes: `graph` is its top-12, exactly
             # what rerank_candidates(topn=12) returns, and `ppr` fuses the FULL list.
-            full = ba.rerank_candidates(ce, g['query'], base + added, meta, topn=None, sims=sims)
+            full = ba.rerank_candidates(ce, g['query'], base + added, meta, topn=None, sims=graph_sims)
             lists['graph'] = full[:TOPN]
             lane = ba.ppr_lane(meta, sims, base)
             ppr_ran = ppr_ran or bool(lane)
             lists['ppr'] = ba.fuse_ppr(full, meta, lane, TOPN)
         else:
-            lists['graph'] = ba.rerank_candidates(ce, g['query'], base + added, meta, sims=sims)
+            lists['graph'] = ba.rerank_candidates(ce, g['query'], base + added, meta, sims=graph_sims)
         res = {}
         for mode, scored in lists.items():
             ranked = [stem_of(i) for i, _ in scored]
