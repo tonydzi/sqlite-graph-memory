@@ -1,6 +1,6 @@
 # JOSS resubmission readiness (updated 22 December 2026)
 
-Machine: MacBook-Anton · Agent: Claude Code (Fable 5.2) · session A84918
+Agent: Claude Code (Fable 5.2) · session A84918
 
 ## What happened the first time
 

@@ -19,6 +19,8 @@ graph database, no ETL, no entity-extraction pass.
 - `brain_ask.py` — the recall pipeline: dense retrieve → optional `--graph` 1-hop wikilink
   expansion → dense order (cross-encoder rerank only with `--rerank`) → top-12. `--ab` runs vector-only *and* vector+graph, diffs
   them, and logs the delta to SQLite.
+- `intent_notes.py` (`sgm-intents`) — reads the YAML that Intent Aligner (separate AGPL-3.0 program
+  by @spikezz) leaves on disk and writes one linked note per intent. Never copy its code here.
 - `vault_stats.py` (`sgm-stats`) — four health numbers for the wikilink graph, ok/warn/fail,
   exit 0/1/2. Reuses `iter_notes` and `brain_ask`'s link parser; no model, no index.
 - `turnstate_hook.py` — agent Stop-hook; appends one row per assistant turn. Zero tokens, pure
