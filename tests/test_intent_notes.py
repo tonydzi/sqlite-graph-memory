@@ -11,6 +11,7 @@ from sqlite_graph_memory.brain_ask import links_in_text  # noqa: E402
 
 
 def topic(topic_id="T001", **changes):
+    """An invented topic with every node type, relation and status the module handles."""
     data = {
         "meta": {
             "topic": topic_id,
@@ -47,6 +48,7 @@ def topic(topic_id="T001", **changes):
 
 @pytest.fixture
 def run_dir(tmp_path):
+    """A run folder laid out the way intent_aligner.extract leaves it, holding one topic."""
     folder = tmp_path / "claude-demo" / "extract" / "topics"
     folder.mkdir(parents=True)
     (folder / "T001.yaml").write_text(yaml.safe_dump(topic()), encoding="utf-8")
@@ -110,7 +112,7 @@ def test_dry_run_writes_nothing(run_dir, tmp_path, capsys):
 
 
 @pytest.mark.parametrize("text", ["just: yaml", "- a list", "", "a: [broken", "!!python/object/apply:os.getcwd []",
-                                  "meta: [1]", "meta: {graph: {nodes: {I1: text}}}", "meta: {graph: {nodes: [1]}}"])
+                                  "meta: [1]", "meta: {graph: {nodes: {I1: text}}}", "meta: {graph: {nodes: [1]}}", "meta: {graph: {nodes: []}}"])
 def test_wrong_file_is_one_line_and_exit_2(tmp_path, capsys, text):
     """Bad input gives one line, never a traceback."""
     bad = tmp_path / "x.yaml"
@@ -127,6 +129,14 @@ def test_yaml_tags_never_run_code(tmp_path):
     bad.write_text("!!python/object/apply:os.mkdir ['%s']" % flag.as_posix(), encoding="utf-8")
     assert intent_notes.main([str(bad), str(tmp_path / "n")]) == 2
     assert not flag.exists()
+
+
+def test_two_loose_files_in_one_folder_keep_their_notes_apart(tmp_path):
+    """The default prefix must not make the second file replace the first one's notes."""
+    for name in ("monday", "tuesday"):
+        (tmp_path / f"{name}.yaml").write_text(yaml.safe_dump(topic()), encoding="utf-8")
+        assert intent_notes.main([str(tmp_path / f"{name}.yaml"), str(tmp_path / "n")]) == 0
+    assert len(list((tmp_path / "n").iterdir())) == 10
 
 
 def test_one_broken_topic_does_not_lose_the_others(run_dir, tmp_path, capsys):

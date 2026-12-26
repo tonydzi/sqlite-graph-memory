@@ -57,6 +57,9 @@ def _load(path):
     meta = data.get('meta') if isinstance(data, dict) else None
     if not isinstance(meta, dict) or not isinstance(meta.get('graph'), dict):
         raise InputError(f'{path} is not an Intent Aligner topic file (no meta.graph)')
+    # An empty list would pass for "no nodes" further on and hide a broken export.
+    if not isinstance(meta['graph'].get('nodes') or {}, dict) or meta['graph'].get('nodes') == []:
+        raise InputError(f'{path}: meta.graph.nodes is not a mapping; export the topic again')
     return data
 
 
@@ -75,9 +78,14 @@ def topic_files(source):
 
 
 def run_name(source):
-    """Default note prefix: the run folder's name, so two runs never share a note name."""
+    """Default note prefix: the run folder's name, or the file's own name for a loose YAML file.
+
+    Two run folders with the same name still collide and the later one wins: pass --name then."""
     p = Path(source).resolve()
-    p = p.parent if p.is_file() else p
+    if p.is_file():
+        if p.parent.name != 'topics':
+            return p.stem
+        p = p.parent
     while p.name in ('topics', 'extract') and p.parent != p:
         p = p.parent
     return p.name
@@ -127,8 +135,9 @@ def topic_notes(data, name):
         if node.get('type') == 'aggregate_observation' and node.get('aggregate') in wanted:
             add(node['aggregate'], 'Latest result', _line(node.get('label')))
     for node_id, steps in (meta.get('tool_intents') or {}).items():
-        for step in (steps or {}).values() if node_id in wanted else ():
-            add(node_id, 'Steps', _line(step))
+        if node_id in wanted:
+            for step in (steps or {}).values():
+                add(node_id, 'Steps', _line(step))
 
     when = {}
     steps_of = {step: k for k, steps in (meta.get('tool_intents') or {}).items() for step in steps or {}}
@@ -192,7 +201,7 @@ def main(argv=None):
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('source', help='--out folder of intent_aligner.extract, or one topic YAML')
     ap.add_argument('notes_dir', help='folder of notes to add to, for example ./notes/intents')
-    ap.add_argument('--name', help='prefix of the note names (default: name of the run folder)')
+    ap.add_argument('--name', help='prefix of the note names (default: name of the run folder, or of a single YAML file)')
     ap.add_argument('--dry-run', action='store_true', help='print the notes, write nothing')
     ap.add_argument('--version', action='version', version=f'%(prog)s {__version__}')
     a = ap.parse_args(argv)
