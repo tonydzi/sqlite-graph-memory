@@ -14,6 +14,8 @@ USAGE:
   python brain_ask.py --ask "question"        # emit a context bundle for an LLM agent
   python brain_ask.py --pool 15 --graph "q"   # override dense candidate pool size (default: 60)
   python brain_ask.py --ppr --graph "question"  # + PageRank lane in the ORDERING (see ppr.py)
+  python brain_ask.py --lex "ERR-4012"        # + exact-word lane for names and codes (lexical.py)
+  python brain_ask.py --current "question"    # replacement above the note it superseded (closed_notes.py)
   python brain_ask.py --rerank "question"     # opt in to the cross-encoder rerank (off by default)
 
 Config (env, all optional):
@@ -24,6 +26,9 @@ Config (env, all optional):
   BRAIN_AB_JSON     if set, --ab also writes a structured JSON diff to this path
   SGM_PPR=1         same as --ppr: fuse personalized PageRank over [[wikilinks]] with the
                     reranker by RRF, reranker top 5 protected (off by default)
+  SGM_LEX=1         same as --lex: fuse a BM25 ranking of rare words by RRF (off by default)
+  SGM_CURRENT=1     same as --current: read valid_to / superseded_by / status from the
+                    frontmatter and order the top list by it (off by default)
   SGM_RERANK=1      same as --rerank. Off by default since 0.3.7: the mmarco cross-encoder
                     lowered recall on long queries (DolphinBench Riley slice, 1000 sessions:
                     R@5 0.61 dense vs 0.48 reranked); it still wins some short title queries.
@@ -49,6 +54,7 @@ E5_MODEL = 'intfloat/multilingual-e5-base'
 RERANK_MODEL = 'cross-encoder/mmarco-mMiniLMv2-L12-H384-v1'
 TOPK_RETRIEVE = 60
 TOPN = 12
+ASK_N = 8              # notes in an --ask context bundle
 GHOPS, GMAX = 15, 40   # graph-expansion: expand from top-GHOPS hits, add at most GMAX neighbours
 # Dense-order blend for 1-hop neighbours: w * parent_sim + (1 - w) * self_sim.
 # Measured on bench/vault with the 250-question gold set from
@@ -497,6 +503,62 @@ def fuse_ppr(ranked_full, meta, ppr_stems, topn=TOPN):
         return list(ranked_full)[:topn]
 
 
+def _lexical():
+    """The lexical module, imported on first use so plain recall does not depend on it."""
+    try:
+        from sqlite_graph_memory import lexical
+    except ImportError:                       # run as a loose script next to lexical.py
+        import lexical
+    return lexical
+
+
+def _closed_notes():
+    """The closed_notes module, imported on first use so plain recall does not depend on it."""
+    try:
+        from sqlite_graph_memory import closed_notes
+    except ImportError:                       # run as a loose script next to closed_notes.py
+        import closed_notes
+    return closed_notes
+
+
+def lane_enabled(flag, argv, env=None):
+    """True when --lex or --current (or its SGM_* variable) asks for that opt-in lane.
+
+    Does not import the lane: a lane that was asked for and cannot load must say so when it
+    runs, not look as if nobody asked."""
+    env = os.environ if env is None else env
+    name = {'--lex': 'SGM_LEX', '--current': 'SGM_CURRENT'}[flag]
+    return flag in argv or str(env.get(name, '')).strip().lower() in ('1', 'on', 'yes', 'true')
+
+
+def lex_lane(query, meta, db_path=None):
+    """Chunks of the notes holding the query's rare words, best first; [] on ANY failure."""
+    try:
+        lex = _lexical()
+        return lex.search(query, meta, db_path or INDEX_DIR / lex.DB_NAME)
+    except Exception as e:
+        sys.stderr.write('lexical lane skipped (%s)\n' % str(e)[:140])
+        return []
+
+
+def fuse_lex(ranked_full, lex, meta, scores):
+    """Ranked list fused with the lexical lane. Any failure: the ranked list as it was."""
+    try:
+        return _lexical().fuse(ranked_full, lex, meta, scores)
+    except Exception as e:
+        sys.stderr.write('lexical fusion skipped (%s)\n' % str(e)[:140])
+        return list(ranked_full)
+
+
+def current_first(ranked_full, meta, sims, topn=TOPN, by_base=None):
+    """-> (top list with replacements above closed notes, {chunk: label}). Failure: unchanged."""
+    try:
+        return _closed_notes().apply(ranked_full, meta, sims, topn, by_base=by_base)
+    except Exception as e:
+        sys.stderr.write('closed-note ordering skipped (%s)\n' % str(e)[:140])
+        return list(ranked_full)[:topn], {}
+
+
 STAR_URL = 'https://github.com/tonydzi/sqlite-graph-memory'
 STAR_MARKER = 'star_prompt_shown'
 
@@ -611,7 +673,7 @@ def main():
         print('sgm-ask %s' % __version__)
         return
     pool, args = _parse_pool(args)
-    flags = {'--ask', '--graph', '--ab', '--ppr', '--rerank'}
+    flags = {'--ask', '--graph', '--ab', '--ppr', '--rerank', '--lex', '--current'}
     for arg in args:
         if arg.startswith('--') and arg not in flags:
             print('sgm-ask: unknown option: %s' % arg, file=sys.stderr)
@@ -655,6 +717,14 @@ def main():
         sys.stderr.write('PPR lane is not applied in --ab (score it with eval/run_eval.py --ppr)\n')
     elif order and ('--ppr' in args or ppr_enabled()):
         ppr_stems = ppr_lane(meta, sims, base_order)
+
+    # Two more opt-in orderings. Kept out of --ab for the same reason as the PageRank lane.
+    use_lex, use_current = lane_enabled('--lex', args), lane_enabled('--current', args)
+    if ab and (use_lex or use_current):
+        sys.stderr.write('--lex and --current are not applied in --ab '
+                         '(score them with eval/run_eval.py --lex --current)\n')
+        use_lex = use_current = False
+    lex = lex_lane(query, meta) if use_lex else []
 
     # dense order by default; the cross-encoder runs only when asked (--rerank / SGM_RERANK=1)
     try:
@@ -739,19 +809,41 @@ def main():
         order = graph_order if graph else base_order
         eff_sims = (blend_graph_sims(sims, meta, base_order, added)
                     if graph and ce is None and added else sims)
-    reranked = rerank(order, cand_sims=eff_sims)
+    marks = {}
+    if lex or use_current:
+        # Both lanes need the whole list: the lexical one lifts notes out of the tail, the other
+        # looks there for a replacement. Chunks only the lexical lane found are scored with the rest.
+        pool = list(dict.fromkeys(list(order) + lex))
+        everything = rerank_candidates(ce, query, pool, meta, topn=None, sims=eff_sims)
+        in_order = set(order)
+        full = [x for x in everything if x[0] in in_order]
+        if ppr_stems:
+            full = fuse_ppr(full, meta, ppr_stems, len(full))
+        if lex:
+            before = {meta[i]['path'] for i, _ in full[:TOPN]}
+            full = fuse_lex(full, lex, meta, dict(everything))
+            marks = {i: ' +lex' for i, _ in full[:TOPN] if meta[i]['path'] not in before}
+        reranked = full[:TOPN]
+        if use_current:
+            # --ask prints ASK_N notes: reorder those, or a closed one could sink out of the bundle.
+            reranked, closed = current_first(full, meta, eff_sims, ASK_N if ask else TOPN)
+            for i, text in closed.items():
+                marks[i] = marks.get(i, '') + text
+    else:
+        reranked = rerank(order, cand_sims=eff_sims)
     scope = 'all' + (' /graph+%d' % len(graph_set) if graph else '') + (' /ppr' if ppr_stems else '')
+    scope += (' /lex+%d' % len(lex) if use_lex else '') + (' /current' if use_current else '')
     lines = [f'QUERY: {query}', f'(scope={scope}; e5 {len(order)} files -> {"rerank" if ce is not None else "dense"}; {len(meta)} chunks)', '']
     if ask:
         lines.append('=== CONTEXT BUNDLE (paste to your agent) ===\n')
-        for i, sc in reranked[:8]:
+        for i, sc in reranked[:ASK_N]:
             m = meta[i]
-            hdr = "## %s  [%s] rr=%.2f%s" % (m['title'], m.get('date', ''), float(sc), ' +graph' if i in graph_set else '')
+            hdr = "## %s  [%s] rr=%.2f%s" % (m['title'], m.get('date', ''), float(sc), (' +graph' if i in graph_set else '') + marks.get(i, ''))
             lines += [hdr, m['snippet'], '']
     else:
         for rank, (i, sc) in enumerate(reranked, 1):
             m = meta[i]
-            gmark = ' +graph' if i in graph_set else ''
+            gmark = (' +graph' if i in graph_set else '') + marks.get(i, '')
             lines.append("%2d. [rr=%6.2f] [%s] %s%s" % (rank, float(sc), m.get('date', ''), m['title'], gmark))
             lines.append("     %s" % m['snippet'][:140])
     _out = Path(os.getenv('BRAIN_ANSWER_OUT', '_brain_answer.txt'))

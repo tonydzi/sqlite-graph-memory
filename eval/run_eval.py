@@ -11,6 +11,10 @@ Every question is scored twice, in both retrieval modes, on the same candidates 
     graph    dense -> 1-hop [[wikilinks]] -> rerank
     ppr      graph, then personalized PageRank fused with the reranker by RRF, top 5
              protected (only with --ppr; see src/sqlite_graph_memory/ppr.py)
+    lex      graph, then the exact-word lane fused by RRF (only with --lex; lexical.py)
+    current  graph, then replacements placed above the notes they superseded
+             (only with --current; closed_notes.py)
+Each of these is added to `graph` on its own, so its row shows the effect of one change.
 
 The difference between those two columns is the only honest answer to "does the graph
 actually help?" — and on our own vault the answer differed by class (see README).
@@ -19,6 +23,7 @@ USAGE
     python eval/run_eval.py --gold eval/gold-2026-09-16.jsonl
     python eval/run_eval.py --gold ... --limit 20        # smoke run
     python eval/run_eval.py --gold ... --ppr             # add the PageRank lane as a 3rd mode
+    python eval/run_eval.py --gold ... --lex --current   # add those two lanes as modes
     python eval/run_eval.py --selftest                   # metrics only, no model, no index
 
 Config (env): BRAIN_INDEX_DIR (index to score), TURNSTATE_DB (where --sqlite appends a
@@ -122,8 +127,8 @@ def selftest():
 
 
 # ------------------------------------------------------------------ runner
-def score_gold(gold, progress=True, ppr=False):
-    """Run every question through both modes (three with ppr=True). -> (rows, config dict)."""
+def score_gold(gold, progress=True, ppr=False, lex=False, current=False):
+    """Run every question through both modes, plus one mode per opt-in lane asked for. -> (rows, config dict)."""
     from sqlite_graph_memory import brain_ask as ba
 
     dev = ba.pick_device()
@@ -157,6 +162,18 @@ def score_gold(gold, progress=True, ppr=False):
             lists['ppr'] = ba.fuse_ppr(full, meta, lane, TOPN)
         else:
             lists['graph'] = ba.rerank_candidates(ce, g['query'], base + added, meta, sims=graph_sims)
+        if lex or current:
+            # Same steps as sgm-ask: the lane works on the full graph list, then the cut to 12.
+            hits = ba.lex_lane(g['query'], meta) if lex else []
+            pool = base + added
+            every = ba.rerank_candidates(ce, g['query'], list(dict.fromkeys(pool + hits)), meta,
+                                         topn=None, sims=graph_sims)
+            in_pool = set(pool)
+            full = [x for x in every if x[0] in in_pool]
+            if lex:
+                lists['lex'] = ba.fuse_lex(full, hits, meta, dict(every))[:TOPN]
+            if current:
+                lists['current'] = ba.current_first(full, meta, graph_sims, TOPN, by_base=by_base)[0]
         res = {}
         for mode, scored in lists.items():
             ranked = [stem_of(i) for i, _ in scored]
@@ -194,7 +211,7 @@ def summarize(rows):
     groups += [('lang:' + lg, [r for r in rows if r['lang'] == lg]) for lg in ('ru', 'en')]
     for name, rs in groups:
         if not rs: continue
-        for mode in [m for m in ('vector', 'graph', 'ppr') if m in rs[0]['res']]:
+        for mode in [m for m in ('vector', 'graph', 'ppr', 'lex', 'current') if m in rs[0]['res']]:
             out[(name, mode)] = {'n': len(rs),
                                  'recall': sum(r['res'][mode]['recall'] for r in rs) / len(rs),
                                  'mrr': sum(r['res'][mode]['mrr'] for r in rs) / len(rs),
@@ -221,6 +238,10 @@ def print_table(summary, cfg, gold_file):
         if (name, 'ppr') in summary:
             d = summary[(name, 'ppr')]['ndcg'] - summary[(name, 'graph')]['ndcg']
             print('ppr effect on   %-9s nDCG@12 %+.3f  (vs graph)' % (name, d))
+        for lane in ('lex', 'current'):
+            if (name, lane) in summary:
+                d = summary[(name, lane)]['ndcg'] - summary[(name, 'graph')]['ndcg']
+                print('%-15s %-9s nDCG@12 %+.3f  (vs graph)' % (lane + ' effect on', name, d))
 
 
 def write_sqlite(summary, cfg, gold_file, scores_file):
@@ -258,6 +279,11 @@ def main():
     ap.add_argument('--no-persist', action='store_true', help='print the table, write nothing')
     ap.add_argument('--ppr', action='store_true',
                     help='also score the PageRank lane (graph + PPR/RRF, reranker top 5 protected)')
+    ap.add_argument('--lex', action='store_true',
+                    help='also score the exact-word lane (graph + BM25 over rare words, RRF); '
+                         'builds _brain_lex.sqlite in the index folder')
+    ap.add_argument('--current', action='store_true',
+                    help='also score closed-note ordering (replacement above the note it superseded)')
     ap.add_argument('--selftest', action='store_true', help='check the metrics and exit')
     ap.add_argument('--rerank', action='store_true',
                     help='score with the cross-encoder rerank (off by default; same as SGM_RERANK=1)')
@@ -286,7 +312,7 @@ def main():
     if a.limit: gold = gold[:a.limit]
     if not gold: sys.exit('gold file %s is empty' % gold_path)
 
-    rows, cfg = score_gold(gold, ppr=a.ppr)
+    rows, cfg = score_gold(gold, ppr=a.ppr, lex=a.lex, current=a.current)
     summary = summarize(rows)
     print_table(summary, cfg, a.gold)
     if os.environ.get('EVAL_MUTANT') == '1':
