@@ -6,6 +6,8 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## v0.3.13 - unreleased
 
+**Bench: the `second-brain` row now runs v0.4.0 with questions as written.** @stancsz fixed the FTS5 syntax error on natural questions upstream in v0.3.1 (stancsz/second-brain#27), so the adapter no longer quotes and OR-joins the words. Every metric in the row is unchanged.
+
 **`sgm-doctor` checks the notes in the index, not only the install.** Thanks @blazze-dev (#159, closes #146): it now reports notes edited after they were indexed (exit code 3), `[[folder/note]]` links to a note that is not there (4), a turn-state `-wal` file over 200 MB (5) and chunks of deleted notes (6), each with the command that fixes it. A broken install or index still exits 1. `--strict` makes all four exit 1, and `--json` prints the counts under `checks`.
 
 **A linked note can reach the top 12 without `--rerank`.** Thanks @patro-amit (#144, closes #132): since 0.3.7 results are ordered by dense similarity, and a note added by the graph hop always scored below the whole 60-note pool, so it could never be shown. A hop note now scores `max(own, 0.5 * best linking note + 0.5 * own)`. On the 202-note bench vault (250 questions from `python eval/build_gold.py bench/vault --n-per-class 60 --seed 42`, scored by `eval/run_ablation.py`) Recall@12 for questions answered by a linked note goes from 0.181 to 0.425 and overall from 0.804 to 0.862; title, heading, body and temporal scores do not move. The order with `--rerank` is unchanged.
