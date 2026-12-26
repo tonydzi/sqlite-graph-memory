@@ -19,6 +19,8 @@ graph database, no ETL, no entity-extraction pass.
 - `brain_ask.py` — the recall pipeline: dense retrieve → optional `--graph` 1-hop wikilink
   expansion → dense order (cross-encoder rerank only with `--rerank`) → top-12. `--ab` runs vector-only *and* vector+graph, diffs
   them, and logs the delta to SQLite.
+- `lexical.py` (`--lex`) and `closed_notes.py` (`--current`): two opt-in orderings, off by default,
+  each with a page in `docs/`. A failure in either leaves recall as it was.
 - `vault_stats.py` (`sgm-stats`) — four health numbers for the wikilink graph, ok/warn/fail,
   exit 0/1/2. Reuses `iter_notes` and `brain_ask`'s link parser; no model, no index.
 - `turnstate_hook.py` — agent Stop-hook; appends one row per assistant turn. Zero tokens, pure

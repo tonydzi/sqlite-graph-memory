@@ -551,6 +551,20 @@ WARN  stale_concepts   100.0%   12 of 12 concept pages older than 90 days (as of
 The synthetic bench vault fails the orphan check for a plain reason: its 40 meeting and 12 decision notes link out and nothing
 links back to them. `--json` gives the same report with the first orphan and stale page names.
 
+## Exact words: `sgm-ask --lex`
+
+Dense search blurs codes and rare names: `ERR-4013` and `ERR-4016` look the same to it. `--lex`
+(or `SGM_LEX=1`) adds a BM25 ranking of the rare words in your question, from an SQLite FTS5 file
+built on first use. Off by default. What it fixed and what it cost on our test vaults, with
+limits: [`docs/exact-words.md`](docs/exact-words.md).
+
+## Current note first: `sgm-ask --current`
+
+If you close replaced notes with `superseded_by` or `valid_to` ([`BITEMPORAL.md`](BITEMPORAL.md)),
+`--current` (or `SGM_CURRENT=1`) puts the replacement directly above the old note and labels the
+old one, so an agent does not answer with a decision that was reversed. Off by default; it never
+writes to your notes. Details and the measured trade-off: [`docs/closed-notes.md`](docs/closed-notes.md).
+
 ## Measure before you swap — `eval/`
 
 Every "obvious" upgrade to a RAG pipeline — a newer embedder, a stronger reranker, hybrid
@@ -676,10 +690,12 @@ Seven other changes were rejected by the same ruler, under one rule fixed in adv
 | `sqlite-vec` (vec0) | full scan 11.99 s vs 0.14 s for a plain SQLite table, and its ANN missed 1.2 hits of 60 -> **rejected**; this package keeps vectors in a NumPy `.npy` file |
 | bi-temporal demotion of superseded notes | temporal +0.130 nDCG on a 41-question temporal set, but title −0.012 -> **merged behind a flag, default off** (in the home pipeline, not in this package) |
 
-The two rows marked "home pipeline" are not in this package: BM25 fusion and superseded-note
-demotion exist only in the maintainer's home build. Check it yourself in a clone:
-`grep -rniE 'bm25|superseded' src/` prints nothing. The PageRank lane above is the one
-merged change that ships (`src/sqlite_graph_memory/ppr.py`).
+The two rows marked "home pipeline" describe the maintainer's home build, and those exact versions
+are not in this package. Since 0.3.13 it ships a different, narrower form of each, also off by
+default: [`--lex`](docs/exact-words.md) lets only rare words vote, and
+[`--current`](docs/closed-notes.md) moves a replacement above the old note instead of sinking every
+closed one. The numbers in the table are not theirs; each page has its own, and
+`run_eval.py --lex --current` gives you yours.
 
 None of those verdicts is a claim about the models. They are claims about *this corpus with
 this ruler*, which is the only kind of claim a swap decision actually needs — and the reason
