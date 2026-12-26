@@ -14,7 +14,7 @@ Synthetic vault: 202 notes · 91 questions (69 answerable, 22 with no answer in 
 | [mempalace](https://github.com/milla-jovovich/mempalace) `3.11.0` | 0.82 | 0.88 | 0.42 | 0.42 | 1.00 | 0.00 | 0.03 | self-reported | tonydzi |
 | [bm25](https://en.wikipedia.org/wiki/Okapi_BM25) `reference` | 0.77 | 0.79 | 0.42 | 0.42 | 1.00 | 0.36 | 0.04 | yes | tonydzi |
 | [tangleclaw-style](https://www.sqlite.org/fts5.html) `reference` | 0.77 | 0.79 | 0.42 | 0.42 | 1.00 | 0.45 | 0.04 | yes | Jason-Vaughan |
-| [second-brain](https://github.com/stancsz/second-brain) `b17e6d5e9a1b` | 0.76 | 0.76 | 0.42 | 0.42 | 1.00 | 0.00 | 0.04 | yes | tonydzi |
+| [second-brain](https://github.com/stancsz/second-brain) `df9d96e8cf3c` | 0.76 | 0.76 | 0.42 | 0.42 | 1.00 | 0.00 | 0.04 | yes | tonydzi |
 | [sqlite-fts5](https://www.sqlite.org/fts5.html) `reference` | 0.76 | 0.76 | 0.42 | 0.42 | 1.00 | 0.00 | 0.04 | yes | tonydzi |
 
 ## Recall@5 by question class
@@ -57,5 +57,5 @@ Synthetic vault: 202 notes · 91 questions (69 answerable, 22 with no answer in 
 - **mempalace** — MemPalace 3.11 defaults: miner.mine projects mode, search_memories n_results=20, no LLM; shared extractive answer floor
 - **bm25** — Keyword search with no model and an extractive answer: the floor every other row has to clear. Wins on names, scores 0.00 on paraphrase.
 - **tangleclaw-style** — In-adapter Python/SQLite reference pipeline for [TangleClaw](https://github.com/Jason-Vaughan/TangleClaw) markdown continuity: BM25 + SQLite FTS5 + 1-hop wikilinks (brain_ask._links_in) fused via ppr.rrf_fuse, YAML frontmatter superseded_by lineage promotion, capitalized-entity abstention gate (no domain-noun stopwords), and shared _extract.best_sentence floor. Resolves superseded decisions (10/10 temporal) and absent entities (10/10); scores 0.00 on paraphrase and absent_attribute (no embedding model or LLM reader).
-- **second-brain** — Run from a clone at a pinned commit (not on PyPI). Raw questions are an FTS5 syntax error in SecondBrain.search(), so the adapter quotes and OR-joins the words. Pure FTS5 ranking, no entity check: answers all 22 absent questions.
+- **second-brain** — Run from a clone pinned at v0.4.0 (not on PyPI), questions passed as written. Pure FTS5 ranking, no entity check: answers all 22 absent questions.
 - **sqlite-fts5** — FTS5 as shipped: SQLite's own bm25() rank over whole notes, question words OR-joined. No entity check, so it answers all 22 absent questions. Ties second-brain on every metric.

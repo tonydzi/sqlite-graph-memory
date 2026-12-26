@@ -7,17 +7,14 @@ pinned commit into work_dir and imports scripts/brain.py from it (stdlib only, n
 model). Every vault note becomes one Concept: title = note id, content = the note text.
 Questions go to SecondBrain.search(), which is `concepts_fts MATCH ? ORDER BY rank`.
 
-One thing the adapter does that the system does not: search() passes the query string to
-FTS5 unchanged, and a natural question ("Which tool does X like to use most?") is an FTS5
-syntax error at the "?" (also at apostrophes). The adapter therefore quotes every word and
-joins them with OR. That is the smallest change that lets the system answer at all, and it
-is recorded in config so the row is read with it.
+Questions are passed exactly as written. Until v0.3.1 a natural question was an FTS5 syntax
+error at the "?" and this adapter had to quote and OR-join the words; upstream fixed that
+(stancsz/second-brain#27), so the workaround is gone. The scores did not move.
 
 Answer floor and abstention are the shared ones: best-overlap sentence of the top-3 notes;
 abstain when nothing is retrieved or no sentence shares a content word with the question.
 """
 import importlib.util
-import re
 import subprocess
 import sys
 from pathlib import Path
@@ -27,12 +24,7 @@ from _extract import best_sentence  # noqa: E402
 
 SYSTEMS = {'second-brain': {}}
 REPO = 'https://github.com/stancsz/second-brain.git'
-COMMIT = 'b17e6d5e9a1b4268a79fd742e9e03f51149b59d5'   # main, 2026-10-05
-TERM_RX = re.compile(r"\w+")   # unicode-aware, like the unicode61 tokenizer
-
-
-def fts_query(question):
-    return ' OR '.join('"%s"' % t for t in TERM_RX.findall(question))
+COMMIT = 'df9d96e8cf3ca0b48909c506fc30f22f5ee26ae3'   # v0.4.0, 2026-12-07
 
 
 class Adapter:
@@ -43,7 +35,7 @@ class Adapter:
         return {'version': COMMIT[:12], 'url': 'https://github.com/stancsz/second-brain',
                 'config': {'install': 'git clone at the pinned commit, scripts/brain.py imported',
                            'unit': 'one Concept per note (title = note id)', 'search': 'SecondBrain.search(limit=20)',
-                           'query': 'every question word quoted, OR-joined (raw questions are an FTS5 syntax error)',
+                           'query': 'the question as written',
                            'answer': 'extractive: best-overlap sentence of top-3 notes',
                            'abstain': 'no hit, or no sentence shares a content word'}}
 
@@ -61,10 +53,7 @@ class Adapter:
             self.brain.add(nid, text, collection='vault')
 
     def ask(self, question):
-        q = fts_query(question)
-        if not q:
-            return {'retrieved': [], 'answer': None, 'citations': []}
-        hits = self.brain.search(q, limit=20)
+        hits = self.brain.search(question, limit=20)
         ranked = [h['title'] for h in hits if h.get('title') in self.raw]
         nid, sent, ov = best_sentence(question, ranked, self.raw.get)
         if not sent:
