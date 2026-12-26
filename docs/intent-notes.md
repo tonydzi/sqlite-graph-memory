@@ -26,7 +26,9 @@ sgm-index ./notes
 sgm-ask --graph "was the demo test run finished?"
 ```
 
-The first argument is the run folder, its `extract/` folder or a single topic YAML.
+The first argument is the run folder, its `extract/` folder or a single topic YAML. `--dry-run` prints
+the notes and writes nothing. Note names start with the name of the run folder, so give two runs with
+the same folder name different `--name` values, or the later one replaces the earlier one.
 
 ## What a note looks like
 
