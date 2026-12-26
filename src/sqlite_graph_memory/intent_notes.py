@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """sgm-intents -- turn Intent Aligner results into linked notes that sgm-index can search.
 
-    sgm-intents <extract_dir or topic.yaml> <notes_dir> [--name RUN] [--dry-run]
+    sgm-intents <extract_dir or topic.yaml> <notes_dir> [--name RUN] [--dry-run] [--version]
 
 Intent Aligner (https://github.com/spikezz/intent-aligner, by @spikezz, AGPL-3.0) reads an agent
 session and works out who wanted what, what was done for it and whether it worked. All of that
@@ -14,14 +14,16 @@ serves or answers, so a recall can follow them.
 
   done      an observation satisfies it, or saying it was already doing it
   blocked   an observation blocks it and none satisfies it
-  reported  a group of tool calls that has a result, but nothing says it satisfied anything
+  reported  a group of tool calls that has a result; whether the wish it serves was met is
+            the status of that other note
   open      none of these
 
-The status repeats what Intent Aligner recorded; it is not checked again here.
+The status is derived from the links Intent Aligner recorded; nothing is checked again here.
 
 Notes hold text from your real conversations: keep the folder private. A file that this command
-did not write is never overwritten, and nothing is deleted. Exit code: 0 written, 1 nothing
-usable found, 2 bad call, unreadable YAML or a file in the way.
+did not write is never overwritten, and nothing is deleted. A broken topic file is named and
+skipped; the readable ones are still written. Exit code: 0 written, 1 no intents found, 2 bad
+call, a topic file that could not be read, or a file in the way.
 Zero model calls, zero network. Needs PyYAML: pip install 'sqlite-graph-memory[intents]'
 """
 import argparse
@@ -52,20 +54,23 @@ def _load(path):
         data = yaml.safe_load(Path(path).read_text(encoding='utf-8-sig'))
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as e:
         raise InputError(f'cannot read {path}: {str(e).splitlines()[0]}') from None
-    graph = ((data or {}).get('meta') or {}).get('graph') if isinstance(data, dict) else None
-    if not isinstance(graph, dict):
+    meta = data.get('meta') if isinstance(data, dict) else None
+    if not isinstance(meta, dict) or not isinstance(meta.get('graph'), dict):
         raise InputError(f'{path} is not an Intent Aligner topic file (no meta.graph)')
     return data
 
 
 def topic_files(source):
-    """Topic files of a result: one file, an extract/ folder, or the run folder above it."""
+    """Topic files of a result: one file, an extract/ folder, or the run folder above it.
+
+    Raises InputError when there is no topics/ folder, OSError when it cannot be read."""
     source = Path(source)
     if source.is_file():
         return [source]
     for folder in (source / 'topics', source / 'extract' / 'topics'):
         if folder.is_dir():
-            return sorted(folder.glob('*.yaml'))
+            # iterdir, not glob: glob hides a folder we may not read and it would look empty
+            return sorted(p for p in folder.iterdir() if p.suffix == '.yaml')
     raise InputError(f'{source}: no topics/ folder here; pass the --out folder of intent_aligner.extract')
 
 
@@ -84,7 +89,11 @@ def _line(text):
 
 
 def topic_notes(data, name):
-    """-> {note stem: markdown} for one parsed topic file."""
+    """-> {note stem: markdown} for one parsed topic file, one note per intent and per tool group.
+
+    ``name`` is the prefix that keeps runs apart. Observations become lines inside the notes, not
+    notes of their own. Writes nothing. A structure other than the documented one raises
+    AttributeError or TypeError; convert() turns that into a message."""
     meta = data['meta']
     topic = _line(meta.get('topic') or 'unassigned')
     nodes = meta['graph'].get('nodes') or {}
@@ -152,12 +161,25 @@ def topic_notes(data, name):
     return out
 
 
+def convert(source, name):
+    """-> (notes, problems) for every topic file under ``source``; one bad file does not stop the rest."""
+    notes, problems = {}, []
+    for path in topic_files(source):
+        try:
+            notes.update(topic_notes(_load(path), name))
+        except InputError as e:
+            problems.append(str(e))
+        except (AttributeError, TypeError) as e:
+            problems.append(f'{path} does not look like docs/public/storage.md describes: {e}')
+    return notes, problems
+
+
 def write_notes(notes, folder):
     """Write the notes; refuse before the first write if a foreign file is in the way."""
     folder = Path(folder)
     for stem in notes:
         path = folder / f'{stem}.md'
-        if path.exists() and MARK not in path.read_text(encoding='utf-8', errors='replace').split('\n---', 1)[0]:
+        if path.exists() and not path.read_text(encoding='utf-8', errors='replace').startswith('---\n' + MARK):
             raise InputError(f'{path} exists and was not written by sgm-intents; choose another --name')
     folder.mkdir(parents=True, exist_ok=True)
     for stem, text in notes.items():
@@ -165,6 +187,7 @@ def write_notes(notes, folder):
 
 
 def main(argv=None):
+    """Command line entry. Returns the exit code listed at the top of this file."""
     ap = argparse.ArgumentParser(prog='sgm-intents', description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('source', help='--out folder of intent_aligner.extract, or one topic YAML')
@@ -174,18 +197,20 @@ def main(argv=None):
     ap.add_argument('--version', action='version', version=f'%(prog)s {__version__}')
     a = ap.parse_args(argv)
     try:
-        notes = {}
-        for path in topic_files(a.source):
-            notes.update(topic_notes(_load(path), a.name or run_name(a.source)))
+        notes, problems = convert(a.source, a.name or run_name(a.source))
+        for problem in problems:
+            print(f'sgm-intents: skipped: {problem}', file=sys.stderr)
+        # An unreadable file must not look like "nothing was asked for": 2, not 1.
         if not notes:
-            print('no intents found', file=sys.stderr)
-            return 1
+            if not problems:
+                print('sgm-intents: no intents found', file=sys.stderr)
+            return 2 if problems else 1
         if a.dry_run:
             print('\n'.join(f'== {stem}.md\n{text}' for stem, text in notes.items()))
         else:
             write_notes(notes, a.notes_dir)
             print(f'{len(notes)} notes in {a.notes_dir}. Next: sgm-index <your notes folder>')
-        return 0
+        return 2 if problems else 0
     except (InputError, OSError) as e:
         print(f'sgm-intents: {e}', file=sys.stderr)
         return 2

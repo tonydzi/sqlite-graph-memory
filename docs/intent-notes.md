@@ -31,7 +31,8 @@ The first argument is the run folder, its `extract/` folder or a single topic YA
 ## What a note looks like
 
 Real output for [the example file in the Intent Aligner repository](https://github.com/spikezz/intent-aligner/blob/main/examples/topic.yaml),
-from `sgm-intents topic.yaml ./notes --name demo`:
+from `sgm-intents topic.yaml ./notes --name demo`. It writes two notes; this is the user's wish, the
+other is the group of tool calls `demo-T001-G001`:
 
 ```markdown
 ---
@@ -66,16 +67,18 @@ Extracted by [Intent Aligner](https://github.com/spikezz/intent-aligner).
 |---|---|
 | `done` | an observation satisfies the intent, or saying it was already doing it |
 | `blocked` | an observation blocks it and none satisfies it |
-| `reported` | a group of tool calls has a result, but nothing links it to a satisfied intent |
+| `reported` | a group of tool calls has a result; open the intent it serves to see whether that one is `done` |
 | `open` | none of these |
 
 ## Limits
 
-- The status is what Intent Aligner recorded. A model wrote it, it can be wrong, and we do not check
-  it again.
+- The status comes from the links Intent Aligner recorded. A model wrote them, they can be wrong, and
+  we do not check them again.
 - Tested on the public example file and on files made up for our tests. Not yet tested on the result
   of a long real session. If you have one, [tell us what broke](https://github.com/tonydzi/sqlite-graph-memory/issues).
 - Notes hold the wording of your real conversations. Keep that folder out of public repositories.
+- A topic file that cannot be read is named on stderr and skipped, the rest are written, and the exit
+  code is 2.
 - Run it again and it rewrites its own notes. A file it did not write stops the run before anything is
   written. Notes of intents that disappeared from a newer result stay on disk.
 
