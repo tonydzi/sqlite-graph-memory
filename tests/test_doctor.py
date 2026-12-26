@@ -199,3 +199,96 @@ def test_render_exit_code_follows_failures():
     assert fails == 1 and "fix it" in text and "Tell us" in text
     text, fails = doctor.render([("A", (doctor.WARN, "meh", "do x"))])
     assert fails == 0 and "Nothing is broken" in text
+
+
+def _vault(tmp_path):
+    """Two linked notes, indexed by the real indexer with a stand-in for the model."""
+    import numpy as np
+    from sqlite_graph_memory import index_notes
+    notes = tmp_path / "vault"
+    (notes / "people").mkdir(parents=True)
+    (notes / "home.md").write_text("See [[people/ada]], [[idea to write]] and [[files/plan.pdf]]. " * 2, encoding="utf-8")
+    (notes / "people" / "ada.md").write_text("Ada wrote the first program for a machine. " * 2, encoding="utf-8")
+    index_notes.build_index(notes, tmp_path / "index", encoder=lambda texts: np.ones((len(texts), 4)))
+    return notes, tmp_path / "index"
+
+
+def _vault_run(monkeypatch, capsys, index, db, *args):
+    """sgm-doctor on that vault, with the machine checks taken as healthy."""
+    import json
+    monkeypatch.setattr(doctor, "_index_dir", lambda index_dir=None: Path(index_dir or index))
+    monkeypatch.setenv("TURNSTATE_DB", str(db))
+    monkeypatch.setattr(doctor, "run_checks", lambda: [("Python", (doctor.OK, "fine", ""))])
+    codes = [doctor.main(list(args)), doctor.main([*args, "--strict"])]
+    text = capsys.readouterr().out
+    doctor.main(["--json"])
+    return codes, text, json.loads(capsys.readouterr().out)
+
+
+def test_healthy_vault_passes(tmp_path, monkeypatch, capsys):
+    _, index = _vault(tmp_path)
+    codes, text, out = _vault_run(monkeypatch, capsys, index, tmp_path / "t.db")
+    assert codes == [0, 0] and "All good." in text
+    assert out == {"exit_code": 0, "problems": [], "checks": {
+        "stale_embeddings": 0, "broken_wikilinks": 0, "wal_size_bytes": 0, "orphan_chunks": 0}}
+
+
+def _edit(notes, db):
+    (notes / "people" / "ada.md").write_text("Ada wrote something else here, after indexing. " * 2, encoding="utf-8")
+
+
+def _break_link(notes, db):
+    # Written to the index too, so that the link is the only fault.
+    import numpy as np
+    from sqlite_graph_memory import index_notes
+    (notes / "home.md").write_text("Ada moved, but this still says [[old/ada]] and always will. " * 2, encoding="utf-8")
+    index_notes.build_index(notes, notes.parent / "index", encoder=lambda texts: np.ones((len(texts), 4)))
+
+
+def _grow_wal(notes, db):
+    with open(str(db) + "-wal", "wb") as f:
+        f.truncate(doctor.WAL_LIMIT + 1)
+
+
+def _delete(notes, db):
+    (notes / "home.md").unlink()
+
+
+def test_each_vault_fault_has_its_own_exit_code_and_fix(tmp_path, monkeypatch, capsys):
+    faults = [
+        (_edit, "stale_embeddings", 1, 3, "sgm-index /path/to/your/notes"),
+        (_break_link, "broken_wikilinks", 1, 4, "Correct the links, then run: sgm-index"),
+        (_grow_wal, "wal_size_bytes", doctor.WAL_LIMIT + 1, 5, "PRAGMA wal_checkpoint(TRUNCATE);"),
+        (_delete, "orphan_chunks", 1, 6, "sgm-index /path/to/your/notes"),
+    ]
+    for make_fault, key, value, code, fix in faults:
+        home = tmp_path / key
+        notes, index = _vault(home)
+        db = home / "t.db"
+        make_fault(notes, db)
+        codes, text, out = _vault_run(monkeypatch, capsys, index, db)
+        assert codes == [code, 1], key
+        assert out["checks"] == {**dict.fromkeys(doctor.EXIT_CODES, 0), key: value}
+        assert out["exit_code"] == code
+        assert [p["status"] for p in out["problems"]] == [doctor.FAIL]
+        assert fix in out["problems"][0]["fix"] and fix in text
+
+
+def test_touched_but_unchanged_note_is_not_stale(tmp_path):
+    import os
+    notes, index = _vault(tmp_path)
+    os.utime(notes / "home.md", (1, 1))
+    assert doctor.check_stale_embeddings(index)[0] == 0
+
+
+def test_broken_install_wins_over_vault_faults():
+    vault = {key: (1, (doctor.FAIL, "", "")) for key in doctor.EXIT_CODES}
+    assert doctor.exit_code([("numpy", (doctor.FAIL, "", ""))], vault) == 1
+    assert doctor.exit_code([], vault) == 3
+
+
+def test_relative_index_from_another_folder_warns_instead_of_reporting_orphans(tmp_path):
+    import pickle
+    (tmp_path / "_brain_e5_meta.pkl").write_bytes(pickle.dumps([{"path": "no-such-folder/note.md"}]))
+    count, (status, _, fix) = doctor.check_orphan_chunks(tmp_path)
+    assert (count, status) == (0, doctor.WARN) and "sgm-index" in fix

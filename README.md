@@ -251,7 +251,7 @@ uvx --python 3.12 --from 'sqlite-graph-memory[lite]' sgm-doctor
 uvx --python 3.12 --from 'sqlite-graph-memory[lite]' sgm-ask --ab "In which programming language is the tool behind Project Ouzel written?"
 ```
 
-Expected: `sgm-index` exits 0 and prints `indexed 3 chunks from 3 files -> <index folder>`. `sgm-doctor` exits 0 and ends with `All good.`; the line `Nothing is broken; N step(s) above are still to do.` also exits 0 but means a step such as the index is still missing, so it is not a pass, and exit code 1 means the embedding stack or the index is broken. `sgm-ask --ab` exits 0, starts with `A/B RECALL: <your question>` and prints `--- DIRECT memory (vector) ---` and `--- ASSOCIATIVE memory (vector+graph) ---`, each naming the three notes (lines like ` 1. [  0.84] project-ouzel`; scores differ by machine). With three notes every note is returned, so this proves the pipeline runs, not that the ranking is good; the graph hop only shows (`<== +graph`) on a larger vault such as `bench/vault` in this repo.
+Expected: `sgm-index` exits 0 and prints `indexed 3 chunks from 3 files -> <index folder>`. `sgm-doctor` exits 0 and ends with `All good.`; the line `Nothing is broken; N step(s) above are still to do.` also exits 0 but means a step such as the index is still missing, so it is not a pass, and exit code 1 means the embedding stack or the index is broken. Codes 3 to 6 mean a fault in the notes, not the install. `sgm-ask --ab` exits 0, starts with `A/B RECALL: <your question>` and prints `--- DIRECT memory (vector) ---` and `--- ASSOCIATIVE memory (vector+graph) ---`, each naming the three notes (lines like ` 1. [  0.84] project-ouzel`; scores differ by machine). With three notes every note is returned, so this proves the pipeline runs, not that the ranking is good; the graph hop only shows (`<== +graph`) on a larger vault such as `bench/vault` in this repo.
 
 Negative check, to prove the check can fail: set `BRAIN_INDEX_DIR` to a folder that does not exist and run the same `sgm-ask`. Expected: exit code 1 and `need an embedding index (...) and a query` on stderr.
 
@@ -776,7 +776,7 @@ Questions, war stories, or you want to run this on your own fleet:
 You tried this on your own notes and something was missing or broke. That is the most useful
 thing anyone can tell us.
 
-- **Install or first run gone wrong:** run `sgm-doctor` first. It checks Python, numpy, torch, the models and your index in plain words and prints the fix for each.
+- **Install or first run gone wrong:** run `sgm-doctor` first. It checks Python, numpy, torch, the models and your index in plain words and prints the fix for each. It also checks the notes in the index, and gives each fault its own exit code: 3 when a note changed after it was indexed, 4 when a `[[folder/note]]` link leads nowhere, 5 when a turn-state `-wal` file is over 200 MB, 6 when the index holds chunks of deleted notes. `--strict` turns those four into exit code 1, and `--json` prints the counts for a script.
 - **You started and it did not work:** [open the 3-question form](https://github.com/tonydzi/sqlite-graph-memory/issues/new?template=feature_request.yml) (what you tried, what broke, which machine).
 - **Not sure it is a bug, or just an idea:** [Discussions → Ideas](https://github.com/tonydzi/sqlite-graph-memory/discussions/categories/ideas).
 

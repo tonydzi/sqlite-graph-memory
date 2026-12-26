@@ -51,7 +51,7 @@ Four numbers about the wikilink graph recall walks, each ok/warn/fail: orphan ra
 
 `sgm-turnstate-hook` appends one SQLite row per assistant turn (zero tokens, stdlib); wire it as a Claude Code Stop hook from `examples/claude-code-stop-hook.json`. `sgm-turnstate-show --stats` reads the ledger.
 
-Install or first run gone wrong: run `sgm-doctor` first. It checks Python, numpy, torch, the models and your index in plain words and prints the fix for each.
+Install or first run gone wrong: run `sgm-doctor` first. It checks Python, numpy, torch, the models and your index in plain words and prints the fix for each. It also checks the notes in the index, and gives each fault its own exit code: 3 when a note changed after it was indexed, 4 when a `[[folder/note]]` link leads nowhere, 5 when a turn-state `-wal` file is over 200 MB, 6 when the index holds chunks of deleted notes. `--strict` turns those four into exit code 1, and `--json` prints the counts for a script.
 
 ## Benchmark (memory-bench v0.1, bench/)
 
