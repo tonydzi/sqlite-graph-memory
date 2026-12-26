@@ -218,3 +218,41 @@ def test_a_lane_that_cannot_load_still_counts_as_asked_for(monkeypatch, flag, na
     """Otherwise the variable is ignored in silence, and only the flag reports the broken import."""
     monkeypatch.setattr(ba, loader, lambda: (_ for _ in ()).throw(ImportError('gone')))
     assert ba.lane_enabled(flag, [], {name: '1'}) is True
+
+
+@pytest.mark.parametrize('answer', [([], []), PermissionError(13, 'denied')])
+def test_a_note_unread_for_a_moment_is_found_again(tmp_path, monkeypatch, capsys, answer):
+    """One failed read, then the file opens again at once. The lane built from that read must not be
+    saved: it still matches the index, so it would hide the note until the next sgm-index."""
+    meta = make_vault(tmp_path, {'long': 'filler words here. ' * 45 + 'Ticket ZX-9917 closed.',
+                                 'other': 'An unrelated note about gardening and soil.'})
+    db, real = tmp_path / 'lex.sqlite', lexical._chunk_note
+
+    def fails_once(path):
+        if Path(path).stem != 'long':
+            return real(path)
+        if isinstance(answer, Exception):
+            raise answer
+        return answer
+    monkeypatch.setattr(lexical, '_chunk_note', fails_once)
+    assert lexical.search('ZX-9917', meta, db) == []
+    assert 'could not be opened' in capsys.readouterr().err
+    monkeypatch.undo()
+    assert titles(lexical.search('ZX-9917', meta, db), meta) == ['long']
+
+
+def test_a_deleted_note_does_not_force_a_rebuild_every_time(vault, monkeypatch):
+    """Deleted is not a passing state, so the lane is saved and reused."""
+    meta, db = vault
+    Path(meta[0]['path']).unlink()
+    lexical.search('ERR-4013', meta, db)
+    monkeypatch.setattr(lexical, 'build', lambda *a: pytest.fail('rebuilt an up-to-date lane'))
+    lexical.search('ERR-4013', meta, db)
+
+
+def test_unreadable_manifest_is_not_taken_for_a_missing_one(vault, tmp_path):
+    """Treated as missing, an edit past character 600 would go unnoticed."""
+    meta, db = vault
+    (tmp_path / '_brain_e5_manifest.json').mkdir()          # exists, cannot be read as a file
+    with pytest.raises(OSError):
+        lexical.fingerprint(meta, db)
