@@ -116,6 +116,15 @@ def test_unreadable_notes_are_reported(make, capsys):
     assert '2 of 2' in capsys.readouterr().err
 
 
+def test_deleted_replacement_is_not_put_forward(make, capsys):
+    """Its row outlives the file until the next sgm-index; nobody can check it is still true."""
+    meta, sims, ranked = make({'old': fm('superseded_by: "[[new]]"'), 'a': '1', 'b': '2', 'new': 'gone'})
+    Path(meta[3]['path']).unlink()
+    out, _ = cn.apply(ranked, meta, sims, 3, today=TODAY)
+    assert [meta[i]['title'] for i, _ in out] == ['a', 'b', 'old']
+    assert 'could not be read' in capsys.readouterr().err
+
+
 def test_failure_leaves_the_list_as_it_was(monkeypatch, capsys):
     monkeypatch.setattr(ba, '_closed_notes', lambda: (_ for _ in ()).throw(ImportError('gone')))
     assert ba.current_first([(0, 1.0), (1, .5)], [], [], topn=1) == ([(0, 1.0)], {})
@@ -148,6 +157,22 @@ def test_cli_labels_the_closed_note(make, tmp_path, monkeypatch):
     assert [h.split()[1] for h in heads] == ['new', 'old', 'a']
     assert heads[1].endswith('closed until=2020-01-01 by=new')
     assert {p: Path(p).read_bytes() for p in before} == before      # notes are only read
+
+
+def test_ask_bundle_keeps_a_closed_note(make, tmp_path, monkeypatch):
+    """--ask prints 8 of 12: a closed first hit moved to place 12 would vanish unlabelled."""
+    meta, sims, _ = make({'old': fm('valid_to: 2020-01-01'), **{'n%d' % k: 'x' for k in range(11)}})
+    monkeypatch.chdir(tmp_path)
+    for name in ('SGM_LEX', 'SGM_PPR', 'SGM_RERANK', 'BRAIN_ANSWER_OUT'):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setattr(ba, 'EMB', Path(__file__))
+    monkeypatch.setattr(ba, 'load_index', lambda: (None, meta))
+    monkeypatch.setattr(ba, 'load_encoder', lambda dev=None: None)
+    monkeypatch.setattr(ba, 'query_sims', lambda *a: sims)
+    monkeypatch.setattr(sys, 'argv', ['sgm-ask', '--current', '--ask', 'q'])
+    ba.main()
+    heads = [x for x in (tmp_path / '_brain_answer.txt').read_text(encoding='utf-8').splitlines() if x.startswith('## ')]
+    assert len(heads) == 8 and heads[-1].startswith('## old ') and 'closed until=2020-01-01' in heads[-1]
 
 
 def test_eval_scores_the_two_lanes_as_separate_modes(make, tmp_path, monkeypatch):

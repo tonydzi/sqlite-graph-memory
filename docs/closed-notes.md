@@ -48,7 +48,8 @@ so an edit counts at once, without re-indexing.
 
 - Closed, and the replacement is in the index: the replacement goes directly above it, also when
   recall had not found it. A chain (`v1` replaced by `v2` replaced by `v3`) ends at `v3`.
-- Closed, with no open replacement in the index: moved to the end of the top 12.
+- Closed, with no open replacement in the index: moved to the end of the top 12 (the top 8 with
+  `--ask`, which prints 8 notes). A replacement whose file is gone does not count, and stderr says so.
 - Everything else keeps its order. If nothing in the top 12 is closed, the result is identical.
 
 ## What it costs

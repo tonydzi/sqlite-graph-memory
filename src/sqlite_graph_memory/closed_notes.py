@@ -25,7 +25,6 @@ leaves the list as it was.
 Turn it on with `sgm-ask --current` or SGM_CURRENT=1; score it with `eval/run_eval.py --current`.
 """
 import datetime
-import os
 import re
 import sys
 
@@ -36,13 +35,8 @@ STATUS_RX = re.compile(r'^status[ \t]*:[ \t]*["\']?superseded\b', re.M | re.I)
 EMPTY = ('', '~', 'null', 'none', '[]')
 
 
-def enabled(env=None):
-    """True when SGM_CURRENT is set to 1/on/yes/true. Default: off."""
-    env = os.environ if env is None else env
-    return str(env.get('SGM_CURRENT', '')).strip().lower() in ('1', 'on', 'yes', 'true')
-
-
 def _modules():
+    """(brain_ask, index_notes), imported late because brain_ask imports this module back."""
     try:
         from sqlite_graph_memory import brain_ask, index_notes
     except ImportError:                       # run as loose scripts in one folder
@@ -94,7 +88,9 @@ class Reader:
 
 
 def _replacement(i, meta, sims, by_base, info_of):
-    """Best chunk of the open note at the end of the superseded_by chain, or None."""
+    """Best chunk of the open note at the end of the superseded_by chain, or None.
+
+    A note that cannot be read is never offered: its index row may outlive a deleted file."""
     ba = _modules()[0]
     queue, seen = [i], {meta[i]['path']}
     while queue:
@@ -105,7 +101,7 @@ def _replacement(i, meta, sims, by_base, info_of):
             if not idxs:
                 continue
             j = max(idxs, key=lambda c: sims[c])       # the passage closest to this question
-            if info_of(meta[j]['path']) is None:
+            if info_of(meta[j]['path']) is None and meta[j]['path'] not in info_of.unreadable:
                 return j
             seen.add(meta[j]['path'])
             queue.append(j)
@@ -122,10 +118,11 @@ def apply(ranked, meta, sims, topn, by_base=None, today=None):
     info_of = Reader(today)
     top = list(ranked)[:topn]
     closed = [i for i, _ in top if info_of(meta[i]['path'])]
-    if info_of.unreadable:
+    top_unread = set(info_of.unreadable)
+    if top_unread:
         sys.stderr.write('--current: %d of %d notes in the top list could not be read, so whether they '
                          'are closed is unknown (moved, or indexed by a relative path from another '
-                         'folder)\n' % (len(info_of.unreadable), len(top)))
+                         'folder)\n' % (len(top_unread), len(top)))
     if not closed:
         return top, {}
     by_base = by_base or ba.index_by_basename(meta)
@@ -151,4 +148,8 @@ def apply(ranked, meta, sims, topn, by_base=None, today=None):
             placed.add(new)
             out.append(known.get(new, (j, sc)))
         out.append((i, sc))
+    gone = len(info_of.unreadable - top_unread)
+    if gone:
+        sys.stderr.write('--current: %d replacement note(s) are in the index but could not be read, so '
+                         'they were not put forward; run sgm-index again\n' % gone)
     return (out + tail)[:topn], labels

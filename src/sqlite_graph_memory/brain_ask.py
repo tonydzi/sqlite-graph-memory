@@ -54,6 +54,7 @@ E5_MODEL = 'intfloat/multilingual-e5-base'
 RERANK_MODEL = 'cross-encoder/mmarco-mMiniLMv2-L12-H384-v1'
 TOPK_RETRIEVE = 60
 TOPN = 12
+ASK_N = 8              # notes in an --ask context bundle
 GHOPS, GMAX = 15, 40   # graph-expansion: expand from top-GHOPS hits, add at most GMAX neighbours
 # Dense-order blend for 1-hop neighbours: w * parent_sim + (1 - w) * self_sim.
 # Measured on bench/vault with the 250-question gold set from
@@ -503,6 +504,7 @@ def fuse_ppr(ranked_full, meta, ppr_stems, topn=TOPN):
 
 
 def _lexical():
+    """The lexical module, imported on first use so plain recall does not depend on it."""
     try:
         from sqlite_graph_memory import lexical
     except ImportError:                       # run as a loose script next to lexical.py
@@ -511,6 +513,7 @@ def _lexical():
 
 
 def _closed_notes():
+    """The closed_notes module, imported on first use so plain recall does not depend on it."""
     try:
         from sqlite_graph_memory import closed_notes
     except ImportError:                       # run as a loose script next to closed_notes.py
@@ -519,13 +522,13 @@ def _closed_notes():
 
 
 def lane_enabled(flag, argv, env=None):
-    """True when --lex or --current (or its SGM_* variable) asks for that opt-in lane."""
-    if flag in argv:
-        return True
-    try:
-        return {'--lex': _lexical, '--current': _closed_notes}[flag]().enabled(env)
-    except Exception:
-        return False
+    """True when --lex or --current (or its SGM_* variable) asks for that opt-in lane.
+
+    Does not import the lane: a lane that was asked for and cannot load must say so when it
+    runs, not look as if nobody asked."""
+    env = os.environ if env is None else env
+    name = {'--lex': 'SGM_LEX', '--current': 'SGM_CURRENT'}[flag]
+    return flag in argv or str(env.get(name, '')).strip().lower() in ('1', 'on', 'yes', 'true')
 
 
 def lex_lane(query, meta, db_path=None):
@@ -822,7 +825,8 @@ def main():
             marks = {i: ' +lex' for i, _ in full[:TOPN] if meta[i]['path'] not in before}
         reranked = full[:TOPN]
         if use_current:
-            reranked, closed = current_first(full, meta, eff_sims)
+            # --ask prints ASK_N notes: reorder those, or a closed one could sink out of the bundle.
+            reranked, closed = current_first(full, meta, eff_sims, ASK_N if ask else TOPN)
             for i, text in closed.items():
                 marks[i] = marks.get(i, '') + text
     else:
@@ -832,7 +836,7 @@ def main():
     lines = [f'QUERY: {query}', f'(scope={scope}; e5 {len(order)} files -> {"rerank" if ce is not None else "dense"}; {len(meta)} chunks)', '']
     if ask:
         lines.append('=== CONTEXT BUNDLE (paste to your agent) ===\n')
-        for i, sc in reranked[:8]:
+        for i, sc in reranked[:ASK_N]:
             m = meta[i]
             hdr = "## %s  [%s] rr=%.2f%s" % (m['title'], m.get('date', ''), float(sc), (' +graph' if i in graph_set else '') + marks.get(i, ''))
             lines += [hdr, m['snippet'], '']

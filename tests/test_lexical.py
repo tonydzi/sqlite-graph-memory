@@ -211,3 +211,10 @@ def test_demo_vault_from_the_docs_has_one_note_per_code(tmp_path):
     for code, name in where.items():
         hits = [p.stem for p in (tmp_path / 'notes').glob('*.md') if code in p.read_text(encoding='utf-8')]
         assert hits == [name]
+
+
+@pytest.mark.parametrize('flag,name,loader', [('--lex', 'SGM_LEX', '_lexical'), ('--current', 'SGM_CURRENT', '_closed_notes')])
+def test_a_lane_that_cannot_load_still_counts_as_asked_for(monkeypatch, flag, name, loader):
+    """Otherwise the variable is ignored in silence, and only the flag reports the broken import."""
+    monkeypatch.setattr(ba, loader, lambda: (_ for _ in ()).throw(ImportError('gone')))
+    assert ba.lane_enabled(flag, [], {name: '1'}) is True

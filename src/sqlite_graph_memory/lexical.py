@@ -43,13 +43,8 @@ MAX_WORDS = 64         # a pasted page as a query: enough words to rank by, boun
 RRF_K = 5
 
 
-def enabled(env=None):
-    """True when SGM_LEX is set to 1/on/yes/true. Default: off."""
-    env = os.environ if env is None else env
-    return str(env.get('SGM_LEX', '')).strip().lower() in ('1', 'on', 'yes', 'true')
-
-
 def _chunk_note(path):
+    """The indexer's own chunking of one note, so this lane splits text exactly as sgm-index does."""
     try:
         from sqlite_graph_memory.index_notes import _chunk_note as f
     except ImportError:                       # run as a loose script next to index_notes.py
@@ -127,6 +122,7 @@ def build(meta, db_path):
 
 
 def _save(con, db_path):
+    """Write the in-memory table to `db_path` in one step; on failure warn and keep going."""
     tmp = None
     try:
         fd, tmp = tempfile.mkstemp(prefix=db_path.name + '.', suffix='.tmp', dir=str(db_path.parent))

@@ -95,7 +95,7 @@ export SGM_LEX=1        # for every recall, the MCP server included
 - The file holds the words of your notes and their positions, not the text itself, but treat it as
   private like the rest of the index folder.
 - Needs FTS5 in your Python's SQLite. Without it, or on any other failure, one line goes to stderr
-  and recall continues as if the flag were not there.
+  and recall returns what it would without the flag; the result header then says `/lex+0`.
 
 ## Undo
 
