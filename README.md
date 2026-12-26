@@ -361,7 +361,8 @@ orders what the hop dragged in (a cross-encoder rerank is opt-in with `--rerank`
 for why it is no longer the default).
 SQLite is the only database, and it holds the per-turn ledger, the A/B log and optional eval results
 ([`schema.sql`](src/sqlite_graph_memory/schema.sql)). The search index is not in it: that is a NumPy
-`.npy` matrix, a pickle with the chunk metadata and a JSON manifest.
+`.npy` matrix, a pickle with the chunk metadata and a JSON manifest, unless you move it into one
+SQLite file with [`sgm-vectors`](docs/sqlite-vectors.md).
 
 Status: **pilot**, and the word is load-bearing: it runs daily in one real setup (an index of ~28k curated notes, ~93k chunks, rebuilt nightly from a ~270k-file
 Obsidian vault driven by Claude Code), but it is deliberately minimal and makes no attempt
@@ -576,6 +577,26 @@ If you close replaced notes with `superseded_by` or `valid_to` ([`BITEMPORAL.md`
 old one, so an agent does not answer with a decision that was reversed. Off by default; it never
 writes to your notes. Details and the measured trade-off: [`docs/closed-notes.md`](docs/closed-notes.md).
 
+## The whole passage: `sgm-ask --ask --full-text`
+
+The index keeps the first 600 characters of each 1200-character chunk for display, so an answer in
+the second half was found and not shown. `--full-text` (or `SGM_FULL_TEXT=1`) puts the whole chunk
+into the `--ask` bundle, and in front of the reranker if you use `--rerank`. Off by default. What it
+fixed, and a case where it made the reranker worse: [`docs/full-text.md`](docs/full-text.md).
+
+## One index file without a pickle: `sgm-vectors`
+
+Opening a pickle can run code, which matters when an index folder came from somebody else.
+`sgm-vectors --to-sqlite --apply` copies the index into one SQLite file that holds only text and
+numbers; search returns the same bytes, and the old files stay. Off by default, and not faster:
+[`docs/sqlite-vectors.md`](docs/sqlite-vectors.md).
+
+## Wrong note names are refused
+
+If the vectors and the descriptions in the index folder come from two different runs, recall used to
+print the wrong note with a normal score. `sgm-index` now seals the pair with checksums and `sgm-ask`
+stops with a reason when they do not match: [`docs/row-check.md`](docs/row-check.md).
+
 ## Measure before you swap — `eval/`
 
 Every "obvious" upgrade to a RAG pipeline — a newer embedder, a stronger reranker, hybrid
@@ -698,7 +719,7 @@ Seven other changes were rejected by the same ruler, under one rule fixed in adv
 | Qwen3-Reranker-0.6B | title −0.111 nDCG at 12x the cost -> **rejected** |
 | BM25 + RRF hybrid | temporal −0.035 -> **merged switched off** (in the home pipeline, not in this package) |
 | heading-path prefix in every chunk | body −0.023, temporal −0.035 -> **reverted** |
-| `sqlite-vec` (vec0) | full scan 11.99 s vs 0.14 s for a plain SQLite table, and its ANN missed 1.2 hits of 60 -> **rejected**; this package keeps vectors in a NumPy `.npy` file |
+| `sqlite-vec` (vec0) | full scan 11.99 s vs 0.14 s for a plain SQLite table, and its ANN missed 1.2 hits of 60 -> **rejected**; this package keeps vectors in a NumPy `.npy` file, or in a plain SQLite table if you ask for it |
 | bi-temporal demotion of superseded notes | temporal +0.130 nDCG on a 41-question temporal set, but title −0.012 -> **merged behind a flag, default off** (in the home pipeline, not in this package) |
 
 The two rows marked "home pipeline" describe the maintainer's home build, and those exact versions
@@ -725,6 +746,22 @@ of the same pipeline disagree on 33 questions out of 184.
 The metric can be broken on purpose. `EVAL_MUTANT=1` makes nDCG return a perfect 1.000 for
 everything, and `pytest tests/test_eval.py` **must go red** under it. A suite that stays green
 while the metric is broken never tested the metric.
+
+## What is not verified yet
+
+About the three newest parts (`--full-text`, `sgm-vectors`, the row check):
+
+- They were run on macOS only, with Python 3.9 and 3.12. CI repeats the tests on Linux, without a
+  real model. Windows is not covered at all, including a locked SQLite file and an
+  index on a network path (`\\server\share`) there.
+- `--full-text` with `--rerank` was measured on two small invented sets. In the maintainer's home
+  pipeline the same idea lowered the score, so expect it to depend on your notes and language.
+- `sgm-vectors` was timed on 24,900 chunks with random vectors on one machine. Larger indexes, network
+  drives and synced folders were not tried.
+- The row check was tested by breaking files on purpose. How often real indexes break this way is not
+  known.
+- Three model families read `sgm-vectors`, the row check and `--full-text`: Qwen had no objection;
+  OpenAI and Google did. The confirmed findings are fixed and have not been sent back to them.
 
 ## Roadmap
 

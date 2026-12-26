@@ -138,8 +138,25 @@ def _index_dir(index_dir=None):
         return Path(os.getenv('BRAIN_INDEX_DIR', 'index'))
 
 
+def _sqlite_index(d):
+    """The SQLite index of this folder (vec_store.Stored), or None when it uses .npy/.pkl files."""
+    from sqlite_graph_memory import vec_store
+    return vec_store.load(d) if vec_store.exists(d) else None
+
+
 def check_index(index_dir=None):
+    """Is there an index, can it be read, and do its files belong together? -> (status, what, fix).
+
+    `index_dir` defaults to the folder recall uses. Opens the .pkl unless the index is in SQLite."""
     d = _index_dir(index_dir)
+    try:
+        stored = _sqlite_index(d)
+    except Exception as exc:
+        return FAIL, str(exc) or type(exc).__name__, 'See the reason above; sgm-vectors shows the state of this file.'
+    if stored:
+        if not stored.meta:
+            return FAIL, 'The index has zero rows.', 'Rebuild it: sgm-index /path/to/your/notes'
+        return OK, 'Index found in %s (SQLite, %d chunks).' % (d.resolve(), len(stored.meta)), ''
     emb, meta = d / '_brain_e5.npy', d / '_brain_e5_meta.pkl'
     if not emb.exists() and not meta.exists():
         return (WARN, 'No index in %s.' % d.resolve(),
@@ -165,6 +182,13 @@ def check_index(index_dir=None):
                 emb.name, rows, meta.name, len(m)), 'Rebuild it: sgm-index /path/to/your/notes'
         if e.shape[0] == 0:
             return FAIL, 'The index has zero rows.', 'Rebuild it: sgm-index /path/to/your/notes'
+        from sqlite_graph_memory import row_check
+        manifest, unread = row_check.read_manifest(emb)
+        why = row_check.problem(e, m, manifest)
+        if why:
+            return FAIL, 'The index files do not belong together: %s.' % why, 'Rebuild it: sgm-index /path/to/your/notes'
+        if unread:
+            return WARN, 'Index found, but %s.' % unread, 'Rebuild it: sgm-index /path/to/your/notes'
     except Exception as exc:
         why = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
         return FAIL, 'The index is unreadable or truncated (%s).' % why, 'Rebuild it: sgm-index /path/to/your/notes'
@@ -179,7 +203,9 @@ def _load_meta(index_dir=None):
     """The index's chunk list, or None when there is none to read (check_index says why)."""
     import pickle
     try:
-        meta = pickle.loads((_index_dir(index_dir) / '_brain_e5_meta.pkl').read_bytes())
+        stored = _sqlite_index(_index_dir(index_dir))
+        meta = stored.meta if stored else pickle.loads(
+            (_index_dir(index_dir) / '_brain_e5_meta.pkl').read_bytes())
         return meta if isinstance(meta, list) and all('path' in m for m in meta) else None
     except Exception:
         return None
@@ -193,7 +219,8 @@ def check_stale_embeddings(index_dir=None):
     """-> (notes edited since they were indexed, check result)."""
     import hashlib
     try:
-        manifest = json.loads((_index_dir(index_dir) / '_brain_e5_manifest.json').read_text(encoding='utf-8'))
+        from sqlite_graph_memory import vec_store
+        manifest = json.loads(vec_store.manifest_bytes(_index_dir(index_dir)).decode('utf-8'))
         files = list(manifest['files'].items())
         stale = []
         for path, seen in files:

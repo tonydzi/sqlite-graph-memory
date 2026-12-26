@@ -17,6 +17,11 @@ def test_run_eval_accepts_rerank_flag():
     assert r.returncode == 0, r.stderr
 
 
+def test_run_eval_header_shows_full_text():
+    header = (ROOT / 'eval' / 'run_eval.py').read_text(encoding='utf-8').split('"""')[1]
+    assert '--rerank --full-text' in header
+
+
 def test_run_ablation_accepts_rerank_flag():
     r = _run('eval/run_ablation.py', '--rerank', '--list-grid')
     assert r.returncode == 0, r.stderr

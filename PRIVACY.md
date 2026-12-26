@@ -17,7 +17,7 @@ nor configures telemetry or downloads; the engine is configured separately.
 
 ## What it writes, and where
 
-- The index (`.npy`, `.pkl`, manifest, and `_brain_lex.sqlite` if you use `--lex`) in the folder you choose (`BRAIN_INDEX_DIR`).
+- The index (`.npy`, `.pkl`, manifest, `_brain_lex.sqlite` if you use `--lex`, and `_brain_vec.sqlite` if you convert it with `sgm-vectors`) in the folder you choose (`BRAIN_INDEX_DIR`).
 - An optional local SQLite file with recall telemetry (`TURNSTATE_DB`; configured separately; the optional locked launcher example defaults to
   `~/.sqlite-graph-memory/` unless a data folder is supplied). It records
   queries and which notes were returned. It never leaves your machine.

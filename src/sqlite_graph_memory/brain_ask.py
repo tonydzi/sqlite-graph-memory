@@ -17,6 +17,8 @@ USAGE:
   python brain_ask.py --lex "ERR-4012"        # + exact-word lane for names and codes (lexical.py)
   python brain_ask.py --current "question"    # replacement above the note it superseded (closed_notes.py)
   python brain_ask.py --rerank "question"     # opt in to the cross-encoder rerank (off by default)
+  python brain_ask.py --ask --full-text "q"   # whole matching chunk in the bundle, not its first 600
+                                              # characters; with --rerank the reranker reads it too
 
 Config (env, all optional):
   BRAIN_INDEX_DIR   dir holding the embedding index (default: ./index)
@@ -29,6 +31,7 @@ Config (env, all optional):
   SGM_LEX=1         same as --lex: fuse a BM25 ranking of rare words by RRF (off by default)
   SGM_CURRENT=1     same as --current: read valid_to / superseded_by / status from the
                     frontmatter and order the top list by it (off by default)
+  SGM_FULL_TEXT=1   same as --full-text (chunk_text.py; off by default)
   SGM_RERANK=1      same as --rerank. Off by default since 0.3.7: the mmarco cross-encoder
                     lowered recall on long queries (DolphinBench Riley slice, 1000 sessions:
                     R@5 0.61 dense vs 0.48 reranked); it still wins some short title queries.
@@ -210,10 +213,60 @@ def _superseded_links_in(path):
 # that quietly drifts from it. main() below is a CLI over them.
 
 def load_index(emb_path=None, meta_path=None):
-    """-> (embedding matrix, meta list). Defaults to the index BRAIN_INDEX_DIR points at."""
-    meta = pickle.loads(Path(meta_path or META).read_bytes())
-    emb = np.load(emb_path or EMB)
+    """-> (embedding matrix, meta list). Defaults to the index BRAIN_INDEX_DIR points at.
+
+    Without arguments a _brain_vec.sqlite in the index folder wins over the .npy/.pkl pair
+    (vec_store.py). Raises row_check.IndexMismatch when the pair is from two different runs
+    or a file of it is half written, missing or locked,
+    and vec_store.StoreError when the SQLite file cannot be used."""
+    if emb_path is None and meta_path is None and _vec_store().exists(INDEX_DIR):
+        stored = _vec_store().load(INDEX_DIR)
+        return stored.emb, stored.meta
+    emb_path = emb_path or EMB
+    rc = _row_check()
+    try:
+        meta = pickle.loads(Path(meta_path or META).read_bytes())
+        emb = np.load(emb_path)
+    except Exception as e:                    # pickle and numpy raise many types on a half-written file
+        raise rc.IndexMismatch('cannot read the index at %s (%s: %s). %s' % (
+            emb_path, type(e).__name__, str(e)[:160], rc.FIX)) from e
+    manifest, warning = rc.read_manifest(emb_path)
+    if warning:
+        sys.stderr.write(warning + '\n')
+    why = rc.problem(emb, meta, manifest)
+    if why:
+        raise rc.IndexMismatch('the index at %s does not fit together: %s. Answers from it could '
+                               'name the wrong notes. %s' % (emb_path, why, rc.FIX))
     return emb, meta
+
+
+def index_file():
+    """The file that makes this folder an index: the SQLite one if it is there, else the .npy."""
+    return _vec_store().db_file(INDEX_DIR) if _vec_store().exists(INDEX_DIR) else EMB
+
+
+def _vec_store():
+    try:
+        from sqlite_graph_memory import vec_store
+    except ImportError:                       # run as a loose script next to vec_store.py
+        import vec_store
+    return vec_store
+
+
+def _row_check():
+    try:
+        from sqlite_graph_memory import row_check
+    except ImportError:                       # run as a loose script next to row_check.py
+        import row_check
+    return row_check
+
+
+def _chunk_text():
+    try:
+        from sqlite_graph_memory import chunk_text
+    except ImportError:                       # run as a loose script next to chunk_text.py
+        import chunk_text
+    return chunk_text
 
 
 FALLBACK_NOTES = []   # filled by _try_onnx, printed at the top of the answer by _with_notes
@@ -454,17 +507,19 @@ def rerank_enabled(env=None, argv=None):
     return '--rerank' in argv or str(env.get('SGM_RERANK', '')).strip() == '1'
 
 
-def rerank_candidates(ce, query, cand, meta, topn=TOPN, sims=None):
+def rerank_candidates(ce, query, cand, meta, topn=TOPN, sims=None, text_of=None):
     """Order candidate chunks -> [(chunk index, score)], best first.
     ce=None (the default) keeps the dense e5 similarity from `sims`; a cross-encoder `ce`
-    rescores (query, title + snippet) pairs instead.
+    rescores (query, title + snippet) pairs instead. `text_of`, a chunk_text.Reader, gives it
+    the whole chunk in place of the snippet; dense order never looks at the text.
     topn=None returns the whole list (the PPR fusion needs the tail)."""
     if ce is None:
         if sims is None:
             raise ValueError('rerank_candidates: pass sims= when no cross-encoder is loaded')
         sc = [float(sims[i]) for i in cand]
     else:
-        pairs = [(query, meta[i]['title'] + '. ' + meta[i]['snippet']) for i in cand]
+        texts = text_of(cand) if text_of else {}
+        pairs = [(query, meta[i]['title'] + '. ' + texts.get(i, meta[i]['snippet'])) for i in cand]
         sc = ce.predict(pairs) if len(pairs) else []
     return sorted(zip(cand, sc), key=lambda x: -x[1])[:topn]
 
@@ -522,12 +577,13 @@ def _closed_notes():
 
 
 def lane_enabled(flag, argv, env=None):
-    """True when --lex or --current (or its SGM_* variable) asks for that opt-in lane.
+    """True when --lex, --current or --full-text (or its SGM_* variable) is asked for.
 
     Does not import the lane: a lane that was asked for and cannot load must say so when it
     runs, not look as if nobody asked."""
     env = os.environ if env is None else env
-    name = {'--lex': 'SGM_LEX', '--current': 'SGM_CURRENT'}[flag]
+    name = {'--lex': 'SGM_LEX', '--current': 'SGM_CURRENT',
+            '--full-text': 'SGM_FULL_TEXT'}[flag]
     return flag in argv or str(env.get(name, '')).strip().lower() in ('1', 'on', 'yes', 'true')
 
 
@@ -673,7 +729,7 @@ def main():
         print('sgm-ask %s' % __version__)
         return
     pool, args = _parse_pool(args)
-    flags = {'--ask', '--graph', '--ab', '--ppr', '--rerank', '--lex', '--current'}
+    flags = {'--ask', '--graph', '--ab', '--ppr', '--rerank', '--lex', '--current', '--full-text'}
     for arg in args:
         if arg.startswith('--') and arg not in flags:
             print('sgm-ask: unknown option: %s' % arg, file=sys.stderr)
@@ -681,14 +737,24 @@ def main():
     ask = '--ask' in args
     graph = '--graph' in args; ab = '--ab' in args
     query = ' '.join([a for a in args if a not in flags] + literal_query)
-    if not query or not EMB.exists():
-        sys.stderr.write('need an embedding index (%s) and a query — run index_notes.py first\n' % EMB)
-        if query and not EMB.exists():
+    try:
+        index = index_file()
+        found = bool(query) and index.exists()
+    except _vec_store().StoreError as exc:
+        print('sgm-ask: %s' % exc, file=sys.stderr)
+        raise SystemExit(1)
+    if not found:
+        sys.stderr.write('need an embedding index (%s) and a query — run index_notes.py first\n' % index)
+        if query:
             print('Stuck? Tell us what you were trying to do: %s' % FEEDBACK_URL, file=sys.stderr)
         raise SystemExit(1)
 
     dev = pick_device()
-    emb, meta = load_index()
+    try:
+        emb, meta = load_index()
+    except (_row_check().IndexMismatch, _vec_store().StoreError) as exc:
+        print('sgm-ask: %s' % exc, file=sys.stderr)
+        raise SystemExit(1)
     enc = load_encoder(dev)
     sims = query_sims(enc, emb, query)
 
@@ -725,6 +791,11 @@ def main():
                          '(score them with eval/run_eval.py --lex --current)\n')
         use_lex = use_current = False
     lex = lex_lane(query, meta) if use_lex else []
+    text_of = _chunk_text().Reader(meta) if lane_enabled('--full-text', args) else None
+    if text_of and (ab or not (ask or rerank_enabled(argv=args))):
+        sys.stderr.write('--full-text changes the --ask bundle and what --rerank reads, and is not '
+                         'applied in --ab; it does nothing here\n')
+        text_of = None
 
     # dense order by default; the cross-encoder runs only when asked (--rerank / SGM_RERANK=1)
     try:
@@ -734,8 +805,9 @@ def main():
         raise SystemExit(1)
     def rerank(cand, cand_sims=sims):
         if not ppr_stems:
-            return rerank_candidates(ce, query, cand, meta, sims=cand_sims)
-        full = rerank_candidates(ce, query, cand, meta, topn=None, sims=cand_sims)   # fusion needs the tail
+            return rerank_candidates(ce, query, cand, meta, sims=cand_sims, text_of=text_of)
+        full = rerank_candidates(ce, query, cand, meta, topn=None, sims=cand_sims,
+                                 text_of=text_of)            # fusion needs the tail
         return fuse_ppr(full, meta, ppr_stems, TOPN)
 
     # --ab: run BOTH paths in ONE process, diff, log. Answers "does graph REALLY help?"
@@ -814,7 +886,7 @@ def main():
         # Both lanes need the whole list: the lexical one lifts notes out of the tail, the other
         # looks there for a replacement. Chunks only the lexical lane found are scored with the rest.
         pool = list(dict.fromkeys(list(order) + lex))
-        everything = rerank_candidates(ce, query, pool, meta, topn=None, sims=eff_sims)
+        everything = rerank_candidates(ce, query, pool, meta, topn=None, sims=eff_sims, text_of=text_of)
         in_order = set(order)
         full = [x for x in everything if x[0] in in_order]
         if ppr_stems:
@@ -833,13 +905,17 @@ def main():
         reranked = rerank(order, cand_sims=eff_sims)
     scope = 'all' + (' /graph+%d' % len(graph_set) if graph else '') + (' /ppr' if ppr_stems else '')
     scope += (' /lex+%d' % len(lex) if use_lex else '') + (' /current' if use_current else '')
+    scope += ' /full-text' if text_of else ''
     lines = [f'QUERY: {query}', f'(scope={scope}; e5 {len(order)} files -> {"rerank" if ce is not None else "dense"}; {len(meta)} chunks)', '']
     if ask:
         lines.append('=== CONTEXT BUNDLE (paste to your agent) ===\n')
+        texts = text_of([i for i, _ in reranked[:ASK_N]]) if text_of else {}
         for i, sc in reranked[:ASK_N]:
             m = meta[i]
+            if text_of and i in text_of.cut:
+                marks[i] = marks.get(i, '') + ' (first 600 characters only: note changed or unreadable)'
             hdr = "## %s  [%s] rr=%.2f%s" % (m['title'], m.get('date', ''), float(sc), (' +graph' if i in graph_set else '') + marks.get(i, ''))
-            lines += [hdr, m['snippet'], '']
+            lines += [hdr, texts.get(i, m['snippet']), '']
     else:
         for rank, (i, sc) in enumerate(reranked, 1):
             m = meta[i]

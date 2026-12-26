@@ -5,6 +5,9 @@ Builds the dense index that brain_ask.py retrieves from:
   index/_brain_e5.npy            float32 matrix, one row per chunk (L2-normalized)
   index/_brain_e5_meta.pkl       list of dicts: {path, title, snippet, date}
   index/_brain_e5_manifest.json  {path: {size, mtime, hash}} + a settings fingerprint
+                                 + a seal that ties the two files above together (row_check.py)
+If the folder holds _brain_vec.sqlite (made by sgm-vectors), that one file is read and written
+instead of these three (vec_store.py).
 
 Chunking is deliberately simple (fixed-size windows over the note body) — the
 cross-encoder reranker downstream forgives coarse chunk boundaries.
@@ -37,9 +40,11 @@ SNIPPET_CHARS = 600
 FM_RX = re.compile(r'^---\r?\n(.*?)\r?\n---[ \t]*(?:\r?\n|\Z)', re.S)
 
 try:
-    from sqlite_graph_memory import __version__, brain_ask as _ba
+    from sqlite_graph_memory import __version__, brain_ask as _ba, row_check, vec_store
 except ImportError:                           # run as a loose script next to brain_ask.py
     import brain_ask as _ba
+    import row_check
+    import vec_store
     from __init__ import __version__
 
 _EMBEDDINGS_HINT = _ba._EMBEDDINGS_HINT
@@ -188,6 +193,9 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     meta_path = out_dir / '_brain_e5_meta.pkl'
     manifest_path = out_dir / '_brain_e5_manifest.json'
     settings = _settings_fingerprint()
+    # Loaded outside the try below: an unusable SQLite index must stop the run and say why,
+    # not turn into a silent rebuild. It is loaded for --full too, to notice a parallel run.
+    stored = vec_store.load(out_dir) if vec_store.exists(out_dir) else None
 
     notes = iter_notes(notes_dir)
 
@@ -195,7 +203,7 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     old_meta, old_emb, old_files = [], None, {}
     if not do_full:
         try:
-            manifest = json.loads(manifest_path.read_text(encoding='utf-8'))
+            manifest = json.loads(stored.manifest if stored else manifest_path.read_text(encoding='utf-8'))
             if not isinstance(manifest, dict) or not isinstance(manifest.get('files'), dict):
                 raise ValueError('manifest is not {settings, files: {...}}')
             if manifest.get('settings') != settings:
@@ -204,14 +212,31 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
                 old_files = manifest['files']
                 if not all(isinstance(v, dict) for v in old_files.values()):
                     raise ValueError('manifest file record is not a dict')
-                old_meta = pickle.loads(meta_path.read_bytes())
-                old_emb = np.load(emb_path)
+                if stored:
+                    old_meta, old_emb = stored.meta, stored.emb
+                else:
+                    reading = meta_path
+                    try:
+                        old_meta = pickle.loads(meta_path.read_bytes())
+                        reading = emb_path
+                        old_emb = np.load(emb_path)
+                    except Exception as e:    # a missing file is a normal reason to rebuild
+                        if not isinstance(e, FileNotFoundError):
+                            sys.stderr.write('cannot read %s (%s: %s); rebuilding the whole index\n'
+                                             % (reading, type(e).__name__, str(e)[:160]))
+                        raise
                 # A prior empty write left shape (0, 0); treat it as missing so the
                 # next real run rebuilds instead of crashing on vstack (issue #130).
                 if (not isinstance(old_meta, list) or old_emb.ndim != 2
                         or old_emb.shape[0] != len(old_meta)
                         or old_emb.shape[0] == 0):
                     raise ValueError('index/meta row count mismatch')
+                # Same length is not enough: files from two different runs would keep
+                # attaching one note's vector to another note's name (row_check.py).
+                why = '' if stored else row_check.problem(old_emb, old_meta, manifest)
+                if why:
+                    sys.stderr.write('the index files do not belong together (%s); rebuilding\n' % why)
+                    do_full = True
         except Exception:
             do_full = True
 
@@ -239,6 +264,7 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
 
     if do_full:
         old_meta, old_emb, old_files = [], None, {}
+        kept_mask = [False] * len(stored.meta) if stored else []
         changed_or_new = set(current_files)
     else:
         # Older manifests also cached short notes for which they wrote no rows.
@@ -272,14 +298,24 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     # Zero chunks: never replace a good index with empty files, and never write a
     # (0, 0) array that later crashes incremental re-index / recall (issue #130).
     if not meta:
-        kept = _existing_index_nonempty(emb_path, meta_path)
+        kept = bool(stored.meta) if stored else _existing_index_nonempty(emb_path, meta_path)
         return {'chunks': 0, 'files': 0, 'new_texts': 0, 'skipped': len(notes),
                 'kept_existing': kept}
 
-    np.save(emb_path, emb)
-    meta_path.write_bytes(pickle.dumps(meta))
-    manifest_path.write_text(json.dumps({'settings': settings, 'files': current_files}, indent=2),
-                             encoding='utf-8')
+    manifest = {'settings': settings, 'files': current_files}
+    if stored:
+        vec_store.update(out_dir, stored, kept_mask, new_emb, new_meta, json.dumps(manifest, indent=2))
+    else:
+        if vec_store.exists(out_dir):
+            raise vec_store.StoreError('%s appeared during this run (sgm-vectors --apply), and recall now reads '
+                                       'that file. Nothing was written; run sgm-index again.'
+                                       % vec_store.db_file(out_dir))
+        # The manifest goes last: until it is there, its old seal contradicts the new files, so
+        # a crash or a reader in this gap meets a refusal and not somebody else's note title.
+        manifest['rows'] = row_check.seal(emb, meta)
+        np.save(emb_path, emb)
+        meta_path.write_bytes(pickle.dumps(meta))
+        manifest_path.write_text(json.dumps(manifest, indent=2), encoding='utf-8')
 
     files = len({m['path'] for m in meta})
     return {'chunks': len(meta), 'files': files, 'new_texts': len(new_texts),
@@ -319,7 +355,11 @@ def main():
         raise SystemExit(1)
     out_dir = Path(os.getenv('BRAIN_INDEX_DIR', 'index'))
 
-    result = build_index(notes_dir, out_dir=out_dir, full=args.full)
+    try:
+        result = build_index(notes_dir, out_dir=out_dir, full=args.full)
+    except vec_store.StoreError as exc:
+        print('sgm-index: %s' % exc, file=sys.stderr)
+        raise SystemExit(1)
     skipped = result.get('skipped', 0)
     skip_summary = (' (%d %s skipped: empty or unreadable)' %
                     (skipped, 'note' if skipped == 1 else 'notes')) if skipped else ''

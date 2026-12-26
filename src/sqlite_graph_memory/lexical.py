@@ -52,6 +52,15 @@ def _chunk_note(path):
     return f(Path(path))
 
 
+def _manifest_bytes(index_dir):
+    """The indexer's manifest, from its file or from the SQLite index if the folder has one."""
+    try:
+        from sqlite_graph_memory.vec_store import manifest_bytes as f
+    except ImportError:                       # run as a loose script next to vec_store.py
+        from vec_store import manifest_bytes as f
+    return f(index_dir)
+
+
 def fingerprint(meta, db_path):
     """Identity of the index this lane was built for: chunk order, paths, snippets and manifest.
 
@@ -60,7 +69,7 @@ def fingerprint(meta, db_path):
     """
     h = hashlib.sha256()
     try:
-        h.update((Path(db_path).parent / '_brain_e5_manifest.json').read_bytes())
+        h.update(_manifest_bytes(Path(db_path).parent))
     except FileNotFoundError:
         pass                        # no manifest: the metadata alone identifies the index
     for m in meta:
