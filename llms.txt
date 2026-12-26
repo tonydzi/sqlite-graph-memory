@@ -42,6 +42,7 @@ env = { BRAIN_INDEX_DIR = "/path/to/your/index" }
 ## Health check (no model, no index)
 
 ```bash
+sgm-intents <run folder> ./notes/intents   # Intent Aligner (by @spikezz) results -> one note per intent; needs [intents]
 sgm-stats ./notes            # add --json for machines, --today YYYY-MM-DD to pin staleness
 ```
 
