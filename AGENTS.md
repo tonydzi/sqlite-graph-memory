@@ -21,6 +21,8 @@ graph database, no ETL, no entity-extraction pass.
   them, and logs the delta to SQLite.
 - `lexical.py` (`--lex`) and `closed_notes.py` (`--current`): two opt-in orderings, off by default,
   each with a page in `docs/`. A failure in either leaves recall as it was.
+- `intent_notes.py` (`sgm-intents`) — reads the YAML that Intent Aligner (separate AGPL-3.0 program
+  by @spikezz) leaves on disk and writes one linked note per intent. Never copy its code here.
 - `vault_stats.py` (`sgm-stats`) — four health numbers for the wikilink graph, ok/warn/fail,
   exit 0/1/2. Reuses `iter_notes` and `brain_ask`'s link parser; no model, no index.
 - `turnstate_hook.py` — agent Stop-hook; appends one row per assistant turn. Zero tokens, pure

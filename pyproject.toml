@@ -70,6 +70,8 @@ embeddings = [
   "transformers<4.58; sys_platform == 'darwin' and platform_machine == 'x86_64'",
   "sentence-transformers<5; sys_platform == 'darwin' and platform_machine == 'x86_64'",
 ]
+# Only sgm-intents needs it, to read the YAML that Intent Aligner writes.
+intents = ["PyYAML>=5.4"]
 
 [project.urls]
 Homepage = "https://github.com/tonydzi/sqlite-graph-memory"
@@ -81,6 +83,7 @@ Issues = "https://github.com/tonydzi/sqlite-graph-memory/issues"
 sgm-index = "sqlite_graph_memory.index_notes:main"
 sgm-ask = "sqlite_graph_memory.brain_ask:main"
 sgm-stats = "sqlite_graph_memory.vault_stats:main"
+sgm-intents = "sqlite_graph_memory.intent_notes:main"
 sgm-turnstate-hook = "sqlite_graph_memory.turnstate_hook:main"
 sgm-turnstate-show = "sqlite_graph_memory.turnstate_show:main"
 sgm-mcp = "sqlite_graph_memory.mcp_server:main"

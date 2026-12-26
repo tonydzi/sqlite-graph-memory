@@ -6,6 +6,8 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## v0.3.13 - unreleased
 
+**New `sgm-intents`: search what was asked for and whether it got done.** It turns the result of [Intent Aligner](https://github.com/spikezz/intent-aligner), built by @spikezz, into linked notes, one per intent, with a status. The extraction is entirely their work. Intent Aligner is AGPL-3.0, so it stays a separate program that you install and run yourself; this package only reads the YAML it writes. Needs the new `[intents]` extra (PyYAML). See [docs/intent-notes.md](docs/intent-notes.md).
+
 **Bench: the `second-brain` row now runs v0.4.0 with questions as written.** @stancsz fixed the FTS5 syntax error on natural questions upstream in v0.3.1 (stancsz/second-brain#27), so the adapter no longer quotes and OR-joins the words. Every metric in the row is unchanged.
 
 **`sgm-ask --lex` finds exact codes and rare names.** Opt-in (`--lex` or `SGM_LEX=1`): a BM25 ranking over SQLite FTS5, limited to words found in at most 3 notes, is merged with the normal list by rank. On an invented vault of 40 look-alike incident notes the note with the asked error code came first 40 times out of 40, against 19, 16 and 4 for three wordings without it (`python eval/exact_words_demo.py`). On the 202-note bench vault (250 questions, same gold set as below) title nDCG@12 goes from 0.943 to 1.000 and bridge from 0.311 to 0.303. The lane builds `_brain_lex.sqlite` in the index folder on first use. Default recall is unchanged. See `docs/exact-words.md`.

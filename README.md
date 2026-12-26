@@ -287,6 +287,17 @@ Claude Code, Cursor, Codex or any other MCP client can recall from it.
 
 It fits [Andrej Karpathy's LLM Wiki pattern](https://gist.github.com/karpathy/442a6bf555914893e9891c11519de94f) (April 2026), where an agent maintains an interlinked markdown wiki and a search tool over the pages is the first helper he suggests adding: sgm is that search layer, read-only, and it follows your `[[wikilinks]]` as a graph. Independent project, not affiliated with or endorsed by him.
 
+## Search what you asked for: Intent Aligner
+
+[Intent Aligner](https://github.com/spikezz/intent-aligner) by [@spikezz](https://github.com/spikezz) (AGPL-3.0) reads an agent session and works out who wanted what and whether it got done. That is their work; we connected it. `sgm-intents` turns its result into linked notes, one per intent, so `sgm-ask` can answer "what did I ask for, and was it finished?". You install and run Intent Aligner yourself; none of its code is in this package.
+
+```bash
+pip install 'sqlite-graph-memory[lite,intents]'
+sgm-intents <intent-aligner run folder> ./notes/intents && sgm-index ./notes
+```
+
+What the notes look like, the limits and how to undo it: [docs/intent-notes.md](docs/intent-notes.md).
+
 ## Three commands
 
 ```bash
