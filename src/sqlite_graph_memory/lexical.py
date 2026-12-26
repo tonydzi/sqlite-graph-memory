@@ -61,7 +61,7 @@ def fingerprint(meta, db_path):
     h = hashlib.sha256()
     try:
         h.update((Path(db_path).parent / '_brain_e5_manifest.json').read_bytes())
-    except OSError:
+    except FileNotFoundError:
         pass                        # no manifest: the metadata alone identifies the index
     for m in meta:
         h.update(('%s\0%s\0' % (m['path'], m.get('snippet', ''))).encode('utf-8', 'surrogatepass'))
@@ -69,7 +69,7 @@ def fingerprint(meta, db_path):
 
 
 def full_texts(meta):
-    """-> (text per chunk, number of chunks that fell back to their snippet).
+    """-> (text per chunk, chunks that fell back to their snippet, notes that could not be read).
 
     The metadata keeps only the first 600 characters of a 1200-character chunk, and a code in
     the second half must still be findable, so the note is cut again with the indexer's own
@@ -79,7 +79,7 @@ def full_texts(meta):
     rows = {}
     for i, m in enumerate(meta):
         rows.setdefault(m['path'], []).append(i)
-    out, fell_back = [''] * len(meta), 0
+    out, fell_back, unread = [''] * len(meta), 0, 0
     for path, idxs in rows.items():
         try:
             now, texts = _chunk_note(path)
@@ -90,9 +90,21 @@ def full_texts(meta):
                 out[i] = t[len('passage: '):]
         else:
             fell_back += len(idxs)
+            # Judged by this very read, not by trying again: a second try may succeed.
+            unread += not now and not _gone_or_empty(path)
             for i in idxs:
                 out[i] = meta[i].get('snippet', '')
-    return out, fell_back
+    return out, fell_back, unread
+
+
+def _gone_or_empty(path):
+    """True when the note was deleted, moved or emptied: only sgm-index can put that right."""
+    try:
+        return os.stat(path).st_size == 0
+    except FileNotFoundError:
+        return True
+    except OSError:
+        return False
 
 
 def build(meta, db_path):
@@ -102,7 +114,7 @@ def build(meta, db_path):
     file. Not being able to save (read-only folder, file open elsewhere on Windows) costs a
     rebuild next time and nothing now.
     """
-    texts, fell_back = full_texts(meta)
+    texts, fell_back, unread = full_texts(meta)
     con = sqlite3.connect(':memory:')
     con.execute("CREATE VIRTUAL TABLE chunks USING fts5(title, body, content='', "
                 "tokenize='unicode61 remove_diacritics 2')")
@@ -114,9 +126,14 @@ def build(meta, db_path):
     con.commit()
     if fell_back:
         sys.stderr.write('lexical lane: %d of %d chunks are searchable by their first 600 characters '
-                         'only, because their notes changed or moved since sgm-index\n'
+                         'only, because their notes changed, moved or cannot be read since sgm-index\n'
                          % (fell_back, len(meta)))
-    if fell_back < len(meta):       # nothing readable = wrong folder, not a state worth keeping
+    # A note that could not be read is a passing state. Saved, it would hide that note's words until the next
+    # sgm-index, because the saved lane still matches the index once the note opens again.
+    if unread:
+        sys.stderr.write('lexical lane: %d note(s) could not be opened, so it is not saved and will '
+                         'be rebuilt next time; check access to them\n' % unread)
+    elif fell_back < len(meta):     # nothing readable = wrong folder, not a state worth keeping
         _save(con, Path(db_path))
     return con
 
