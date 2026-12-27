@@ -28,6 +28,7 @@ Config (env, optional):
 """
 import argparse, hashlib, json, os, re, sys, pickle
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import numpy as np
 
 E5_MODEL = 'intfloat/multilingual-e5-base'
@@ -306,16 +307,20 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     if stored:
         vec_store.update(out_dir, stored, kept_mask, new_emb, new_meta, json.dumps(manifest, indent=2))
     else:
-        if vec_store.exists(out_dir):
-            raise vec_store.StoreError('%s appeared during this run (sgm-vectors --apply), and recall now reads '
-                                       'that file. Nothing was written; run sgm-index again.'
-                                       % vec_store.db_file(out_dir))
-        # The manifest goes last: until it is there, its old seal contradicts the new files, so
-        # a crash or a reader in this gap meets a refusal and not somebody else's note title.
         manifest['rows'] = row_check.seal(emb, meta)
-        np.save(emb_path, emb)
-        meta_path.write_bytes(pickle.dumps(meta))
-        manifest_path.write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+        # Finish every write on the same filesystem before replacing any published file.
+        with TemporaryDirectory(prefix='.brain-index-', dir=out_dir) as directory:
+            staged = Path(directory)
+            np.save(staged / emb_path.name, emb)
+            (staged / meta_path.name).write_bytes(pickle.dumps(meta))
+            (staged / manifest_path.name).write_text(json.dumps(manifest, indent=2), encoding='utf-8')
+            if vec_store.exists(out_dir):
+                raise vec_store.StoreError('%s appeared during this run (sgm-vectors --apply), and recall now reads '
+                                           'that file. Nothing was written; run sgm-index again.'
+                                           % vec_store.db_file(out_dir))
+            # Publish the manifest last so readers still reject mixed generations.
+            for destination in (emb_path, meta_path, manifest_path):
+                (staged / destination.name).replace(destination)
 
     files = len({m['path'] for m in meta})
     return {'chunks': len(meta), 'files': files, 'new_texts': len(new_texts),
