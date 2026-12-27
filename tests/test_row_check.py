@@ -18,7 +18,7 @@ NPY, PKL, MAN = '_brain_e5.npy', '_brain_e5_meta.pkl', '_brain_e5_manifest.json'
 class Encoder:
     """A different vector for every text, the same one every time."""
 
-    def encode(self, texts):
+    def encode(self, texts, **kwargs):
         return np.stack([np.random.default_rng(sum(t.encode()) + len(t)).standard_normal(8) for t in texts])
 
 
@@ -120,6 +120,33 @@ def test_unreadable_manifest_is_reported(index, capsys):
     (out / MAN).write_text('{half a file', encoding='utf-8')
     load(out)
     assert 'row order was not checked' in capsys.readouterr().err
+
+
+def test_manifest_warning_is_in_the_answer_read_by_mcp(index, monkeypatch, tmp_path, capsys):
+    _, out = index
+    manifest = (out / MAN).read_bytes()
+    (out / MAN).write_text('{half a file', encoding='utf-8')
+    answer = tmp_path / 'answer.txt'
+    monkeypatch.setattr(ba, 'INDEX_DIR', out)
+    monkeypatch.setattr(ba, 'EMB', out / NPY)
+    monkeypatch.setattr(ba, 'META', out / PKL)
+    monkeypatch.setattr(ba, 'FALLBACK_NOTES', [])
+    monkeypatch.setattr(ba, 'pick_device', lambda: 'cpu')
+    monkeypatch.setattr(ba, 'load_encoder', lambda dev: Encoder())
+    monkeypatch.setenv('BRAIN_ANSWER_OUT', str(answer))
+    monkeypatch.setattr(sys, 'argv', ['sgm-ask', '--ask', 'which machine was serviced?'])
+
+    ba.main()
+
+    warning = capsys.readouterr().err.strip()
+    assert 'row order was not checked' in warning
+    damaged_answer = answer.read_text(encoding='utf-8')
+    assert damaged_answer.startswith(warning + '\n\n')
+
+    (out / MAN).write_bytes(manifest)
+    ba.main()
+    assert answer.read_text(encoding='utf-8') == damaged_answer.removeprefix(warning + '\n\n')
+    assert 'row order was not checked' not in capsys.readouterr().err
 
 
 def test_sgm_ask_says_why_and_exits_1(index, monkeypatch, capsys):

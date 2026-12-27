@@ -233,6 +233,7 @@ def load_index(emb_path=None, meta_path=None):
     manifest, warning = rc.read_manifest(emb_path)
     if warning:
         sys.stderr.write(warning + '\n')
+        FALLBACK_NOTES.append(warning)
     why = rc.problem(emb, meta, manifest)
     if why:
         raise rc.IndexMismatch('the index at %s does not fit together: %s. Answers from it could '
@@ -269,7 +270,7 @@ def _chunk_text():
     return chunk_text
 
 
-FALLBACK_NOTES = []   # filled by _try_onnx, printed at the top of the answer by _with_notes
+FALLBACK_NOTES = []   # index and backend warnings that also belong at the top of the answer
 
 
 def _with_notes(text):
@@ -716,6 +717,7 @@ def _parse_pool(args, env=None):
 
 
 def main():
+    FALLBACK_NOTES.clear()
     args = sys.argv[1:]
     literal_query = []
     if '--' in args:
