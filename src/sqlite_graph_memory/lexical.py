@@ -23,6 +23,7 @@ Turn it on with `sgm-ask --lex` or SGM_LEX=1; score it with `eval/run_eval.py --
 import hashlib
 import os
 import sqlite3
+import stat
 import sys
 import tempfile
 import unicodedata
@@ -109,7 +110,9 @@ def full_texts(meta):
 def _gone_or_empty(path):
     """True when the note was deleted, moved or emptied: only sgm-index can put that right."""
     try:
-        return os.stat(path).st_size == 0
+        info = os.stat(path)
+        # Directories also report zero bytes on Windows. They are unreadable as notes.
+        return stat.S_ISREG(info.st_mode) and info.st_size == 0
     except FileNotFoundError:
         return True
     except OSError:
