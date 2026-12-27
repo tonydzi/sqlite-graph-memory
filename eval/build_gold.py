@@ -34,7 +34,6 @@ import argparse
 import datetime
 import json
 import os
-import pickle
 import random
 import re
 import sys
@@ -135,7 +134,7 @@ def indexed_stems(index_dir):
     elif not meta_path.exists():
         sys.exit('no index meta at %s — run index_notes.py first' % meta_path)
     else:
-        meta = pickle.loads(meta_path.read_bytes())
+        meta = vec_store.load_meta_pickle(meta_path.read_bytes())
     by_stem = {}
     for m in meta:
         p = Path(m['path'])
