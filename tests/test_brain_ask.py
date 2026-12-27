@@ -129,6 +129,8 @@ def test_links_in_nonexistent_file(tmp_path):
         ('title: "decision-005"', []),
         # Empty quoted value resolves to [].
         ('superseded_by: ""', []),
+        # An empty value must not consume the following frontmatter line.
+        ('superseded_by:\nrelated: "[[other]]"', []),
     ],
 )
 def test_superseded_links_in_frontmatter_cases(tmp_path, frontmatter, expected):
