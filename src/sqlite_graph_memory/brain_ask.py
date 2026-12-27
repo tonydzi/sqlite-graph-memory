@@ -366,6 +366,8 @@ def vault_root(meta):
         root = os.path.commonpath(paths) if len(paths) > 1 else ''
     except ValueError:
         root = ''
+    # commonpath returns native separators even when all the input paths use '/'.
+    root = root.replace(os.sep, '/')
     if root and any(p == root for p in paths):
         root = Path(root).parent.as_posix()
         if root == '.':

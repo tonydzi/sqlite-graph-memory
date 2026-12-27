@@ -206,6 +206,14 @@ def test_expand_1hop_prefers_exact_vault_relative_path_over_suffix_collision(tmp
     assert expand_1hop(sims, meta, [0], by_base=by_base) == [1]
 
 
+def test_vault_root_for_multiple_chunks_of_one_note(tmp_path):
+    from sqlite_graph_memory.brain_ask import vault_root
+
+    note = tmp_path / "sub" / "c.md"
+    meta = [{"path": str(note)}, {"path": str(note)}]
+    assert vault_root(meta) == note.parent.as_posix()
+
+
 def test_expand_1hop_single_subfolder_layout_and_precomputed_root(tmp_path, monkeypatch):
     """Pin all-notes-under-one-subfolder resolution and ensure commonpath is not called per link."""
     import numpy as np
