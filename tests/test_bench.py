@@ -135,7 +135,12 @@ def test_tangleclaw_style_adapter_and_leaderboard_result():
 
     overall = res['metrics']['overall']
     by_class = res['metrics']['by_class']
-    assert overall['recall@5'] >= 0.76
+    assert overall['recall@5'] >= 0.80
+    bm25_res = json.loads((ROOT / 'bench' / 'results' / 'bm25.json').read_text(encoding='utf-8'))
+    assert overall['recall@5'] > bm25_res['metrics']['overall']['recall@5'], \
+        'the 1-hop wikilink step must do measurable work: v1 scored exactly plain bm25'
+    cfg = res['system']['config']
+    assert cfg['ranker'] == 'bm25' and cfg['parent_weight'] == 0.5 and cfg['graph_neighbours'] == 2
     assert overall['citation_faithful'] == 1.0
     assert by_class['fact']['recall@5'] == 1.0
     assert by_class['bridge']['recall@5'] == 1.0
@@ -253,5 +258,178 @@ def test_plain_rag_adapter_and_leaderboard_result():
     out = subprocess.run([sys.executable, str(ROOT / 'bench' / 'validate.py')],
                          capture_output=True, text=True)
     assert out.returncode == 0 and 'VALID' in out.stdout, out.stdout + out.stderr
+
+
+# --------------------------------------------------------------------------- tangleclaw-style v2
+# Red-first: each test below fails against the v1 adapter and passes with v2 (zero-overlap 1-hop
+# admission, word-bounded entity gate, single ranker, lineage-safe answer extraction). Tiny
+# synthetic vaults only, never bench/vault.
+
+def _load_adapter(name):
+    """Import bench/adapters/<name>.py under a private module name (no sys.path side effects)."""
+    import importlib.util
+    path = ROOT / 'bench' / 'adapters' / ('%s.py' % name)
+    spec = importlib.util.spec_from_file_location('bench_adapter_%s_under_test' % name, path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _tiny_vault(tmp_path, notes):
+    """Write {note id: markdown} into tmp_path/vault and return that folder."""
+    vault = tmp_path / 'vault'
+    vault.mkdir()
+    for nid, text in notes.items():
+        (vault / (nid + '.md')).write_text(text, encoding='utf-8')
+    return vault
+
+
+def _ask(mod, vault, work, question, **kwargs):
+    """Build an adapter from `mod` with kwargs, index `vault` into a fresh `work` dir, ask once."""
+    work.mkdir()
+    adapter = mod.make(**kwargs)
+    adapter.setup(vault, work)
+    return adapter, adapter.ask(question)
+
+
+ZERO_OVERLAP_VAULT = {
+    # the seed: the only note that shares a word with the query, and it links to the neighbour
+    'project-quillmark-rollout': (
+        '---\ntitle: "Quillmark rollout"\ntype: project\n---\n\n# Quillmark rollout\n\n'
+        'Quillmark rollout is run by the platform group. '
+        'It is built on [[tool-ferrodb-engine|the storage engine]].\n'),
+    # the neighbour: ZERO words in common with the query, reachable only through the wikilink
+    'tool-ferrodb-engine': (
+        '---\ntitle: "Ferrodb engine"\ntype: tool\n---\n\n# Ferrodb engine\n\n'
+        'Ferrodb engine is written in Zig and maintained by the platform group.\n'),
+    # an island: zero overlap and no link from the seed; must stay out of the ranking
+    'tool-mosscache': (
+        '---\ntitle: "Mosscache"\ntype: tool\n---\n\n# Mosscache\n\n'
+        'Mosscache caches results. It is written in OCaml.\n'),
+}
+
+
+def test_tangleclaw_zero_overlap_1hop_neighbour_enters_topk(tmp_path):
+    """A linked note with no word in common with the query is admitted through the 1-hop step.
+
+    v1 required `bm25 > 0` for a neighbour, so the graph step could only re-admit notes the lexical
+    ranker had already found and the row scored exactly plain bm25."""
+    mod = _load_adapter('tangleclaw')
+    vault = _tiny_vault(tmp_path, ZERO_OVERLAP_VAULT)
+    adapter, out = _ask(mod, vault, tmp_path / 'work', 'Quillmark rollout')
+    try:
+        assert out['retrieved'][0] == 'project-quillmark-rollout'
+        assert 'tool-ferrodb-engine' in out['retrieved'][:3], out['retrieved']
+        assert 'tool-mosscache' not in out['retrieved'], 'an unlinked zero-overlap note must not appear'
+        # the admission came through the hop with an inherited (decayed) seed score, not lexical overlap
+        assert adapter.last_hop['zero_overlap_admitted'] == ['tool-ferrodb-engine']
+        promoted = adapter.last_hop['promoted']['tool-ferrodb-engine']
+        assert promoted['own'] == 0.0 and promoted['seed'] == 'project-quillmark-rollout'
+        assert abs(promoted['score'] - mod.PARENT_WEIGHT * out['top_score']) < 1e-3   # top_score is rounded to 4 places
+    finally:
+        adapter.teardown()
+
+
+def test_tangleclaw_fts5_is_a_valid_alternative_single_ranker(tmp_path):
+    """ranker='fts5' (SQLite's own bm25()) is the documented alternative to the hand-written BM25:
+    same contract, same hop, so the before/after comparison in the PR can be rerun."""
+    mod = _load_adapter('tangleclaw')
+    vault = _tiny_vault(tmp_path, ZERO_OVERLAP_VAULT)
+    adapter, out = _ask(mod, vault, tmp_path / 'work', 'Quillmark rollout', ranker='fts5')
+    try:
+        assert adapter.info()['config']['ranker'] == 'fts5'
+        assert out['retrieved'][:2] == ['project-quillmark-rollout', 'tool-ferrodb-engine']
+        assert 'tool-mosscache' not in out['retrieved']
+    finally:
+        adapter.teardown()
+    with pytest.raises(ValueError):
+        mod.make(ranker='no-such-ranker')
+
+
+def test_tangleclaw_entity_gate_is_word_bounded(tmp_path):
+    """The abstention gate matches whole words: a short unknown name inside a longer vault word
+    (`Tern` inside `eastern` / `pattern`) is still unknown, and a sentence-initial auxiliary
+    (`Does`) is not mistaken for an entity. v1 tested raw substrings of the lowercased vault."""
+    mod = _load_adapter('tangleclaw')
+    vault = _tiny_vault(tmp_path, {
+        'site-eastern-valleys': (
+            '---\ntitle: "Eastern valleys"\ntype: site\n---\n\n# Eastern valleys\n\n'
+            'Oskar Vestergaard leads the eastern valleys survey. '
+            'The survey follows a pattern of weekly visits.\n'),
+        'person-oskar-vestergaard': (
+            '---\ntitle: "Oskar Vestergaard"\ntype: person\n---\n\n# Oskar Vestergaard\n\n'
+            'Oskar Vestergaard works as a surveyor. Oskar Vestergaard joined the lab in 2012.\n'),
+    })
+    adapter = mod.make()
+    (tmp_path / 'work').mkdir()
+    adapter.setup(vault, tmp_path / 'work')
+    try:
+        # unknown short name that is a substring of "eastern" and "pattern": must abstain
+        trap = adapter.ask('Who leads Tern?')
+        assert trap['answer'] is None and trap['citations'] == [], trap
+        assert adapter._has_unknown_entity('Who leads Tern?')
+        # a chimeric two-word name whose words both exist, but never together: must abstain
+        assert adapter._has_unknown_entity('When did Oskar Pattern join the lab?')
+        # known entity, possessive, hyphen-free: not gated, answered from its own note
+        known = adapter.ask("What is Oskar Vestergaard's role?")
+        assert known['answer'] == 'Oskar Vestergaard works as a surveyor.'
+        assert not adapter._has_unknown_entity("What is Oskar Vestergaard's role?")
+        # sentence-initial auxiliary is general English, not an entity: must not cause a false abstain
+        aux = adapter.ask('Does Oskar Vestergaard lead the survey?')
+        assert aux['answer'] == 'Oskar Vestergaard leads the eastern valleys survey.', aux
+        # lowercase handling: matching is case-insensitive on both sides
+        assert not adapter._has_unknown_entity('Which valleys does OSKAR VESTERGAARD survey?')
+        assert not ({'Project', 'Team', 'Office', 'Lab', 'Site', 'Tool'} & mod.QWORDS)
+    finally:
+        adapter.teardown()
+
+
+LEXICAL_TRAP_VAULT = {
+    # superseded decision, lexically richer than its replacement (3x the query terms)
+    'decision-2025-03-06-gannet-deadline': (
+        '---\ntitle: "Project Gannet deadline (2025-03-06)"\ntype: decision\ndate: 2025-03-06\n'
+        'status: superseded\nsuperseded_by: "[[decision-2025-07-20-gannet-deadline]]"\n---\n\n'
+        '# Project Gannet deadline (2025-03-06)\n\n'
+        'On 6 March 2025, the steering group set the deadline for [[project-gannet|Project Gannet]] '
+        'to 17 February 2026. The steering group confirmed the deadline twice; the deadline stands for '
+        'the whole Gannet programme and the Gannet steering group owns the deadline.\n'),
+    # the live replacement, terse
+    'decision-2025-07-20-gannet-deadline': (
+        '---\ntitle: "Project Gannet deadline (2025-07-20)"\ntype: decision\ndate: 2025-07-20\n'
+        'status: current\n---\n\n# Project Gannet deadline (2025-07-20)\n\n'
+        'Deadline for [[project-gannet|Project Gannet]]: 20 August 2027, replacing the earlier decision.\n'),
+    'project-gannet': (
+        '---\ntitle: "Project Gannet"\ntype: project\n---\n\n# Project Gannet\n\n'
+        'The goal of Project Gannet is to replace the fax line to the customs broker.\n'),
+}
+
+
+def test_tangleclaw_lineage_beats_lexical_trap(tmp_path):
+    """Temporal lexical trap: the superseded decision out-scores its replacement on BM25 and on
+    sentence overlap. Plain bm25 answers from it; tangleclaw-style follows `superseded_by`, ranks the
+    live note first AND quotes it, because superseded notes leave the answer pool for a
+    present-tense question. A past-tense question (`originally`) still answers from the old note."""
+    tc = _load_adapter('tangleclaw')
+    bm = _load_adapter('bm25')
+    vault = _tiny_vault(tmp_path, LEXICAL_TRAP_VAULT)
+    current_q = 'What is the current steering deadline for Project Gannet?'
+    _, plain = _ask(bm, vault, tmp_path / 'work-bm25', current_q)
+    assert plain['retrieved'][0] == 'decision-2025-03-06-gannet-deadline'
+    assert '17 February 2026' in plain['answer'], 'the trap must really catch plain bm25'
+
+    adapter, cur = _ask(tc, vault, tmp_path / 'work-tc', current_q)
+    try:
+        live, old = 'decision-2025-07-20-gannet-deadline', 'decision-2025-03-06-gannet-deadline'
+        # lineage order: the live note is promoted ahead of the superseded one, both stay in the top-3
+        # (project-gannet, linked from the top seed and lexically strong, may legitimately rank first)
+        assert cur['retrieved'].index(live) < cur['retrieved'].index(old) <= 2, cur['retrieved']
+        assert cur['answer'] is not None and '20 August 2027' in cur['answer'], cur
+        assert cur['citations'][0]['note'] == 'decision-2025-07-20-gannet-deadline'
+
+        past = adapter.ask('What deadline was originally set for Project Gannet?')
+        assert past['retrieved'][0] == 'decision-2025-03-06-gannet-deadline'
+        assert '17 February 2026' in past['answer'], past
+    finally:
+        adapter.teardown()
 
 
