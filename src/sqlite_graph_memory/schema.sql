@@ -1,6 +1,6 @@
 -- SQLite schema for the graph-memory pilot.
 -- One file (turnstate.db by default) holds both the per-turn ledger and the
--- retrieval A/B telemetry. Both tables are auto-created by the scripts;
+-- retrieval A/B telemetry. All tables are auto-created by the scripts;
 -- this file is documentation, not a required migration.
 
 -- Per-turn semantic state ledger (written by turnstate_hook.py after every
@@ -36,6 +36,26 @@ CREATE TABLE IF NOT EXISTS ab_recall(
     promoted_via_graph INTEGER,   -- of those, how many arrived via the graph hop
     promoted_titles TEXT,         -- '; '-joined titles (clipped) for eyeballing
     source TEXT                   -- 'work' = live usage, or a batch/eval label
+);
+
+-- Opt-in journal of --ab runs (written by ab_journal.py with `sgm-ask --ab --journal`):
+-- both result lists of one question. No note text.
+CREATE TABLE IF NOT EXISTS ab_journal(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,   -- the run number sgm-ask prints
+    ts TEXT,
+    query TEXT,                   -- the question as typed
+    plain TEXT,                   -- JSON [[path, title], ...], best first, at most 12
+    graph TEXT,                   -- the same for vector + graph
+    unread TEXT,                  -- JSON array: notes whose links could not be read
+    failed TEXT                   -- why the graph search failed, '' if it did not
+);
+
+-- The note that answered a run, as named with `sgm-ab used`. The last row of a run counts.
+CREATE TABLE IF NOT EXISTS ab_used(
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT,
+    run INTEGER,                  -- ab_journal.id
+    path TEXT                     -- '' = no note of either list answered
 );
 
 -- The graph itself is deliberately NOT materialized in SQL in this pilot:

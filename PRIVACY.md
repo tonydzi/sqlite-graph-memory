@@ -21,6 +21,9 @@ nor configures telemetry or downloads; the engine is configured separately.
 - An optional local SQLite file with recall telemetry (`TURNSTATE_DB`; configured separately; the optional locked launcher example defaults to
   `~/.sqlite-graph-memory/` unless a data folder is supplied). It records
   queries and which notes were returned. It never leaves your machine.
+- If you turn on `sgm-ask --ab --journal`: your question, the paths and titles of up to 12 notes per
+  search and the note you name with `sgm-ab used`, in the same SQLite file. No note text. How to erase
+  it: `docs/ab-journal.md`.
 - Each MCP recall writes its answer to a temporary file in your system temp folder, reads it back and
   returns it to the agent.
 - The optional Claude Code Stop hook writes a per-turn ledger to a local SQLite file you configure.

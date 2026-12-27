@@ -20,6 +20,9 @@ current corpus*. So:
 For a personal agent memory this is exactly backwards: you want it to *prefer current
 truth* and *keep a defensible history*, not flatten both.
 
+> Dates that you write yourself behind a link are read by `sgm-who`
+> ([people-and-companies.md](people-and-companies.md)). This note is about edges nobody dated.
+
 ## The approach: close, don't delete
 
 Borrowed from bi-temporal databases and temporal knowledge-graph work (Graphiti / Zep,
