@@ -24,6 +24,7 @@ USAGE
     python eval/run_eval.py --gold ... --limit 20        # smoke run
     python eval/run_eval.py --gold ... --ppr             # add the PageRank lane as a 3rd mode
     python eval/run_eval.py --gold ... --lex --current   # add those two lanes as modes
+    python eval/run_eval.py --gold ... --rerank --full-text   # the reranker reads whole chunks
     python eval/run_eval.py --selftest                   # metrics only, no model, no index
 
 Config (env): BRAIN_INDEX_DIR (index to score), TURNSTATE_DB (where --sqlite appends a
@@ -127,19 +128,22 @@ def selftest():
 
 
 # ------------------------------------------------------------------ runner
-def score_gold(gold, progress=True, ppr=False, lex=False, current=False):
-    """Run every question through both modes, plus one mode per opt-in lane asked for. -> (rows, config dict)."""
+def score_gold(gold, progress=True, ppr=False, lex=False, current=False, full_text=False):
+    """Run every question through both modes, plus one mode per opt-in lane asked for. -> (rows, config dict).
+
+    full_text: the reranker reads whole chunks in every mode, so compare two runs, with and without."""
     from sqlite_graph_memory import brain_ask as ba
 
     dev = ba.pick_device()
-    if not Path(ba.EMB).exists():
+    if not Path(ba.index_file()).exists():
         # A missing index is the single most likely way to arrive here, and a raw
         # FileNotFoundError names a .npy path without saying which command produces it.
         sys.exit('no embedding index at %s — run `python index_notes.py <notes_dir>` first '
-                 '(BRAIN_INDEX_DIR=%s)' % (ba.EMB, ba.INDEX_DIR))
+                 '(BRAIN_INDEX_DIR=%s)' % (ba.index_file(), ba.INDEX_DIR))
     emb, meta = ba.load_index()
     enc = ba.load_encoder(dev)
     ce = ba.load_reranker(dev) if ba.rerank_enabled() else None
+    text_of = ba._chunk_text().Reader(meta) if full_text and ce is not None else None
     by_base = ba.index_by_basename(meta)
     stem_of = lambda i: Path(meta[i]['path']).stem.lower()
 
@@ -149,25 +153,26 @@ def score_gold(gold, progress=True, ppr=False, lex=False, current=False):
         sims = ba.query_sims(enc, emb, g['query'])
         base = ba.retrieve_candidates(sims, meta)
         added = ba.expand_1hop(sims, meta, base, by_base)
-        lists = {'vector': ba.rerank_candidates(ce, g['query'], base, meta, sims=sims)}
+        lists = {'vector': ba.rerank_candidates(ce, g['query'], base, meta, sims=sims, text_of=text_of)}
         graph_sims = (ba.blend_graph_sims(sims, meta, base, added, by_base=by_base)
                       if ce is None and added else sims)
         if ppr:
             # One rerank of the graph pool serves both modes: `graph` is its top-12, exactly
             # what rerank_candidates(topn=12) returns, and `ppr` fuses the FULL list.
-            full = ba.rerank_candidates(ce, g['query'], base + added, meta, topn=None, sims=graph_sims)
+            full = ba.rerank_candidates(ce, g['query'], base + added, meta, topn=None, sims=graph_sims,
+                                        text_of=text_of)
             lists['graph'] = full[:TOPN]
             lane = ba.ppr_lane(meta, sims, base)
             ppr_ran = ppr_ran or bool(lane)
             lists['ppr'] = ba.fuse_ppr(full, meta, lane, TOPN)
         else:
-            lists['graph'] = ba.rerank_candidates(ce, g['query'], base + added, meta, sims=graph_sims)
+            lists['graph'] = ba.rerank_candidates(ce, g['query'], base + added, meta, sims=graph_sims, text_of=text_of)
         if lex or current:
             # Same steps as sgm-ask: the lane works on the full graph list, then the cut to 12.
             hits = ba.lex_lane(g['query'], meta) if lex else []
             pool = base + added
             every = ba.rerank_candidates(ce, g['query'], list(dict.fromkeys(pool + hits)), meta,
-                                         topn=None, sims=graph_sims)
+                                         topn=None, sims=graph_sims, text_of=text_of)
             in_pool = set(pool)
             full = [x for x in every if x[0] in in_pool]
             if lex:
@@ -187,7 +192,7 @@ def score_gold(gold, progress=True, ppr=False, lex=False, current=False):
         if progress and (k + 1) % 20 == 0:
             sys.stderr.write('  %d/%d  %.0fs\n' % (k + 1, len(gold), time.time() - t0))
     cfg = {'index_chunks': len(emb), 'embedder': ba.E5_MODEL, 'reranker': ba.RERANK_MODEL if ce is not None else 'none',
-           'device': str(dev), 'topk': ba.TOPK_RETRIEVE, 'topn': TOPN,
+           'rerank_text': 'chunk' if text_of else 'snippet', 'device': str(dev), 'topk': ba.TOPK_RETRIEVE, 'topn': TOPN,
            'sec_per_q': round((time.time() - t0) / max(len(rows), 1), 2)}
     # expand_1hop degrades to [] on any failure, by design — a broken graph must never break
     # recall. In an eval that same silence is a lie: every graph row equals its vector row and
@@ -287,7 +292,11 @@ def main():
     ap.add_argument('--selftest', action='store_true', help='check the metrics and exit')
     ap.add_argument('--rerank', action='store_true',
                     help='score with the cross-encoder rerank (off by default; same as SGM_RERANK=1)')
+    ap.add_argument('--full-text', action='store_true',
+                    help='with --rerank: the reranker reads whole chunks instead of their first 600 characters')
     a = ap.parse_args()
+    if a.full_text and not (a.rerank or os.environ.get('SGM_RERANK') == '1'):
+        ap.error('--full-text changes only what the reranker reads; add --rerank')
     if a.rerank:
         os.environ['SGM_RERANK'] = '1'
 
@@ -312,7 +321,7 @@ def main():
     if a.limit: gold = gold[:a.limit]
     if not gold: sys.exit('gold file %s is empty' % gold_path)
 
-    rows, cfg = score_gold(gold, ppr=a.ppr, lex=a.lex, current=a.current)
+    rows, cfg = score_gold(gold, ppr=a.ppr, lex=a.lex, current=a.current, full_text=a.full_text)
     summary = summarize(rows)
     print_table(summary, cfg, a.gold)
     if os.environ.get('EVAL_MUTANT') == '1':

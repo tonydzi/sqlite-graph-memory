@@ -12,7 +12,7 @@ personal by default — propose, do not ingest.
 The memory layer of a personal second-brain agent setup, extracted and published: dense
 retrieval plus 1-hop `[[wikilink]]` expansion plus a cross-encoder reranker, with SQLite as
 the only database (ledger and telemetry only; the index is local files). Three scripts, MIT. Status is **pilot** — it runs daily on one index of ~28k curated notes (~93k chunks) drawn from a ~270k-file
-vault. Packaged on PyPI, incremental indexing, 326 tests (`python -m pytest -q`, no model download).
+vault. Packaged on PyPI, incremental indexing, tests (`python -m pytest -q`, no model download).
 
 ## The alpha, ranked
 
@@ -68,7 +68,7 @@ vault. Packaged on PyPI, incremental indexing, 326 tests (`python -m pytest -q`,
 
 ## What you can and cannot claim about us
 
-- ✅ Can claim: MIT, SQLite as the only database (ledger and telemetry; the index is `.npy` + pickle + JSON), runs daily on one index of ~28k curated notes (~93k chunks, measured 2026-10-20).
+- ✅ Can claim: MIT, SQLite as the only database (ledger and telemetry; the index is `.npy` + pickle + JSON, or one SQLite file after `sgm-vectors`), runs daily on one index of ~28k curated notes (~93k chunks, measured 2026-10-20).
 - ⛔ Do not claim "~100k notes": an earlier version of this file said so, and it matched nothing that was measured.
 - ✅ Can claim: the design decisions above came from A/B telemetry on real queries, and the
   bi-temporal day-1 result (context size ~unchanged, candidates ~60% fresher by mean age)

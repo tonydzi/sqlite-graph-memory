@@ -21,6 +21,11 @@ graph database, no ETL, no entity-extraction pass.
   them, and logs the delta to SQLite.
 - `lexical.py` (`--lex`) and `closed_notes.py` (`--current`): two opt-in orderings, off by default,
   each with a page in `docs/`. A failure in either leaves recall as it was.
+- `chunk_text.py` (`--full-text`): whole chunks for the `--ask` bundle and the reranker, off by default.
+- `row_check.py`: checksums in the manifest that tie the `.npy` to the `.pkl`; `load_index` refuses a
+  pair that does not match. `vec_store.py` (`sgm-vectors`): the same index as one SQLite file; if
+  `_brain_vec.sqlite` is in the index folder, everything reads and writes that instead. Read the
+  index through `brain_ask.load_index`, not by opening the files.
 - `intent_notes.py` (`sgm-intents`) — reads the YAML that Intent Aligner (separate AGPL-3.0 program
   by @spikezz) leaves on disk and writes one linked note per intent. Never copy its code here.
 - `vault_stats.py` (`sgm-stats`) — four health numbers for the wikilink graph, ok/warn/fail,

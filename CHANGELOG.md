@@ -6,6 +6,12 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## v0.3.13 - unreleased
 
+**`sgm-ask --ask --full-text` shows the whole passage that matched.** Opt-in (`--full-text` or `SGM_FULL_TEXT=1`): the bundle used to stop at the first 600 characters of a 1200-character chunk. On 40 invented reports with the answer in the second half, the answer was in the bundle 0 times out of 40 before and 40 times with the flag. With `--rerank` the reranker reads the whole chunk too: right note first for 47 of 69 questions against 38 (bench notes joined by four), and 54 with no reranker at all. `eval/run_eval.py --rerank --full-text` scores it on your notes. Default output is unchanged. See `docs/full-text.md`.
+
+**New `sgm-vectors`: the index as one SQLite file, without a pickle.** Opt-in. `sgm-vectors --to-sqlite --apply` copies the vectors and descriptions into `_brain_vec.sqlite`, checks the copy byte for byte and leaves the old files alone; from then on `sgm-index`, `sgm-ask`, the MCP server and `sgm-doctor` use it. Search results are the same bytes. Opening a pickle can run code, so this is the format for an index that travels between people or machines. Not a speed-up. See `docs/sqlite-vectors.md`.
+
+**An index whose files come from two different runs is refused.** When `_brain_e5.npy` and `_brain_e5_meta.pkl` had the same length but did not belong together, recall printed the wrong note names with normal scores. `sgm-index` now stores checksums of the row order and the vectors in the manifest; `sgm-ask` exits 1 with the reason, `sgm-doctor` fails, and the next `sgm-index` rebuilds. Existing indexes keep working and are sealed on the next run. See `docs/row-check.md`.
+
 **New `sgm-intents`: search what was asked for and whether it got done.** It turns the result of [Intent Aligner](https://github.com/spikezz/intent-aligner), built by @spikezz, into linked notes, one per intent, with a status. The extraction is entirely their work. Intent Aligner is AGPL-3.0, so it stays a separate program that you install and run yourself; this package only reads the YAML it writes. Needs the new `[intents]` extra (PyYAML). See [docs/intent-notes.md](docs/intent-notes.md).
 
 **Bench: the `second-brain` row now runs v0.4.0 with questions as written.** @stancsz fixed the FTS5 syntax error on natural questions upstream in v0.3.1 (stancsz/second-brain#27), so the adapter no longer quotes and OR-joins the words. Every metric in the row is unchanged.

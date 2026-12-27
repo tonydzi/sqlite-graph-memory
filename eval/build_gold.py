@@ -43,6 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from sqlite_graph_memory.brain_ask import looks_like_entity  # noqa: E402
+from sqlite_graph_memory import vec_store  # noqa: E402
 from sqlite_graph_memory.index_notes import iter_notes  # noqa: E402
 
 FENCED_CODE_RX = re.compile(r'(?:```[\s\S]*?```|~~~[\s\S]*?~~~)')
@@ -129,9 +130,12 @@ def indexed_stems(index_dir):
     excludes them and reports how many were dropped.
     """
     meta_path = Path(index_dir) / '_brain_e5_meta.pkl'
-    if not meta_path.exists():
+    if vec_store.exists(index_dir):
+        meta = vec_store.load(index_dir).meta
+    elif not meta_path.exists():
         sys.exit('no index meta at %s — run index_notes.py first' % meta_path)
-    meta = pickle.loads(meta_path.read_bytes())
+    else:
+        meta = pickle.loads(meta_path.read_bytes())
     by_stem = {}
     for m in meta:
         p = Path(m['path'])

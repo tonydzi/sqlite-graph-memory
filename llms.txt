@@ -48,6 +48,10 @@ sgm-stats ./notes            # add --json for machines, --today YYYY-MM-DD to pi
 
 Four numbers about the wikilink graph recall walks, each ok/warn/fail: orphan rate (ok <5%, fail >15%), links per page (ok 3-8, fail <2 or >10), share of pages in the main connected component (ok >=80%), share of concept pages with `updated` older than 90 days (warn >50%). Exit code 0 ok, 1 warn, 2 fail, so it can run in cron. Every threshold is a `--threshold-*` flag. On the bench vault: 26.2% orphans (fail), 4.65 links per page, 100% in one component.
 
+## Index as one SQLite file (optional)
+
+`sgm-vectors` says how the index is stored; `sgm-vectors --to-sqlite` shows a conversion and `--apply` does it. The result, `_brain_vec.sqlite`, holds JSON text and plain bytes instead of a pickle, gives the same search results and is used automatically when it is in the index folder. The old files stay. Details: docs/sqlite-vectors.md.
+
 ## Turn ledger (Stop hook)
 
 `sgm-turnstate-hook` appends one SQLite row per assistant turn (zero tokens, stdlib); wire it as a Claude Code Stop hook from `examples/claude-code-stop-hook.json`. `sgm-turnstate-show --stats` reads the ledger.
@@ -76,7 +80,7 @@ python eval/run_eval.py --gold eval/gold-<date>.jsonl --sqlite
 
 ## Configuration (env only)
 
-BRAIN_INDEX_DIR (index folder, default ./index), TURNSTATE_DB (default ./turnstate.db), BRAIN_ANSWER_OUT, BRAIN_AB_JSON (structured A/B output), AB_SOURCE, SGM_NO_STAR_PROMPT=1 (silence the one-time star line after --ab), SGM_CONFIG_DIR, SGM_PPR=1 (PageRank lane in the ordering, off by default), SGM_LEX=1 (exact-word lane for codes and rare names, off by default), SGM_CURRENT=1 (replacement above a note closed with superseded_by or valid_to, off by default). Full list: .env.example.
+BRAIN_INDEX_DIR (index folder, default ./index), TURNSTATE_DB (default ./turnstate.db), BRAIN_ANSWER_OUT, BRAIN_AB_JSON (structured A/B output), AB_SOURCE, SGM_NO_STAR_PROMPT=1 (silence the one-time star line after --ab), SGM_CONFIG_DIR, SGM_PPR=1 (PageRank lane in the ordering, off by default), SGM_LEX=1 (exact-word lane for codes and rare names, off by default), SGM_FULL_TEXT=1 (whole matching chunk instead of its first 600 characters in the --ask bundle and for the reranker, off by default), SGM_CURRENT=1 (replacement above a note closed with superseded_by or valid_to, off by default). Full list: .env.example.
 
 ## Links
 
