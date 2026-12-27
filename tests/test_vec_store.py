@@ -384,7 +384,8 @@ def test_windows_network_path_becomes_a_uri_sqlite_accepts():
 
 def test_folder_name_the_console_cannot_show(two, tmp_path):
     # The file was written and the command then crashed on its own success message.
-    odd = tmp_path / 'Ключ #1 100% ?a'
+    # Keep a URI delimiter in the name. Windows forbids a literal question mark.
+    odd = tmp_path / ('Ключ #1 100% &a' if os.name == 'nt' else 'Ключ #1 100% ?a')
     shutil.copytree(str(two[1]), str(odd))
     env = dict(os.environ, PYTHONIOENCODING='cp1252', PYTHONPATH=str(Path(vec_store.__file__).parents[1]))
     r = subprocess.run([sys.executable, '-m', 'sqlite_graph_memory.vec_store', str(odd), '--to-sqlite', '--apply'],
