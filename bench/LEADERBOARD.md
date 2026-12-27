@@ -6,6 +6,7 @@ Synthetic vault: 202 notes · 91 questions (69 answerable, 22 with no answer in 
 
 | system | R@5 | R@10 | answer | verbatim cite | faithful quotes | abstains when absent | false abstain ↓ | CI-reproduced | by |
 |---|---:|---:|---:|---:|---:|---:|---:|:---:|---|
+| [tangleclaw-hybrid](https://github.com/Jason-Vaughan/sqlite-graph-memory) `reference` | 1.00 | 1.00 | 0.96 | 0.96 | 1.00 | 1.00 | 0.01 | self-reported | Jason-Vaughan |
 | [plain-rag](https://huggingface.co/intfloat/multilingual-e5-base) `reference` | 0.93 | 0.94 | 0.33 | 0.33 | 1.00 | 0.18 | 0.20 | yes | Jason-Vaughan |
 | [sqlite-graph-memory-vector](https://github.com/tonydzi/sqlite-graph-memory) `0.3.0` | 0.88 | 0.92 | 0.33 | 0.33 | 1.00 | 0.45 | 0.26 | yes | tonydzi |
 | [mem0-local](https://github.com/mem0ai/mem0) `2.2.1` | 0.87 | 0.92 | 0.36 | 0.36 | 1.00 | 0.14 | 0.13 | yes | tonydzi |
@@ -21,6 +22,7 @@ Synthetic vault: 202 notes · 91 questions (69 answerable, 22 with no answer in 
 
 | system | fact | bridge | paraphrase | paraphrase_bridge | temporal |
 |---|---:|---:|---:|---:|---:|
+| tangleclaw-hybrid | 1.00 | 1.00 | 1.00 | 1.00 | 1.00 |
 | plain-rag | 1.00 | 0.87 | 1.00 | 0.50 | 1.00 |
 | sqlite-graph-memory-vector | 1.00 | 0.97 | 0.80 | 0.08 | 1.00 |
 | mem0-local | 1.00 | 0.70 | 1.00 | 0.25 | 1.00 |
@@ -36,6 +38,7 @@ Synthetic vault: 202 notes · 91 questions (69 answerable, 22 with no answer in 
 
 | system | absent_entity | absent_attribute |
 |---|---:|---:|
+| tangleclaw-hybrid | 1.00 | 1.00 |
 | plain-rag | 0.40 | 0.00 |
 | sqlite-graph-memory-vector | 0.60 | 0.33 |
 | mem0-local | 0.30 | 0.00 |
@@ -49,6 +52,7 @@ Synthetic vault: 202 notes · 91 questions (69 answerable, 22 with no answer in 
 
 ## Notes from the submitters
 
+- **tangleclaw-hybrid** — Path scoring over three local open-weights models, no LLM and no API key: multilingual-e5-base retrieves, gte-reranker-modernbert-base ranks one-sentence and one-link paths, deberta-v3-base-squad2 (deepset, CC-BY-4.0) accepts or refuses. Settings were tuned on vaults generated with other seeds and on small hand-written sets; those vaults share this one's question templates. One refusal rule was added after a check on this vault with facts deleted had failed, so the row is not fully blind. Weak spots: on 20 vaults from unseen seeds answer accuracy is 0.93 as written but 0.58 to 0.79 when the questions are reworded, often because it refuses; a question about something reached through a link may also be refused. Slow for this board: about 3.4 s per question and 3.2 GB of memory on a 4-vCPU GitHub runner. All figures come from synthetic notes.
 - **plain-rag** — Plain dense chunk RAG reference row: same index_notes.py chunker and intfloat/multilingual-e5-base bi-encoder as sqlite-graph-memory, ranked by cosine similarity alone (topk=60, no wikilink graph hop, no cross-encoder reranker) with the shared _extract.best_sentence floor and no cosine threshold (the 0.18 abstention rate comes solely from _extract.best_sentence returning (None, None, 0) when no sentence in the top-3 notes shares a non-stopword token with the question on 4/10 absent_entity questions). Beats sqlite-graph-memory on paraphrase (R@5 1.00 vs 0.50, where the mmarco cross-encoder demotes zero-overlap hits), while sqlite-graph-memory beats it on bridge (1.00 vs 0.87) and on abstention (0.45 vs 0.18).
 - **sqlite-graph-memory-vector** — Our own system, vector-only. Ranks ahead of graph mode on this vault (graph helps bridge, hurts paraphrase). Same answer-side weaknesses as graph mode.
 - **mem0-local** — mem0 2.x local: Ollama nomic-embed-text, embedded Qdrant, infer=False so notes are stored verbatim (extraction on would rewrite them). Pure dense search, no abstention rule. Produced and rerun in CI on Linux against a pinned Ollama container held to its haswell CPU kernel (macOS gives the same answers, R@10 0.93 there).
