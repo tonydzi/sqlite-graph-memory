@@ -393,3 +393,6 @@ The design note, and everything a stranger needs to run the pilot.
 
 The pilot as first published on 3 July 2026. Tagged a month later; the code did not change in
 between, the tag was simply never cut.
+
+
+**Parser fix: empty `superseded_by` frontmatter stays isolated.** Blank replacement values remain empty on LF and CRLF notes, so the next frontmatter field is not consumed as a replacement link.
