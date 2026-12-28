@@ -6,6 +6,8 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## v0.3.13 - unreleased
 
+**Recall no longer follows a blank `superseded_by` into the next frontmatter line.** Thanks @ByteClub404 (#186): an empty `superseded_by:` stays empty on LF and CRLF notes, so a neighbouring `related:` or `title:` line is not read as the replacement note.
+
 **Index checks reach recall, and index files are staged before the old index is replaced.** Thanks @shi1720 (#174, #175): recall answers now carry the index row-check warnings, and the new index files are written aside first so a failed run leaves the previous index in place.
 
 **Bench: `tangleclaw-style` v2 exercises its 1-hop wikilink step and tightens its entity and lineage checks.** Thanks @Jason-Vaughan (#177): replaces the v1 triple-ranker RRF fusion with a single Okapi BM25 ranker (`ranker="fts5"` remains available as an alternative), admits zero-overlap 1-hop outgoing wikilink neighbours via `own + 0.5 * seed` (excluding `superseded_by` targets from hop edges), upgrades the entity abstention gate to whole-word/phrase boundary matching, and drops superseded notes from the present-tense answer-extraction pool. Overall R@5 rises from 0.768 to 0.804 (paraphrase R@5 from 0.00 to 0.20) with `bench/validate.py --reproduce tangleclaw-style --tolerance 0` passing at 0.0000 drift.
