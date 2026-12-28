@@ -152,7 +152,7 @@ def _chunk_note(p):
     title = p.stem
     meta, texts = [], []
     for c in chunks_of(body):
-        meta.append({'path': str(p), 'title': title,
+        meta.append({'path': str(p.resolve()), 'title': title,
                      'snippet': c[:SNIPPET_CHARS], 'date': date})
         texts.append('passage: ' + c)     # e5 expects the passage: prefix
     return meta, texts
@@ -243,7 +243,7 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
 
     current_files = {}
     for p in notes:
-        key = str(p)
+        key = str(p.resolve())
         prev = old_files.get(key) if not do_full else None
         try:
             st = p.stat()
@@ -279,7 +279,7 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
 
     new_meta, new_texts = [], []
     for p in notes:
-        if str(p) in changed_or_new:
+        if str(p.resolve()) in changed_or_new:
             m, t = _chunk_note(p)
             new_meta.extend(m)
             new_texts.extend(t)
