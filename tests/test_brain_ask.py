@@ -129,6 +129,15 @@ def test_links_in_nonexistent_file(tmp_path):
         ('title: "decision-005"', []),
         # Empty quoted value resolves to [].
         ('superseded_by: ""', []),
+        # An empty field must not borrow a value from the next line.
+        ('superseded_by:\nrelated: [[other-note]]', []),
+        ('superseded_by: \t \r\ntitle: draft', []),
+        ('superseded_by: ""\nrelated: [[other-note]]', []),
+        ('superseded_by:', []),
+        ('superseded_by\n: [[other-note]]', []),
+        ('superseded_by\u00a0: decision-001', ["decision-001"]),
+        ('superseded_by: "  \'decision-001\'  "', ["decision-001"]),
+        ('superseded_by :\t[[decision-001|latest]]\nrelated: [[other]]', ["decision-001"]),
     ],
 )
 def test_superseded_links_in_frontmatter_cases(tmp_path, frontmatter, expected):

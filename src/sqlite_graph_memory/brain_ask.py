@@ -182,7 +182,9 @@ def _links_in(path):
 
 
 FRONTMATTER_RX = re.compile(r'^---\r?\n(.*?)\r?\n---', re.DOTALL)
-SUPERSEDED_BY_RX = re.compile(r'^superseded_by\s*:\s*"?(.+?)"?\s*$', re.MULTILINE)
+# Keep whitespace on the field's line, even when the value is empty.
+SUPERSEDED_BY_RX = re.compile(
+    r'^superseded_by[^\S\r\n]*:[^\S\r\n]*"?(.*?)"?[^\S\r\n]*$', re.MULTILINE)
 
 
 def _superseded_links_in(path):
