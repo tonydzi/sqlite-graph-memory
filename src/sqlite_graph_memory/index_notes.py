@@ -158,6 +158,7 @@ def _settings_fingerprint():
 
 def _chunk_note(p):
     """-> (meta dicts, 'passage: '-prefixed texts) for one note's chunks."""
+    p = Path(p).resolve()
     t = read_note(p)
     if t is None:
         return [], []
@@ -202,7 +203,7 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     Returns row, indexed file, newly embedded text and skipped note counts,
     plus whether an existing index was preserved after an empty run.
     """
-    notes_dir = Path(notes_dir)
+    notes_dir = Path(notes_dir).resolve()
     out_dir = Path(out_dir) if out_dir is not None else Path('index')
     out_dir.mkdir(parents=True, exist_ok=True)
 
@@ -214,7 +215,7 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
     # not turn into a silent rebuild. It is loaded for --full too, to notice a parallel run.
     stored = vec_store.load(out_dir) if vec_store.exists(out_dir) else None
 
-    notes = iter_notes(notes_dir)
+    notes = list(dict.fromkeys(p.resolve() for p in iter_notes(notes_dir)))
 
     do_full = full
     old_meta, old_emb, old_files = [], None, {}
