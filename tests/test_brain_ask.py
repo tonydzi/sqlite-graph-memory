@@ -206,12 +206,48 @@ def test_expand_1hop_prefers_exact_vault_relative_path_over_suffix_collision(tmp
     assert expand_1hop(sims, meta, [0], by_base=by_base) == [1]
 
 
-def test_vault_root_for_multiple_chunks_of_one_note(tmp_path):
-    from sqlite_graph_memory.brain_ask import vault_root
+@pytest.mark.parametrize("sqlite", [False, True], ids=["files", "sqlite"])
+def test_expand_1hop_uses_the_indexed_folder_when_all_notes_share_a_subfolder(tmp_path, monkeypatch, sqlite):
+    """The same three paths have different exact targets depending on which folder was indexed."""
+    import numpy as np
+    from sqlite_graph_memory import brain_ask as ba, index_notes, vec_store
 
-    note = tmp_path / "sub" / "c.md"
-    meta = [{"path": str(note)}, {"path": str(note)}]
-    assert vault_root(meta) == note.parent.as_posix()
+    vault, index = tmp_path / "vault", tmp_path / "index"
+    sub = vault / "sub"
+    (sub / "sub").mkdir(parents=True)
+    (sub / "a.md").write_text("[[sub/c]]\n", encoding="utf-8")
+    (sub / "c.md").write_text("First target\n", encoding="utf-8")
+    (sub / "sub" / "c.md").write_text("Second target\n", encoding="utf-8")
+    monkeypatch.setattr(ba, "INDEX_DIR", index)
+    monkeypatch.setattr(ba, "EMB", index / "_brain_e5.npy")
+    monkeypatch.setattr(ba, "META", index / "_brain_e5_meta.pkl")
+
+    def encode(texts):
+        return np.ones((len(texts), 1), dtype="float32")
+
+    for folder, target in ((vault, 1), (sub, 2)):
+        result = index_notes.build_index(folder, index, encoder=encode)
+        if folder == vault and sqlite:
+            vec_store.migrate(index, apply=True)
+        if folder == sub:
+            assert result["new_texts"] == 0  # only the root changed
+        _, meta = ba.load_index()
+        assert Path(meta[target]["path"]) == folder / "sub" / "c.md"
+        by_base = ba.index_by_basename(meta)
+        for scores in ([0.9, 0.8, 0.3], [0.9, 0.3, 0.8]):
+            assert ba.expand_1hop(np.array(scores), meta, [0], by_base=by_base) == [target]
+
+
+def test_legacy_index_does_not_use_a_shared_folder_as_the_vault_root(tmp_path):
+    from sqlite_graph_memory import brain_ask as ba
+
+    sub = tmp_path / "sub"
+    paths = [sub / "a.md", sub / "c.md", sub / "sub" / "c.md", sub / "c.md"]
+    meta = [{"path": str(p)} for p in paths]
+    by_base = ba.index_by_basename(meta)
+    assert ba.vault_root(meta) == ""
+    assert ba._resolve_target_chunks("sub/c", by_base, meta) == [1, 3]
+    assert ba._resolve_target_chunks("sub/c", by_base, meta, root=sub) == [2]
 
 
 def test_expand_1hop_single_subfolder_layout_and_precomputed_root(tmp_path, monkeypatch):
@@ -236,6 +272,7 @@ def test_expand_1hop_single_subfolder_layout_and_precomputed_root(tmp_path, monk
     def _forbid_commonpath(_paths):
         raise AssertionError("os.path.commonpath should not run inside expand_1hop when by_base is precomputed")
 
+    assert ba.expand_1hop(sims, meta, [0], by_base=by_base, root=sub) == [1]
     monkeypatch.setattr(ba.os.path, "commonpath", _forbid_commonpath)
     assert ba.expand_1hop(sims, meta, [0], by_base=by_base) == [1]
 
