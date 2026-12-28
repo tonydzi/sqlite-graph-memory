@@ -459,3 +459,12 @@ def test_blend_graph_sims_pins_best_parent_and_half_weight(tmp_path):
     assert float(ba.blend_graph_sims(sims, meta, [1, 0], added)[2]) == pytest.approx(0.55)
     # and the weight argument is what scales it
     assert float(ba.blend_graph_sims(sims, meta, base, added, weight=0.25)[2]) == pytest.approx(0.375)
+
+
+
+def test_superseded_links_in_crlf_frontmatter(tmp_path):
+    from sqlite_graph_memory.brain_ask import _superseded_links_in
+
+    note = tmp_path / "note.md"
+    note.write_bytes(b"---\r\nsuperseded_by:\r\nrelated: \"[[other]]\"\r\n---\r\n# body\r\n")
+    assert _superseded_links_in(note) == []
