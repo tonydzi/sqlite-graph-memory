@@ -3,6 +3,7 @@
 
     sgm-ask --ab --journal "question"      run both searches and keep both lists (or SGM_AB_JOURNAL=1)
     sgm-ab used <run> "<note>"             the note that answered the question; "none" if none did
+    sgm-ab open                            runs with no named note yet: number, time, question
     sgm-ab report                          how often each search had that note
     sgm-ab --help | --version
 
@@ -140,6 +141,24 @@ def used(db, run, note):
         con.close()
 
 
+def open_runs(db):
+    """-> [(run, time, question)] for runs nobody has named a note for yet, oldest first.
+
+    Read-only: naming the note later is `used`. A journal with no ab_used table yet (no note
+    was ever named) has every run open."""
+    con = _open(db, 'ro')
+    try:
+        if con.execute("SELECT 1 FROM sqlite_master WHERE name='ab_used'").fetchone():
+            rows = con.execute(
+                'SELECT id, ts, query FROM ab_journal '
+                'WHERE id NOT IN (SELECT run FROM ab_used) ORDER BY id').fetchall()
+        else:
+            rows = con.execute('SELECT id, ts, query FROM ab_journal ORDER BY id').fetchall()
+    finally:
+        con.close()
+    return rows
+
+
 def report(db):
     """-> counts over the whole journal. The last note named for a run counts."""
     con = _open(db, 'ro')
@@ -200,6 +219,13 @@ def main(argv=None):
         return 0
     db = os.getenv('TURNSTATE_DB', 'turnstate.db')
     try:
+        if args == ['open']:
+            rows = open_runs(db)
+            if not rows:
+                print('no open runs: every run in the journal has a named note')
+            for run, ts, query in rows:
+                print('run %d  %s  %s' % (run, ts or '', ' '.join((query or '').split())))
+            return 0
         if args == ['report']:
             print(render(report(db)))
             return 0

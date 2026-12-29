@@ -36,7 +36,9 @@ $ sgm-ab used 1 tool-lanternfish
 run 1: tool-lanternfish.md
 ```
 
-You name the note, not the winner; the stored lists decide which search had it. After two more
+You name the note, not the winner; the stored lists decide which search had it. If you close the
+terminal before naming one, `sgm-ab open` lists the runs that still have no named note, with their
+run number, time and question; it only reads the journal. After two more
 questions, "What does the lab mean by backpressure?" and "Which desk booking project is led by
 Severin Ibarrondo?", each answered by the first note of both lists:
 
