@@ -12,7 +12,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-from sqlite_graph_memory import brain_ask  # noqa: E402
+from sqlite_graph_memory import brain_ask, chunk_text  # noqa: E402
 from sqlite_graph_memory.index_notes import build_index  # noqa: E402
 
 
@@ -44,3 +44,29 @@ def test_relative_notes_path_stored_as_absolute(tmp_path, monkeypatch):
     a_idx = next(i for i, m in enumerate(meta2) if m["title"] == "a")
     added = brain_ask.expand_1hop(sims, meta2, [a_idx])
     assert len(added) >= 1, "graph hop found no neighbours from different cwd"
+
+
+def test_full_text_reads_past_snippet_from_different_cwd(tmp_path, monkeypatch, capsys):
+    notes = tmp_path / "notes"
+    notes.mkdir()
+    marker = "TAIL_MARKER_PAST_600"
+    long_body = ("Filler sentence for full-text chunk check. " * 20) + marker + "."
+    assert len(long_body) > 700
+    (notes / "long.md").write_text(long_body, encoding="utf-8")
+
+    monkeypatch.chdir(tmp_path)
+    out = tmp_path / "index"
+    build_index(Path("notes"), out_dir=out, encoder=lambda texts: np.ones((len(texts), 4)))
+
+    other = tmp_path.parent / "other_cwd_full_text"
+    other.mkdir(exist_ok=True)
+    monkeypatch.chdir(other)
+    _, meta = brain_ask.load_index(out / "_brain_e5.npy", out / "_brain_e5_meta.pkl")
+    idx = next(i for i, m in enumerate(meta) if m["title"] == "long")
+    assert marker not in meta[idx]["snippet"]
+
+    reader = chunk_text.Reader(meta)
+    full = reader([idx])
+    assert marker in full[idx]
+    assert reader.cut == set()
+    assert capsys.readouterr().err == ""

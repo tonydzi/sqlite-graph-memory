@@ -280,7 +280,8 @@ def test_exact_word_lane_notices_a_reindex_in_sqlite(two):
     write(notes, 'log-01', 'filler words here. ' * 45 + 'Ticket ZX-9917 closed.')
     index_notes.build_index(notes, lite, encoder=Encoder())
     a = lexical.fingerprint(vec_store.load(lite).meta, lite / lexical.DB_NAME)
-    write(notes, 'log-01', 'filler words here. ' * 45 + 'Ticket QQ-7777 closed.')
+    # Change the size too, in case both writes get the same modification time.
+    write(notes, 'log-01', 'filler words here. ' * 45 + 'Ticket QQ-7777 reopened.')
     index_notes.build_index(notes, lite, encoder=Encoder())
     assert lexical.fingerprint(vec_store.load(lite).meta, lite / lexical.DB_NAME) != a
 
@@ -384,7 +385,8 @@ def test_windows_network_path_becomes_a_uri_sqlite_accepts():
 
 def test_folder_name_the_console_cannot_show(two, tmp_path):
     # The file was written and the command then crashed on its own success message.
-    odd = tmp_path / 'Ключ #1 100% ?a'
+    # Keep a URI delimiter in the name. Windows forbids a literal question mark.
+    odd = tmp_path / ('Ключ #1 100% &a' if os.name == 'nt' else 'Ключ #1 100% ?a')
     shutil.copytree(str(two[1]), str(odd))
     env = dict(os.environ, PYTHONIOENCODING='cp1252', PYTHONPATH=str(Path(vec_store.__file__).parents[1]))
     r = subprocess.run([sys.executable, '-m', 'sqlite_graph_memory.vec_store', str(odd), '--to-sqlite', '--apply'],

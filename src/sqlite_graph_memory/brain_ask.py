@@ -11,6 +11,7 @@ USAGE:
   python brain_ask.py "question"              # vector-only (Direct memory)
   python brain_ask.py --graph "question"      # vector + graph expansion (Associative)
   python brain_ask.py --ab "question"         # run BOTH, diff, log to SQLite (ab_recall)
+  python brain_ask.py --ab --journal "q"      # + keep both lists, to see later which one helped (ab_journal.py)
   python brain_ask.py --ask "question"        # emit a context bundle for an LLM agent
   python brain_ask.py --pool 15 --graph "q"   # override dense candidate pool size (default: 60)
   python brain_ask.py --ppr --graph "question"  # + PageRank lane in the ORDERING (see ppr.py)
@@ -31,6 +32,7 @@ Config (env, all optional):
   SGM_LEX=1         same as --lex: fuse a BM25 ranking of rare words by RRF (off by default)
   SGM_CURRENT=1     same as --current: read valid_to / superseded_by / status from the
                     frontmatter and order the top list by it (off by default)
+  SGM_AB_JOURNAL=1  same as --journal on every --ab run (off by default)
   SGM_FULL_TEXT=1   same as --full-text (chunk_text.py; off by default)
   SGM_RERANK=1      same as --rerank. Off by default since 0.3.7: the mmarco cross-encoder
                     lowered recall on long queries (DolphinBench Riley slice, 1000 sessions:
@@ -169,10 +171,21 @@ def links_in_text(t):
     return [m.strip() for m in WIKILINK_RX.findall(t)]
 
 
+def _read_links_text(path):
+    """(text, '') as the graph hop reads it; (text, reason) if damaged; (None, reason) if unreadable.
+
+    One read gives both, so the reason belongs to the very bytes the links came from."""
+    try: data = Path(path).read_bytes()
+    except Exception as e: return None, getattr(e, 'strerror', None) or str(e)
+    why = 'holds NUL bytes, the file is damaged' if b'\0' in data else ''
+    try: text = data.decode('utf-8')
+    except UnicodeDecodeError: text, why = data.decode('utf-8', errors='ignore'), 'not UTF-8 text'
+    return text.replace('\r\n', '\n').replace('\r', '\n'), why      # newlines as in read_text()
+
+
 def read_for_links(path):
     """Note text exactly as the graph hop reads it, or None if unreadable."""
-    try: return Path(path).read_text(encoding='utf-8', errors='ignore')
-    except Exception: return None
+    return _read_links_text(path)[0]
 
 
 def _links_in(path):
@@ -214,6 +227,21 @@ def _superseded_links_in(path):
 # (eval/run_eval.py) runs THE SAME CODE the agent runs, instead of a re-implementation
 # that quietly drifts from it. main() below is a CLI over them.
 
+class _IndexMeta(list):
+    """Keep the folder passed to sgm-index with its rows, without changing the on-disk chunks."""
+
+    def __init__(self, rows, manifest):
+        super().__init__(rows)
+        if isinstance(manifest, str):  # SQLite holds the manifest as JSON text
+            import json
+            try:
+                manifest = json.loads(manifest)
+            except ValueError:
+                manifest = None
+        root = manifest.get('vault_root') if isinstance(manifest, dict) else None
+        self.vault_root = root if isinstance(root, str) else ''
+
+
 def load_index(emb_path=None, meta_path=None):
     """-> (embedding matrix, meta list). Defaults to the index BRAIN_INDEX_DIR points at.
 
@@ -223,7 +251,7 @@ def load_index(emb_path=None, meta_path=None):
     and vec_store.StoreError when the SQLite file cannot be used."""
     if emb_path is None and meta_path is None and _vec_store().exists(INDEX_DIR):
         stored = _vec_store().load(INDEX_DIR)
-        return stored.emb, stored.meta
+        return stored.emb, _IndexMeta(stored.meta, stored.manifest)
     emb_path = emb_path or EMB
     rc = _row_check()
     try:
@@ -240,7 +268,7 @@ def load_index(emb_path=None, meta_path=None):
     if why:
         raise rc.IndexMismatch('the index at %s does not fit together: %s. Answers from it could '
                                'name the wrong notes. %s' % (emb_path, why, rc.FIX))
-    return emb, meta
+    return emb, _IndexMeta(meta, manifest)
 
 
 def index_file():
@@ -362,17 +390,8 @@ class _BasenameIndex(dict):
 
 
 def vault_root(meta):
-    """Common directory prefix of every chunk path in `meta`, computed once per index."""
-    paths = [Path(m['path']).as_posix() for m in meta]
-    try:
-        root = os.path.commonpath(paths) if len(paths) > 1 else ''
-    except ValueError:
-        root = ''
-    if root and any(p == root for p in paths):
-        root = Path(root).parent.as_posix()
-        if root == '.':
-            root = ''
-    return root
+    """Only the indexed folder is a known root. Every note might be in one subfolder."""
+    return getattr(meta, 'vault_root', '')
 
 
 def index_by_basename(meta):
@@ -406,12 +425,23 @@ def _resolve_target_chunks(tgt, by_base, meta, root=None):
     exact, suffix_matches = [], []
     suffix = '/' + norm
     for j in cands:
-        p = Path(meta[j]['path']).with_suffix('').as_posix()
-        rel = p[len(root):].lstrip('/').lower() if (root and p.startswith(root)) else p.lstrip('/').lower()
-        if rel == norm or p.lstrip('/').lower() == norm:
+        path = Path(meta[j]['path']).with_suffix('')
+        relative = path
+        if root:
+            try:
+                relative = path.relative_to(root)
+            except ValueError:
+                continue
+        if relative.as_posix().lstrip('/').lower() == norm:
             exact.append(j)
-        elif ('/' + rel).endswith(suffix) or ('/' + p.lower()).endswith(suffix):
+        elif ('/' + path.as_posix().lower()).endswith(suffix):
             suffix_matches.append(j)
+    if not root and not exact and len(suffix_matches) > 1:
+        # Older indexes did not record the vault. Prefer the shortest matching
+        # suffix path, keeping all its chunks and ties for similarity ranking.
+        depths = {j: len(Path(meta[j]['path']).parts) for j in suffix_matches}
+        shortest = min(depths.values())
+        return [j for j in suffix_matches if depths[j] == shortest]
     return exact if exact else suffix_matches
 
 
@@ -430,7 +460,13 @@ def _walk_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, roo
     in_base = set(base_order)
     seen = set(base_order)
     for i in base_order[:ghops]:
-        targets = _superseded_links_in(meta[i]['path']) if only_superseded else _links_in(meta[i]['path'])
+        if only_superseded:
+            targets = _superseded_links_in(meta[i]['path'])
+        else:
+            text, why = _read_links_text(meta[i]['path'])
+            targets = links_in_text(text) if text is not None else []
+            if why:
+                GRAPH_UNREAD.setdefault(i, why)
         psim = float(sims[i])
         for tgt in targets:
             idxs = _resolve_target_chunks(tgt, by_base, meta, root=root)
@@ -452,6 +488,10 @@ def _walk_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, roo
     return added, parent_sims
 
 
+GRAPH_FAILURES = []   # filled by the two functions below; the A/B journal must not blame the graph for a crash
+GRAPH_UNREAD = {}     # {chunk: reason}, filled by _walk_1hop: notes whose links it could not read, or not in full
+
+
 def expand_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, root=None,
                  only_superseded=False):
     """Follow 1-hop OUTGOING wikilinks from the top vector hits and return the neighbour
@@ -471,6 +511,7 @@ def expand_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, ro
         return added
     except Exception as e:
         sys.stderr.write(("graph-expansion fell back to vector (%s)" % e) + chr(10))
+        GRAPH_FAILURES.append('graph expansion: %s' % e)
         return []
 
 
@@ -500,6 +541,7 @@ def blend_graph_sims(sims, meta, base_order, added, by_base=None, ghops=GHOPS, g
         return out
     except Exception as e:
         sys.stderr.write(("graph-score blend fell back to dense (%s)" % e) + chr(10))
+        GRAPH_FAILURES.append('graph score: %s' % e)
         return sims
 
 
@@ -580,13 +622,13 @@ def _closed_notes():
 
 
 def lane_enabled(flag, argv, env=None):
-    """True when --lex, --current or --full-text (or its SGM_* variable) is asked for.
+    """True when --lex, --current, --full-text or --journal (or its SGM_* variable) is asked for.
 
     Does not import the lane: a lane that was asked for and cannot load must say so when it
     runs, not look as if nobody asked."""
     env = os.environ if env is None else env
     name = {'--lex': 'SGM_LEX', '--current': 'SGM_CURRENT',
-            '--full-text': 'SGM_FULL_TEXT'}[flag]
+            '--full-text': 'SGM_FULL_TEXT', '--journal': 'SGM_AB_JOURNAL'}[flag]
     return flag in argv or str(env.get(name, '')).strip().lower() in ('1', 'on', 'yes', 'true')
 
 
@@ -616,6 +658,28 @@ def current_first(ranked_full, meta, sims, topn=TOPN, by_base=None):
     except Exception as e:
         sys.stderr.write('closed-note ordering skipped (%s)\n' % str(e)[:140])
         return list(ranked_full)[:topn], {}
+
+
+def name_unread(meta):
+    """Say on stderr which notes the graph walk could not read: a short graph list must not look like a fair result."""
+    for i, why in GRAPH_UNREAD.items():
+        sys.stderr.write('wiki-graph: could not read %s (%s), so its links may be missing from the graph list\n'
+                         % (os.path.basename(meta[i]['path']), why))
+
+
+def journal_run(query, meta, plain, graph):
+    """Write one --ab run to the journal (ab_journal.py) and say where, or say why it is not there."""
+    try:
+        try:
+            from sqlite_graph_memory import ab_journal
+        except ImportError:                   # run as a loose script next to ab_journal.py
+            import ab_journal
+        run, _ = ab_journal.record(AB_DB, query, meta, plain, graph, GRAPH_UNREAD, GRAPH_FAILURES)
+    except Exception as e:                    # the answer is printed already: never lose it over a log
+        sys.stderr.write('--journal: this run was NOT recorded in %s (%s)\n' % (AB_DB, e))
+        return
+    print('\njournal: run %d in %s. When you know which note answered: sgm-ab used %d "<note>" (or none)'
+          % (run, AB_DB, run))
 
 
 STAR_URL = 'https://github.com/tonydzi/sqlite-graph-memory'
@@ -733,13 +797,17 @@ def main():
         print('sgm-ask %s' % __version__)
         return
     pool, args = _parse_pool(args)
-    flags = {'--ask', '--graph', '--ab', '--ppr', '--rerank', '--lex', '--current', '--full-text'}
+    flags = {'--ask', '--graph', '--ab', '--ppr', '--rerank', '--lex', '--current', '--full-text',
+             '--journal'}
     for arg in args:
         if arg.startswith('--') and arg not in flags:
             print('sgm-ask: unknown option: %s' % arg, file=sys.stderr)
             raise SystemExit(2)
     ask = '--ask' in args
     graph = '--graph' in args; ab = '--ab' in args
+    if '--journal' in args and not ab:
+        print('sgm-ask: --journal compares the two searches of --ab; add --ab', file=sys.stderr)
+        raise SystemExit(2)
     query = ' '.join([a for a in args if a not in flags] + literal_query)
     try:
         index = index_file()
@@ -774,6 +842,8 @@ def main():
     # Graph expansion: 1-hop outgoing wikilinks from the top vector hits, bounded and
     # opt-in (--graph / --ab) so base recall is untouched. Serendipity the reranker keeps honest.
     base_order = list(order); added = []
+    del GRAPH_FAILURES[:]
+    GRAPH_UNREAD.clear()
     if (graph or ab) and order:
         added = expand_1hop(sims, meta, base_order)
     graph_order = base_order + added; graph_set = set(added)
@@ -867,6 +937,9 @@ def main():
         _out = Path(os.getenv('BRAIN_ANSWER_OUT', '_brain_answer.txt'))
         text = _with_notes(text)
         _out.write_text(text, encoding='utf-8'); print(text)
+        name_unread(meta)                     # with or without the journal, and before it: the journal may fail
+        if lane_enabled('--journal', args):
+            journal_run(query, meta, A, B)
         maybe_star_prompt()
         return
 
@@ -885,6 +958,7 @@ def main():
         order = graph_order if graph else base_order
         eff_sims = (blend_graph_sims(sims, meta, base_order, added)
                     if graph and ce is None and added else sims)
+        name_unread(meta)
     marks = {}
     if lex or use_current:
         # Both lanes need the whole list: the lexical one lifts notes out of the tail, the other

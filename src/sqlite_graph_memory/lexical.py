@@ -23,6 +23,7 @@ Turn it on with `sgm-ask --lex` or SGM_LEX=1; score it with `eval/run_eval.py --
 import hashlib
 import os
 import sqlite3
+import stat
 import sys
 import tempfile
 import unicodedata
@@ -109,7 +110,9 @@ def full_texts(meta):
 def _gone_or_empty(path):
     """True when the note was deleted, moved or emptied: only sgm-index can put that right."""
     try:
-        return os.stat(path).st_size == 0
+        info = os.stat(path)
+        # Directories also report zero bytes on Windows. They are unreadable as notes.
+        return stat.S_ISREG(info.st_mode) and info.st_size == 0
     except FileNotFoundError:
         return True
     except OSError:
@@ -167,11 +170,15 @@ def _save(con, db_path):
 
 def connect(meta, db_path):
     """The saved lane if it belongs to this `meta`, otherwise a fresh build."""
+    try:
+        from sqlite_graph_memory.vec_store import _uri
+    except ImportError:                       # run as a loose script next to vec_store.py
+        from vec_store import _uri
     db_path = Path(db_path)
     if db_path.exists():
         con = None
         try:
-            con = sqlite3.connect(db_path.resolve().as_uri() + '?mode=ro', uri=True)
+            con = sqlite3.connect(_uri(db_path.resolve()) + '?mode=ro', uri=True)
             info = dict(con.execute('SELECT k, v FROM info'))
             if info.get('version') == VERSION and info.get('fingerprint') == fingerprint(meta, db_path):
                 return con

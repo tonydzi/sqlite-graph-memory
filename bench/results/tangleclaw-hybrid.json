@@ -1,0 +1,3318 @@
+{
+ "schema": "memory-bench/result@1",
+ "bench_version": "0.1",
+ "system": {
+  "name": "tangleclaw-hybrid",
+  "version": "reference",
+  "url": "https://github.com/Jason-Vaughan/sqlite-graph-memory",
+  "adapter": "bench/adapters/tangleclaw_hybrid.py",
+  "config": {
+   "embedder": {
+    "name": "intfloat/multilingual-e5-base",
+    "revision": "d128750597153bb5987e10b1c3493a34e5a4502a",
+    "parameters": "278M",
+    "size_mb": 1112,
+    "license": "MIT"
+   },
+   "selector": {
+    "name": "Alibaba-NLP/gte-reranker-modernbert-base",
+    "revision": "f7481e6055501a30fb19d090657df9ec1f79ab2c",
+    "parameters": "150M",
+    "size_mb": 598,
+    "license": "Apache-2.0"
+   },
+   "gate": {
+    "name": "deepset/deberta-v3-base-squad2",
+    "revision": "eea39c60cc305c2e4a9504f5ff117294bebb42db",
+    "parameters": "184M",
+    "size_mb": 735,
+    "license": "CC-BY-4.0"
+   },
+   "attribution": "SQuAD 2.0 reader deepset/deberta-v3-base-squad2 by deepset, CC-BY-4.0, https://huggingface.co/deepset/deberta-v3-base-squad2",
+   "device": "cpu",
+   "dtype": "float32",
+   "retrieval": "max(z, max over linking seeds of z(seed) + beta * z(link sentence) - delta)",
+   "seed_notes": 8,
+   "beta": 0.8,
+   "delta": 0.8,
+   "hop_cap": true,
+   "hop_scorer": "ce",
+   "lineage": "superseded notes resolve to their live superseded_by target unless a past-time cue is present",
+   "past_cues": [
+    "earlier",
+    "initial",
+    "initially",
+    "original",
+    "originally",
+    "previous",
+    "previously"
+   ],
+   "license": "span",
+   "subject_bind": true,
+   "hop_bind": true,
+   "direct_bind": true,
+   "auxiliaries": [
+    "are",
+    "can",
+    "could",
+    "did",
+    "do",
+    "does",
+    "had",
+    "has",
+    "have",
+    "is",
+    "should",
+    "was",
+    "were",
+    "will",
+    "would"
+   ],
+   "gap_weight": 20.0,
+   "topic_weight": 5.0,
+   "topic_center": 1.6,
+   "title_read": true,
+   "function_words": [
+    "a",
+    "about",
+    "after",
+    "an",
+    "and",
+    "are",
+    "at",
+    "before",
+    "by",
+    "can",
+    "could",
+    "did",
+    "do",
+    "does",
+    "during",
+    "for",
+    "from",
+    "had",
+    "has",
+    "have",
+    "how",
+    "i",
+    "in",
+    "is",
+    "of",
+    "on",
+    "should",
+    "the",
+    "to",
+    "under",
+    "was",
+    "were",
+    "what",
+    "when",
+    "where",
+    "which",
+    "who",
+    "whom",
+    "whose",
+    "why",
+    "will",
+    "with",
+    "would"
+   ],
+   "path_notes": 4,
+   "hop_sentences": 3,
+   "read_top": 4,
+   "max_sentences": 256,
+   "name_overlap_jaccard": 0.5,
+   "tau": 0.0,
+   "degenerate": "target",
+   "contrast": false,
+   "contrast_gap": null,
+   "alias_guard": null,
+   "title_prefix": "a sentence that shares no word with its note title is scored with the title in front",
+   "max_answer_chars": 200,
+   "max_span_tokens": 30,
+   "max_tokens": 512,
+   "stride": 128,
+   "score_decimals": 4,
+   "answer": "one verbatim sentence, a hop also cites the link sentence; or, when the question names nothing, the note title, cited with its line and the supporting sentence"
+  }
+ },
+ "submitted_by": "Jason-Vaughan",
+ "date": "2026-12-27",
+ "vault_sha256": "f1b3cda731a93640fe2762aa9335e44059d2bb9c1e164593314c190aa42b8528",
+ "questions_sha256": "e203f965c33bfa94b05f8230d68661dad475dea416c6ebdf90194aad5604cd75",
+ "reproduce": {
+  "in_ci": false,
+  "command": "python bench/run.py --system tangleclaw-hybrid"
+ },
+ "runtime": {
+  "setup_sec": 15.4,
+  "sec_per_question": 3.008,
+  "python": "3.12.10"
+ },
+ "notes": "Path scoring over three local open-weights models, no LLM and no API key: multilingual-e5-base retrieves, gte-reranker-modernbert-base ranks one-sentence and one-link paths, deberta-v3-base-squad2 (deepset, CC-BY-4.0) accepts or refuses. Settings were tuned on vaults generated with other seeds and on small hand-written sets; those vaults share this one's question templates. One refusal rule was added after a check on this vault with facts deleted had failed, so the row is not fully blind. Weak spots: on vaults from unseen seeds answer accuracy is 0.93 as written, but 0.43 to 0.79 across six sets of reworded questions, worst on short keyword-style ones; the lost answers are a mix of refusals and wrong answers. It refuses well when a named thing is missing, or when a simple fact is missing and the question is worded as in this benchmark; reworded, it still gave a wrong answer 108 of 774 times. It does not refuse well when the gap is indirect: with the sentence describing an unnamed project or decision deleted it still gave a wrong answer 144 of 160 times, and with the last fact of a two-step question deleted 132 of 210 times. On real documentation (301 SilverBullet pages, 90 questions written by AI) it got 32 of 60 answers right against 11 for tangleclaw-style and at most 16 for five other systems on this board and refused 22 of 30 unanswerable questions against 1, so it missed the 26 we required; 20 of its 52 answers there were marked wrong. Slow for this board: about 3.4 s per question and 3.1 GiB of memory on a 4-vCPU GitHub runner.",
+ "metrics": {
+  "overall": {
+   "n": 91,
+   "n_answerable": 69,
+   "n_unanswerable": 22,
+   "recall@5": 1.0,
+   "recall@10": 1.0,
+   "answer_acc": 0.9565,
+   "citation_verbatim": 0.9565,
+   "citation_faithful": 1.0,
+   "abstain_correct": 1.0,
+   "false_abstain": 0.0145
+  },
+  "by_class": {
+   "absent_attribute": {
+    "n": 12,
+    "n_answerable": 0,
+    "n_unanswerable": 12,
+    "recall@5": null,
+    "recall@10": null,
+    "answer_acc": null,
+    "citation_verbatim": null,
+    "citation_faithful": null,
+    "abstain_correct": 1.0,
+    "false_abstain": null
+   },
+   "absent_entity": {
+    "n": 10,
+    "n_answerable": 0,
+    "n_unanswerable": 10,
+    "recall@5": null,
+    "recall@10": null,
+    "answer_acc": null,
+    "citation_verbatim": null,
+    "citation_faithful": null,
+    "abstain_correct": 1.0,
+    "false_abstain": null
+   },
+   "bridge": {
+    "n": 15,
+    "n_answerable": 15,
+    "n_unanswerable": 0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "answer_acc": 0.8667,
+    "citation_verbatim": 0.8667,
+    "citation_faithful": 1.0,
+    "abstain_correct": null,
+    "false_abstain": 0.0667
+   },
+   "fact": {
+    "n": 28,
+    "n_answerable": 28,
+    "n_unanswerable": 0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "answer_acc": 1.0,
+    "citation_verbatim": 1.0,
+    "citation_faithful": 1.0,
+    "abstain_correct": null,
+    "false_abstain": 0.0
+   },
+   "paraphrase": {
+    "n": 10,
+    "n_answerable": 10,
+    "n_unanswerable": 0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "answer_acc": 1.0,
+    "citation_verbatim": 1.0,
+    "citation_faithful": 1.0,
+    "abstain_correct": null,
+    "false_abstain": 0.0
+   },
+   "paraphrase_bridge": {
+    "n": 6,
+    "n_answerable": 6,
+    "n_unanswerable": 0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "answer_acc": 0.8333,
+    "citation_verbatim": 0.8333,
+    "citation_faithful": 1.0,
+    "abstain_correct": null,
+    "false_abstain": 0.0
+   },
+   "temporal": {
+    "n": 10,
+    "n_answerable": 10,
+    "n_unanswerable": 0,
+    "recall@5": 1.0,
+    "recall@10": 1.0,
+    "answer_acc": 1.0,
+    "citation_verbatim": 1.0,
+    "citation_faithful": 1.0,
+    "abstain_correct": null,
+    "false_abstain": 0.0
+   }
+  }
+ },
+ "per_question": [
+  {
+   "id": "q001",
+   "retrieved": [
+    "person-rurik-pellegrin",
+    "team-willowherb",
+    "tool-quillmark",
+    "site-owlsgate",
+    "person-tomas-pellegrin",
+    "tool-wickline",
+    "person-ulrik-oyelaran",
+    "person-elodie-pellegrin",
+    "tool-corvex",
+    "tool-thimblerig",
+    "person-rurik-kalvaitis",
+    "tool-kilnworth",
+    "person-ulrik-asturias",
+    "tool-gristmill",
+    "site-port-varen",
+    "meeting-2025-06-10-cinder-sync",
+    "person-saskia-okafor-lind",
+    "site-amsel-quay",
+    "team-foxglove",
+    "team-granite"
+   ],
+   "answer": "Rurik Pellegrin's preferred tool is Quillmark.",
+   "citations": [
+    {
+     "note": "person-rurik-pellegrin",
+     "quote": "Rurik Pellegrin's preferred tool is Quillmark."
+    }
+   ],
+   "sec": 5.416,
+   "top_score": 4.7755
+  },
+  {
+   "id": "q002",
+   "retrieved": [
+    "person-ines-rautio",
+    "tool-siltcore",
+    "team-saltmarsh",
+    "site-holloway-reach",
+    "person-talia-wexley",
+    "project-redshank",
+    "person-oskar-rautio",
+    "tool-tallyhoe",
+    "person-mirela-rautio",
+    "tool-cobbleset",
+    "person-severin-rautio",
+    "tool-kilnworth",
+    "team-foxglove",
+    "site-port-varen",
+    "team-meridian",
+    "site-tamsin-ford",
+    "person-yara-thorsby",
+    "person-ines-wexley",
+    "tool-corvex",
+    "person-saskia-brannock"
+   ],
+   "answer": "Ines Rautio's preferred tool is Siltcore.",
+   "citations": [
+    {
+     "note": "person-ines-rautio",
+     "quote": "Ines Rautio's preferred tool is Siltcore."
+    },
+    {
+     "note": "team-saltmarsh",
+     "quote": "Members: Petra Asturias, Ines Rautio, Anselm Tamberlane, Marit Quintanar, Joran Tamberlane."
+    }
+   ],
+   "sec": 2.066,
+   "top_score": 3.8676
+  },
+  {
+   "id": "q003",
+   "retrieved": [
+    "person-saskia-brannock",
+    "team-bramble",
+    "person-severin-rautio",
+    "site-sorrel-point",
+    "tool-siltcore",
+    "project-siskin",
+    "person-ottilie-brannock",
+    "person-brisa-brannock",
+    "person-saskia-okafor-lind",
+    "person-teodor-brannock",
+    "person-marit-marchetti",
+    "project-smew",
+    "team-meridian",
+    "meeting-2025-06-27-bramble-sync",
+    "person-linnea-carrow",
+    "team-granite",
+    "tool-fathomer",
+    "tool-sextantix",
+    "team-cinder",
+    "person-talia-lindqvist"
+   ],
+   "answer": "Saskia Brannock joined the lab in 2025.",
+   "citations": [
+    {
+     "note": "person-saskia-brannock",
+     "quote": "Saskia Brannock joined the lab in 2025."
+    }
+   ],
+   "sec": 2.678,
+   "top_score": 3.9911
+  },
+  {
+   "id": "q004",
+   "retrieved": [
+    "person-anselm-asturias",
+    "site-calder-rise",
+    "team-tidewater",
+    "tool-corvex",
+    "person-ulrik-oyelaran",
+    "project-whimbrel",
+    "person-ulrik-asturias",
+    "tool-gristmill",
+    "site-owlsgate",
+    "person-oskar-vestergaard",
+    "team-cinder",
+    "person-petra-asturias",
+    "tool-spindrift",
+    "site-ninefold",
+    "team-saltmarsh",
+    "person-ilsa-thorsby",
+    "person-anselm-tamberlane",
+    "tool-kilnworth",
+    "person-bastian-oyelaran",
+    "person-bastian-marchetti"
+   ],
+   "answer": "Anselm Asturias's preferred tool is Corvex.",
+   "citations": [
+    {
+     "note": "person-anselm-asturias",
+     "quote": "Anselm Asturias's preferred tool is Corvex."
+    }
+   ],
+   "sec": 2.792,
+   "top_score": 4.1269
+  },
+  {
+   "id": "q005",
+   "retrieved": [
+    "person-bastian-marchetti",
+    "team-meridian",
+    "person-saskia-brannock",
+    "site-drumlin-cross",
+    "project-plover",
+    "tool-gristmill",
+    "person-marit-marchetti",
+    "person-bastian-oyelaran",
+    "team-bramble",
+    "tool-corvex",
+    "site-larkspur-basin",
+    "person-mirela-marchetti",
+    "person-petra-fennimore",
+    "team-granite",
+    "person-oskar-rautio",
+    "site-sorrel-point",
+    "meeting-2025-07-15-meridian-sync",
+    "tool-harrowby",
+    "person-severin-rautio",
+    "person-vesna-thorsby"
+   ],
+   "answer": "Bastian Marchetti joined the lab in 2012.",
+   "citations": [
+    {
+     "note": "person-bastian-marchetti",
+     "quote": "Bastian Marchetti joined the lab in 2012."
+    }
+   ],
+   "sec": 3.209,
+   "top_score": 4.5423
+  },
+  {
+   "id": "q006",
+   "retrieved": [
+    "person-oskar-rautio",
+    "site-port-varen",
+    "team-foxglove",
+    "tool-tallyhoe",
+    "person-severin-rautio",
+    "site-tamsin-ford",
+    "person-ines-rautio",
+    "site-holloway-reach",
+    "person-yara-thorsby",
+    "person-mirela-rautio",
+    "tool-kilnworth",
+    "person-talia-wexley",
+    "team-meridian",
+    "tool-siltcore",
+    "team-saltmarsh",
+    "person-oskar-vestergaard",
+    "site-calder-rise",
+    "project-redshank",
+    "project-dunlin",
+    "project-garganey"
+   ],
+   "answer": "Oskar Rautio grew up in Port Varen.",
+   "citations": [
+    {
+     "note": "person-oskar-rautio",
+     "quote": "Oskar Rautio grew up in Port Varen."
+    }
+   ],
+   "sec": 2.966,
+   "top_score": 5.4772
+  },
+  {
+   "id": "q007",
+   "retrieved": [
+    "person-talia-wexley",
+    "person-yara-delacourt",
+    "site-tamsin-ford",
+    "team-tidewater",
+    "project-kestrel",
+    "tool-loamstack",
+    "person-talia-lindqvist",
+    "site-ninefold",
+    "person-ilsa-wexley",
+    "site-amsel-quay",
+    "person-ines-wexley",
+    "person-rurik-kalvaitis",
+    "site-brackwater",
+    "team-cinder",
+    "tool-fathomer",
+    "team-willowherb",
+    "person-joran-tamberlane",
+    "person-anselm-asturias",
+    "person-ilsa-thorsby",
+    "person-kasimir-okafor-lind"
+   ],
+   "answer": "Talia Wexley grew up in Tamsin Ford.",
+   "citations": [
+    {
+     "note": "person-talia-wexley",
+     "quote": "Talia Wexley grew up in Tamsin Ford."
+    }
+   ],
+   "sec": 2.777,
+   "top_score": 4.6398
+  },
+  {
+   "id": "q008",
+   "retrieved": [
+    "person-severin-ibarrondo",
+    "site-tamsin-ford",
+    "team-cinder",
+    "tool-mosscache",
+    "person-rurik-pellegrin",
+    "project-ouzel",
+    "person-brisa-ibarrondo",
+    "tool-ferrodb",
+    "team-lighthouse",
+    "site-port-varen",
+    "person-elodie-ibarrondo",
+    "tool-thimblerig",
+    "team-ironbark",
+    "person-severin-rautio",
+    "person-oskar-vestergaard",
+    "tool-kilnworth",
+    "tool-cobbleset",
+    "site-calder-rise",
+    "person-ines-rautio",
+    "person-kasimir-okafor-lind"
+   ],
+   "answer": "Severin Ibarrondo's preferred tool is Mosscache.",
+   "citations": [
+    {
+     "note": "person-severin-ibarrondo",
+     "quote": "Severin Ibarrondo's preferred tool is Mosscache."
+    }
+   ],
+   "sec": 3.94,
+   "top_score": 4.2074
+  },
+  {
+   "id": "q009",
+   "retrieved": [
+    "tool-sextantix",
+    "team-foxglove",
+    "project-godwit",
+    "meeting-2025-05-16-foxglove-sync",
+    "person-brisa-brannock",
+    "tool-orreryx",
+    "meeting-2025-10-06-foxglove-sync",
+    "meeting-2025-10-03-foxglove-sync",
+    "meeting-2025-03-08-granite-sync",
+    "project-nightjar",
+    "tool-corvex",
+    "tool-thimblerig",
+    "person-vesna-thorsby",
+    "tool-lanternfish",
+    "project-garganey",
+    "team-granite",
+    "project-tern",
+    "project-osprey",
+    "meeting-2025-05-24-meridian-sync",
+    "meeting-2025-10-21-granite-sync"
+   ],
+   "answer": "The current release of Sextantix is version 9.7.7.",
+   "citations": [
+    {
+     "note": "tool-sextantix",
+     "quote": "The current release of Sextantix is version 9.7.7."
+    }
+   ],
+   "sec": 1.768,
+   "top_score": 6.0126
+  },
+  {
+   "id": "q010",
+   "retrieved": [
+    "tool-brindlewood",
+    "project-skua",
+    "team-meridian",
+    "tool-corvex",
+    "tool-cobbleset",
+    "tool-kilnworth",
+    "project-merlin",
+    "project-smew",
+    "tool-sextantix",
+    "person-talia-lindqvist",
+    "person-linnea-kalvaitis",
+    "project-nightjar",
+    "project-osprey",
+    "person-brisa-brannock",
+    "team-tidewater",
+    "tool-wickline",
+    "team-bramble",
+    "tool-tallyhoe",
+    "meeting-2025-01-11-meridian-sync",
+    "tool-ferrodb"
+   ],
+   "answer": "Brindlewood is written in Erlang.",
+   "citations": [
+    {
+     "note": "tool-brindlewood",
+     "quote": "Brindlewood is written in Erlang."
+    }
+   ],
+   "sec": 1.263,
+   "top_score": 5.9927
+  },
+  {
+   "id": "q011",
+   "retrieved": [
+    "tool-wickline",
+    "team-cinder",
+    "project-siskin",
+    "meeting-2025-06-10-cinder-sync",
+    "project-merlin",
+    "person-tomas-pellegrin",
+    "project-osprey",
+    "person-elodie-pellegrin",
+    "person-saskia-okafor-lind",
+    "person-ulrik-asturias",
+    "tool-thimblerig",
+    "tool-quillmark",
+    "concept-cold-start-caching",
+    "concept-schema-evolution",
+    "meeting-2025-12-08-cinder-sync",
+    "project-tern",
+    "project-garganey",
+    "decision-2025-12-17-merlin-deadline",
+    "tool-sextantix",
+    "tool-tallyhoe"
+   ],
+   "answer": "The current release of Wickline is version 3.4.1.",
+   "citations": [
+    {
+     "note": "tool-wickline",
+     "quote": "The current release of Wickline is version 3.4.1."
+    }
+   ],
+   "sec": 1.572,
+   "top_score": 6.1486
+  },
+  {
+   "id": "q012",
+   "retrieved": [
+    "tool-mosscache",
+    "team-lighthouse",
+    "project-heron",
+    "project-redshank",
+    "tool-loamstack",
+    "meeting-2025-10-21-lighthouse-sync",
+    "meeting-2025-12-05-lighthouse-sync",
+    "project-kestrel",
+    "project-whimbrel",
+    "person-severin-ibarrondo",
+    "project-smew",
+    "tool-corvex",
+    "meeting-2025-05-12-lighthouse-sync",
+    "person-emeric-moravec",
+    "tool-sextantix",
+    "project-merlin",
+    "person-joran-tamberlane",
+    "tool-tallyhoe",
+    "concept-blameless-review",
+    "concept-data-lineage"
+   ],
+   "answer": "Mosscache is written in Clojure.",
+   "citations": [
+    {
+     "note": "tool-mosscache",
+     "quote": "Mosscache is written in Clojure."
+    }
+   ],
+   "sec": 1.663,
+   "top_score": 6.2371
+  },
+  {
+   "id": "q013",
+   "retrieved": [
+    "tool-ferrodb",
+    "project-linnet",
+    "team-willowherb",
+    "meeting-2025-01-02-ironbark-sync",
+    "person-petra-fennimore",
+    "person-mirela-marchetti",
+    "meeting-2025-07-15-meridian-sync",
+    "concept-data-lineage",
+    "meeting-2025-05-17-granite-sync",
+    "meeting-2025-07-22-meridian-sync",
+    "meeting-2025-12-23-ironbark-sync",
+    "meeting-2025-11-12-ironbark-sync",
+    "meeting-2025-10-21-ironbark-sync",
+    "meeting-2025-05-24-meridian-sync",
+    "tool-harrowby",
+    "meeting-2025-01-11-meridian-sync",
+    "tool-spindrift",
+    "project-merlin",
+    "project-bittern",
+    "person-corvin-strandberg"
+   ],
+   "answer": "The current release of Ferrodb is version 6.7.6.",
+   "citations": [
+    {
+     "note": "tool-ferrodb",
+     "quote": "The current release of Ferrodb is version 6.7.6."
+    }
+   ],
+   "sec": 1.635,
+   "top_score": 6.6334
+  },
+  {
+   "id": "q014",
+   "retrieved": [
+    "tool-siltcore",
+    "project-avocet",
+    "team-granite",
+    "tool-kilnworth",
+    "person-saskia-brannock",
+    "tool-wickline",
+    "tool-spindrift",
+    "meeting-2025-06-10-cinder-sync",
+    "tool-tallyhoe",
+    "meeting-2025-05-24-meridian-sync",
+    "meeting-2025-03-08-granite-sync",
+    "tool-orreryx",
+    "team-meridian",
+    "person-ines-rautio",
+    "tool-thimblerig",
+    "person-greta-oyelaran",
+    "project-petrel",
+    "meeting-2025-06-27-bramble-sync",
+    "team-ironbark",
+    "meeting-2025-10-06-foxglove-sync"
+   ],
+   "answer": "The current release of Siltcore is version 1.2.3.",
+   "citations": [
+    {
+     "note": "tool-siltcore",
+     "quote": "The current release of Siltcore is version 1.2.3."
+    }
+   ],
+   "sec": 1.604,
+   "top_score": 6.2047
+  },
+  {
+   "id": "q015",
+   "retrieved": [
+    "project-siskin",
+    "person-saskia-brannock",
+    "project-garganey",
+    "tool-wickline",
+    "concept-cold-start-caching",
+    "concept-schema-evolution",
+    "decision-2025-11-11-siskin-budget",
+    "project-shrike",
+    "project-redshank",
+    "person-petra-fennimore",
+    "project-dunlin",
+    "project-heron",
+    "person-oskar-vestergaard",
+    "meeting-2025-06-10-cinder-sync",
+    "person-ines-rautio",
+    "project-linnet",
+    "project-merlin",
+    "project-ouzel",
+    "project-bittern",
+    "meeting-2025-07-15-meridian-sync"
+   ],
+   "answer": "Project Siskin is led by Saskia Brannock.",
+   "citations": [
+    {
+     "note": "project-siskin",
+     "quote": "Project Siskin is led by Saskia Brannock."
+    }
+   ],
+   "sec": 2.601,
+   "top_score": 4.9915
+  },
+  {
+   "id": "q016",
+   "retrieved": [
+    "project-dunlin",
+    "person-oskar-vestergaard",
+    "tool-pennantry",
+    "concept-chaos-drills",
+    "concept-rate-limiting",
+    "decision-2025-09-16-dunlin-deadline",
+    "decision-2025-04-11-dunlin-deadline",
+    "person-ottilie-brannock",
+    "person-saskia-brannock",
+    "person-yara-thorsby",
+    "project-linnet",
+    "project-heron",
+    "project-ouzel",
+    "project-siskin",
+    "project-curlew",
+    "project-lapwing",
+    "person-greta-lindqvist",
+    "project-merlin",
+    "project-godwit",
+    "project-gannet"
+   ],
+   "answer": "Project Dunlin is led by Oskar Vestergaard.",
+   "citations": [
+    {
+     "note": "project-dunlin",
+     "quote": "Project Dunlin is led by Oskar Vestergaard."
+    }
+   ],
+   "sec": 2.035,
+   "top_score": 4.4008
+  },
+  {
+   "id": "q017",
+   "retrieved": [
+    "project-whimbrel",
+    "person-anselm-asturias",
+    "tool-loamstack",
+    "concept-chaos-drills",
+    "concept-rate-limiting",
+    "project-kestrel",
+    "decision-2025-01-20-whimbrel-budget",
+    "project-petrel",
+    "project-osprey",
+    "project-linnet",
+    "project-shrike",
+    "person-talia-wexley",
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "meeting-2025-10-06-foxglove-sync",
+    "project-ouzel",
+    "concept-graceful-degradation",
+    "concept-idempotent-writes",
+    "project-siskin",
+    "project-dipper"
+   ],
+   "answer": "Project Whimbrel started in February 2019.",
+   "citations": [
+    {
+     "note": "project-whimbrel",
+     "quote": "Project Whimbrel started in February 2019."
+    }
+   ],
+   "sec": 1.938,
+   "top_score": 4.7764
+  },
+  {
+   "id": "q018",
+   "retrieved": [
+    "project-heron",
+    "concept-backpressure",
+    "concept-observability-budget",
+    "person-petra-asturias",
+    "project-dunlin",
+    "tool-mosscache",
+    "decision-2025-08-16-heron-deadline",
+    "decision-2025-02-07-heron-deadline",
+    "project-redshank",
+    "person-brisa-ibarrondo",
+    "person-marit-quintanar",
+    "person-ulrik-asturias",
+    "project-tern",
+    "project-smew",
+    "project-shrike",
+    "project-merlin",
+    "project-osprey",
+    "project-bittern",
+    "project-ouzel",
+    "project-curlew"
+   ],
+   "answer": "The goal of Project Heron is to unify the three internal wikis into one.",
+   "citations": [
+    {
+     "note": "project-heron",
+     "quote": "The goal of Project Heron is to unify the three internal wikis into one."
+    }
+   ],
+   "sec": 2.571,
+   "top_score": 4.4523
+  },
+  {
+   "id": "q019",
+   "retrieved": [
+    "project-ouzel",
+    "concept-backpressure",
+    "concept-observability-budget",
+    "person-severin-ibarrondo",
+    "project-nightjar",
+    "tool-lanternfish",
+    "project-whimbrel",
+    "project-petrel",
+    "project-avocet",
+    "decision-2025-06-26-ouzel-budget",
+    "project-kestrel",
+    "project-curlew",
+    "project-osprey",
+    "project-dunlin",
+    "project-tern",
+    "project-gannet",
+    "project-heron",
+    "project-dipper",
+    "project-shrike",
+    "project-bittern"
+   ],
+   "answer": "The goal of Project Ouzel is to automate desk booking across all sites.",
+   "citations": [
+    {
+     "note": "project-ouzel",
+     "quote": "The goal of Project Ouzel is to automate desk booking across all sites."
+    }
+   ],
+   "sec": 2.335,
+   "top_score": 5.1488
+  },
+  {
+   "id": "q020",
+   "retrieved": [
+    "project-redshank",
+    "concept-blameless-review",
+    "concept-data-lineage",
+    "person-ines-rautio",
+    "project-heron",
+    "tool-mosscache",
+    "decision-2025-12-13-redshank-budget",
+    "project-siskin",
+    "project-shrike",
+    "project-kestrel",
+    "project-tern",
+    "project-merlin",
+    "project-bittern",
+    "project-lapwing",
+    "project-smew",
+    "project-whimbrel",
+    "project-osprey",
+    "meeting-2025-06-27-bramble-sync",
+    "project-godwit",
+    "project-garganey"
+   ],
+   "answer": "The goal of Project Redshank is to predict which builds will fail before they run.",
+   "citations": [
+    {
+     "note": "project-redshank",
+     "quote": "The goal of Project Redshank is to predict which builds will fail before they run."
+    }
+   ],
+   "sec": 1.916,
+   "top_score": 5.6461
+  },
+  {
+   "id": "q021",
+   "retrieved": [
+    "site-drumlin-cross",
+    "team-saltmarsh",
+    "site-tamsin-ford",
+    "meeting-2025-02-02-saltmarsh-sync",
+    "site-ninefold",
+    "site-amsel-quay",
+    "team-cinder",
+    "project-dunlin",
+    "tool-harrowby",
+    "site-calder-rise",
+    "meeting-2025-12-08-cinder-sync",
+    "meeting-2025-04-27-bramble-sync",
+    "site-sorrel-point",
+    "meeting-2025-10-21-ironbark-sync",
+    "project-siskin",
+    "site-brackwater",
+    "project-merlin",
+    "meeting-2025-04-24-cinder-sync",
+    "site-holloway-reach",
+    "site-larkspur-basin"
+   ],
+   "answer": "The Drumlin Cross office has 69 desks.",
+   "citations": [
+    {
+     "note": "site-drumlin-cross",
+     "quote": "The Drumlin Cross office has 69 desks."
+    }
+   ],
+   "sec": 1.5,
+   "top_score": 6.3304
+  },
+  {
+   "id": "q022",
+   "retrieved": [
+    "site-holloway-reach",
+    "team-tidewater",
+    "site-ninefold",
+    "site-drumlin-cross",
+    "site-owlsgate",
+    "site-calder-rise",
+    "site-tamsin-ford",
+    "site-sorrel-point",
+    "site-amsel-quay",
+    "site-ketterby",
+    "site-brackwater",
+    "meeting-2025-08-04-tidewater-sync",
+    "site-port-varen",
+    "team-saltmarsh",
+    "site-larkspur-basin",
+    "meeting-2025-12-16-tidewater-sync",
+    "person-emeric-moravec",
+    "team-cinder",
+    "meeting-2025-05-21-foxglove-sync",
+    "person-corvin-strandberg"
+   ],
+   "answer": "The Holloway Reach office has 185 desks.",
+   "citations": [
+    {
+     "note": "site-holloway-reach",
+     "quote": "The Holloway Reach office has 185 desks."
+    }
+   ],
+   "sec": 1.32,
+   "top_score": 6.2946
+  },
+  {
+   "id": "q023",
+   "retrieved": [
+    "site-ninefold",
+    "site-tamsin-ford",
+    "site-owlsgate",
+    "site-ketterby",
+    "site-amsel-quay",
+    "site-drumlin-cross",
+    "site-holloway-reach",
+    "site-larkspur-basin",
+    "site-brackwater",
+    "team-cinder",
+    "meeting-2025-12-23-ironbark-sync",
+    "site-port-varen",
+    "site-sorrel-point",
+    "meeting-2025-10-21-ironbark-sync",
+    "site-calder-rise",
+    "team-meridian",
+    "meeting-2025-11-09-cinder-sync",
+    "team-bramble",
+    "meeting-2025-11-12-ironbark-sync",
+    "meeting-2025-12-08-cinder-sync"
+   ],
+   "answer": "The Ninefold office has 113 desks.",
+   "citations": [
+    {
+     "note": "site-ninefold",
+     "quote": "The Ninefold office has 113 desks."
+    }
+   ],
+   "sec": 1.894,
+   "top_score": 6.8289
+  },
+  {
+   "id": "q024",
+   "retrieved": [
+    "site-sorrel-point",
+    "team-foxglove",
+    "site-amsel-quay",
+    "site-ninefold",
+    "site-tamsin-ford",
+    "site-drumlin-cross",
+    "site-ketterby",
+    "site-holloway-reach",
+    "meeting-2025-10-06-foxglove-sync",
+    "site-owlsgate",
+    "site-port-varen",
+    "meeting-2025-05-21-foxglove-sync",
+    "site-calder-rise",
+    "project-ouzel",
+    "team-ironbark",
+    "team-cinder",
+    "meeting-2025-04-27-bramble-sync",
+    "tool-sextantix",
+    "site-brackwater",
+    "team-saltmarsh"
+   ],
+   "answer": "The Sorrel Point office has 27 desks.",
+   "citations": [
+    {
+     "note": "site-sorrel-point",
+     "quote": "The Sorrel Point office has 27 desks."
+    }
+   ],
+   "sec": 1.355,
+   "top_score": 6.5021
+  },
+  {
+   "id": "q025",
+   "retrieved": [
+    "decision-2025-09-26-lapwing-budget",
+    "project-lapwing",
+    "decision-2025-01-01-godwit-budget",
+    "decision-2025-07-20-linnet-budget",
+    "decision-2025-11-11-siskin-budget",
+    "decision-2025-12-13-redshank-budget",
+    "decision-2025-01-20-whimbrel-budget",
+    "decision-2025-01-05-avocet-budget",
+    "decision-2025-06-12-skua-budget",
+    "decision-2025-08-16-dipper-budget",
+    "decision-2025-12-04-petrel-budget",
+    "decision-2025-11-22-tern-budget",
+    "decision-2025-06-26-ouzel-budget",
+    "project-godwit",
+    "project-linnet",
+    "project-whimbrel",
+    "project-siskin",
+    "project-redshank",
+    "project-dipper",
+    "project-avocet"
+   ],
+   "answer": "On 26 September 2025, the steering group approved a budget of 10,000 compute credits for Project Lapwing.",
+   "citations": [
+    {
+     "note": "decision-2025-09-26-lapwing-budget",
+     "quote": "On 26 September 2025, the steering group approved a budget of 10,000 compute credits for Project Lapwing."
+    }
+   ],
+   "sec": 1.536,
+   "top_score": 4.781
+  },
+  {
+   "id": "q026",
+   "retrieved": [
+    "decision-2025-06-12-skua-budget",
+    "project-skua",
+    "decision-2025-11-11-siskin-budget",
+    "decision-2025-12-13-redshank-budget",
+    "decision-2025-01-01-godwit-budget",
+    "decision-2025-01-20-whimbrel-budget",
+    "decision-2025-12-04-petrel-budget",
+    "project-siskin",
+    "decision-2025-06-26-ouzel-budget",
+    "decision-2025-01-05-avocet-budget",
+    "decision-2025-07-20-linnet-budget",
+    "decision-2025-11-22-tern-budget",
+    "decision-2025-09-26-lapwing-budget",
+    "project-redshank",
+    "decision-2025-08-16-dipper-budget",
+    "project-whimbrel",
+    "project-petrel",
+    "project-ouzel",
+    "project-godwit",
+    "person-emeric-moravec"
+   ],
+   "answer": "On 12 June 2025, the steering group approved a budget of 91,000 compute credits for Project Skua.",
+   "citations": [
+    {
+     "note": "decision-2025-06-12-skua-budget",
+     "quote": "On 12 June 2025, the steering group approved a budget of 91,000 compute credits for Project Skua."
+    }
+   ],
+   "sec": 1.373,
+   "top_score": 5.2585
+  },
+  {
+   "id": "q027",
+   "retrieved": [
+    "decision-2025-07-20-linnet-budget",
+    "project-linnet",
+    "decision-2025-01-05-avocet-budget",
+    "decision-2025-12-04-petrel-budget",
+    "decision-2025-11-22-tern-budget",
+    "decision-2025-01-01-godwit-budget",
+    "decision-2025-01-20-whimbrel-budget",
+    "decision-2025-11-11-siskin-budget",
+    "decision-2025-12-13-redshank-budget",
+    "decision-2025-09-26-lapwing-budget",
+    "decision-2025-06-26-ouzel-budget",
+    "decision-2025-06-12-skua-budget",
+    "decision-2025-08-16-dipper-budget",
+    "project-avocet",
+    "project-petrel",
+    "project-tern",
+    "project-whimbrel",
+    "project-godwit",
+    "project-siskin",
+    "tool-ferrodb"
+   ],
+   "answer": "On 20 July 2025, the steering group approved a budget of 50,000 compute credits for Project Linnet.",
+   "citations": [
+    {
+     "note": "decision-2025-07-20-linnet-budget",
+     "quote": "On 20 July 2025, the steering group approved a budget of 50,000 compute credits for Project Linnet."
+    }
+   ],
+   "sec": 1.328,
+   "top_score": 4.6658
+  },
+  {
+   "id": "q028",
+   "retrieved": [
+    "decision-2025-12-04-petrel-budget",
+    "project-petrel",
+    "decision-2025-01-20-whimbrel-budget",
+    "decision-2025-06-26-ouzel-budget",
+    "project-whimbrel",
+    "decision-2025-07-20-linnet-budget",
+    "decision-2025-11-22-tern-budget",
+    "decision-2025-01-05-avocet-budget",
+    "decision-2025-06-12-skua-budget",
+    "project-ouzel",
+    "decision-2025-08-16-dipper-budget",
+    "decision-2025-11-11-siskin-budget",
+    "decision-2025-01-01-godwit-budget",
+    "decision-2025-12-13-redshank-budget",
+    "project-linnet",
+    "person-mirela-marchetti",
+    "project-avocet",
+    "project-tern",
+    "decision-2025-09-26-lapwing-budget",
+    "tool-kilnworth"
+   ],
+   "answer": "On 4 December 2025, the steering group approved a budget of 78,000 compute credits for Project Petrel.",
+   "citations": [
+    {
+     "note": "decision-2025-12-04-petrel-budget",
+     "quote": "On 4 December 2025, the steering group approved a budget of 78,000 compute credits for Project Petrel."
+    }
+   ],
+   "sec": 1.43,
+   "top_score": 4.5588
+  },
+  {
+   "id": "q029",
+   "retrieved": [
+    "person-oskar-rautio",
+    "team-foxglove",
+    "site-port-varen",
+    "tool-tallyhoe",
+    "person-ines-rautio",
+    "person-severin-rautio",
+    "team-saltmarsh",
+    "team-meridian",
+    "person-talia-wexley",
+    "person-mirela-rautio",
+    "person-yara-thorsby",
+    "project-redshank",
+    "person-greta-lindqvist",
+    "person-petra-fennimore",
+    "person-tomas-pellegrin",
+    "person-oskar-vestergaard",
+    "project-garganey",
+    "tool-siltcore",
+    "tool-kilnworth",
+    "project-dunlin"
+   ],
+   "answer": "The Foxglove team is headed by Greta Lindqvist.",
+   "citations": [
+    {
+     "note": "team-foxglove",
+     "quote": "The Foxglove team is headed by Greta Lindqvist."
+    },
+    {
+     "note": "person-oskar-rautio",
+     "quote": "Oskar Rautio works as a data engineer on the Foxglove team."
+    }
+   ],
+   "sec": 3.294,
+   "top_score": 4.1027
+  },
+  {
+   "id": "q030",
+   "retrieved": [
+    "person-ines-rautio",
+    "person-talia-wexley",
+    "team-saltmarsh",
+    "project-redshank",
+    "site-holloway-reach",
+    "tool-siltcore",
+    "person-severin-rautio",
+    "team-meridian",
+    "person-mirela-rautio",
+    "person-oskar-rautio",
+    "team-foxglove",
+    "person-yara-thorsby",
+    "project-garganey",
+    "person-greta-lindqvist",
+    "tool-kilnworth",
+    "tool-cobbleset",
+    "person-petra-fennimore",
+    "person-tomas-pellegrin",
+    "site-port-varen",
+    "site-tamsin-ford"
+   ],
+   "answer": "The Saltmarsh team is headed by Petra Asturias.",
+   "citations": [
+    {
+     "note": "team-saltmarsh",
+     "quote": "The Saltmarsh team is headed by Petra Asturias."
+    },
+    {
+     "note": "person-ines-rautio",
+     "quote": "Ines Rautio works as a research scientist on the Saltmarsh team."
+    }
+   ],
+   "sec": 3.542,
+   "top_score": 4.1314
+  },
+  {
+   "id": "q031",
+   "retrieved": [
+    "person-anselm-tamberlane",
+    "team-saltmarsh",
+    "site-ketterby",
+    "tool-kilnworth",
+    "person-joran-tamberlane",
+    "person-anselm-asturias",
+    "tool-thimblerig",
+    "site-larkspur-basin",
+    "meeting-2025-02-02-saltmarsh-sync",
+    "person-ines-rautio",
+    "team-tidewater",
+    "person-marit-quintanar",
+    "person-petra-asturias",
+    "project-whimbrel",
+    "person-bastian-oyelaran",
+    "team-lighthouse",
+    "person-ulrik-oyelaran",
+    "person-brisa-ibarrondo",
+    "person-tomas-pellegrin",
+    "tool-harrowby"
+   ],
+   "answer": "The Saltmarsh team is headed by Petra Asturias.",
+   "citations": [
+    {
+     "note": "team-saltmarsh",
+     "quote": "The Saltmarsh team is headed by Petra Asturias."
+    },
+    {
+     "note": "person-anselm-tamberlane",
+     "quote": "Anselm Tamberlane works as a program manager on the Saltmarsh team."
+    }
+   ],
+   "sec": 2.826,
+   "top_score": 3.7918
+  },
+  {
+   "id": "q032",
+   "retrieved": [
+    "person-ulrik-oyelaran",
+    "team-lighthouse",
+    "tool-thimblerig",
+    "site-owlsgate",
+    "person-bastian-oyelaran",
+    "person-greta-oyelaran",
+    "team-meridian",
+    "team-granite",
+    "meeting-2025-10-21-lighthouse-sync",
+    "person-brisa-ibarrondo",
+    "person-leopold-halloran",
+    "person-ulrik-asturias",
+    "tool-loamstack",
+    "team-cinder",
+    "person-oskar-rautio",
+    "tool-mosscache",
+    "site-drumlin-cross",
+    "project-curlew",
+    "person-mirela-marchetti",
+    "person-ottilie-brannock"
+   ],
+   "answer": "The Lighthouse team is headed by Brisa Ibarrondo.",
+   "citations": [
+    {
+     "note": "team-lighthouse",
+     "quote": "The Lighthouse team is headed by Brisa Ibarrondo."
+    },
+    {
+     "note": "person-ulrik-oyelaran",
+     "quote": "Ulrik Oyelaran works as a ML engineer on the Lighthouse team."
+    }
+   ],
+   "sec": 3.825,
+   "top_score": 3.6953
+  },
+  {
+   "id": "q033",
+   "retrieved": [
+    "person-leopold-halloran",
+    "person-corvin-strandberg",
+    "team-lighthouse",
+    "project-tern",
+    "tool-pennantry",
+    "person-fabian-halloran",
+    "team-willowherb",
+    "site-ketterby",
+    "person-mirela-marchetti",
+    "project-dipper",
+    "tool-corvex",
+    "person-vesna-halloran",
+    "site-tamsin-ford",
+    "person-bastian-oyelaran",
+    "person-leopold-fennimore",
+    "person-brisa-ibarrondo",
+    "person-teodor-brannock",
+    "person-ulrik-oyelaran",
+    "person-yara-delacourt",
+    "person-elodie-pellegrin"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 3.871,
+   "top_score": 3.8183
+  },
+  {
+   "id": "q034",
+   "retrieved": [
+    "tool-thimblerig",
+    "team-tidewater",
+    "project-garganey",
+    "project-plover",
+    "team-bramble",
+    "tool-corvex",
+    "tool-cobbleset",
+    "tool-fathomer",
+    "team-willowherb",
+    "site-ketterby",
+    "team-ironbark",
+    "team-foxglove",
+    "person-joran-tamberlane",
+    "site-holloway-reach",
+    "team-granite",
+    "team-saltmarsh",
+    "tool-ferrodb",
+    "tool-lanternfish",
+    "team-cinder",
+    "tool-pennantry"
+   ],
+   "answer": "The Tidewater team is based in Holloway Reach.",
+   "citations": [
+    {
+     "note": "team-tidewater",
+     "quote": "The Tidewater team is based in Holloway Reach."
+    },
+    {
+     "note": "tool-thimblerig",
+     "quote": "Thimblerig is maintained by the Tidewater team."
+    }
+   ],
+   "sec": 2.503,
+   "top_score": 3.8598
+  },
+  {
+   "id": "q035",
+   "retrieved": [
+    "tool-loamstack",
+    "team-lighthouse",
+    "project-kestrel",
+    "project-whimbrel",
+    "tool-mosscache",
+    "site-port-varen",
+    "team-ironbark",
+    "person-brisa-ibarrondo",
+    "person-talia-wexley",
+    "person-bastian-oyelaran",
+    "team-saltmarsh",
+    "team-bramble",
+    "person-leopold-halloran",
+    "person-teodor-brannock",
+    "person-ulrik-oyelaran",
+    "person-yara-delacourt",
+    "tool-pennantry",
+    "tool-spindrift",
+    "team-tidewater",
+    "site-amsel-quay"
+   ],
+   "answer": "The Lighthouse team is based in Port Varen.",
+   "citations": [
+    {
+     "note": "team-lighthouse",
+     "quote": "The Lighthouse team is based in Port Varen."
+    },
+    {
+     "note": "tool-loamstack",
+     "quote": "Loamstack is maintained by the Lighthouse team."
+    }
+   ],
+   "sec": 2.223,
+   "top_score": 4.5479
+  },
+  {
+   "id": "q036",
+   "retrieved": [
+    "tool-lanternfish",
+    "team-willowherb",
+    "project-ouzel",
+    "tool-ferrodb",
+    "site-brackwater",
+    "person-rurik-pellegrin",
+    "team-lighthouse",
+    "team-saltmarsh",
+    "team-ironbark",
+    "team-granite",
+    "team-foxglove",
+    "person-fabian-halloran",
+    "person-oskar-vestergaard",
+    "person-talia-lindqvist",
+    "person-vesna-halloran",
+    "meeting-2025-07-20-willowherb-sync",
+    "team-tidewater",
+    "team-meridian",
+    "team-cinder",
+    "site-amsel-quay"
+   ],
+   "answer": "The Willowherb team is based in Brackwater.",
+   "citations": [
+    {
+     "note": "team-willowherb",
+     "quote": "The Willowherb team is based in Brackwater."
+    },
+    {
+     "note": "tool-lanternfish",
+     "quote": "Lanternfish is maintained by the Willowherb team."
+    }
+   ],
+   "sec": 2.047,
+   "top_score": 4.0911
+  },
+  {
+   "id": "q037",
+   "retrieved": [
+    "tool-wickline",
+    "team-cinder",
+    "project-siskin",
+    "tool-quillmark",
+    "site-tamsin-ford",
+    "person-tomas-pellegrin",
+    "person-severin-ibarrondo",
+    "team-willowherb",
+    "team-foxglove",
+    "site-brackwater",
+    "person-elodie-pellegrin",
+    "person-ilsa-wexley",
+    "person-saskia-okafor-lind",
+    "person-ulrik-asturias",
+    "site-sorrel-point",
+    "tool-sextantix",
+    "tool-tallyhoe",
+    "tool-ferrodb",
+    "tool-lanternfish",
+    "team-tidewater"
+   ],
+   "answer": "The Cinder team is based in Tamsin Ford.",
+   "citations": [
+    {
+     "note": "team-cinder",
+     "quote": "The Cinder team is based in Tamsin Ford."
+    },
+    {
+     "note": "tool-wickline",
+     "quote": "Wickline is maintained by the Cinder team."
+    }
+   ],
+   "sec": 1.842,
+   "top_score": 4.3986
+  },
+  {
+   "id": "q038",
+   "retrieved": [
+    "tool-fathomer",
+    "team-bramble",
+    "project-curlew",
+    "team-willowherb",
+    "team-foxglove",
+    "team-lighthouse",
+    "tool-cobbleset",
+    "team-saltmarsh",
+    "team-granite",
+    "team-ironbark",
+    "site-port-varen",
+    "tool-ferrodb",
+    "tool-lanternfish",
+    "site-brackwater",
+    "tool-gristmill",
+    "tool-harrowby",
+    "tool-sextantix",
+    "tool-tallyhoe",
+    "site-sorrel-point",
+    "team-tidewater"
+   ],
+   "answer": "The Bramble team is based in Ketterby.",
+   "citations": [
+    {
+     "note": "team-bramble",
+     "quote": "The Bramble team is based in Ketterby."
+    },
+    {
+     "note": "tool-fathomer",
+     "quote": "Fathomer is maintained by the Bramble team."
+    }
+   ],
+   "sec": 2.399,
+   "top_score": 4.1978
+  },
+  {
+   "id": "q039",
+   "retrieved": [
+    "project-ouzel",
+    "person-severin-ibarrondo",
+    "project-nightjar",
+    "tool-lanternfish",
+    "concept-backpressure",
+    "concept-observability-budget",
+    "project-kestrel",
+    "tool-loamstack",
+    "tool-cobbleset",
+    "project-osprey",
+    "project-whimbrel",
+    "project-petrel",
+    "project-avocet",
+    "tool-siltcore",
+    "project-curlew",
+    "home",
+    "project-bittern",
+    "project-dipper",
+    "project-dunlin",
+    "project-gannet"
+   ],
+   "answer": "Lanternfish is written in Elixir.",
+   "citations": [
+    {
+     "note": "tool-lanternfish",
+     "quote": "Lanternfish is written in Elixir."
+    },
+    {
+     "note": "project-ouzel",
+     "quote": "Project Ouzel is built on Lanternfish."
+    }
+   ],
+   "sec": 4.845,
+   "top_score": 4.4524
+  },
+  {
+   "id": "q040",
+   "retrieved": [
+    "project-godwit",
+    "tool-sextantix",
+    "person-ilsa-thorsby",
+    "concept-feature-flags",
+    "concept-shadow-traffic",
+    "team-foxglove",
+    "project-curlew",
+    "tool-cobbleset",
+    "project-nightjar",
+    "project-osprey",
+    "tool-fathomer",
+    "project-avocet",
+    "home",
+    "project-bittern",
+    "project-dipper",
+    "project-dunlin",
+    "project-gannet",
+    "project-garganey",
+    "project-heron",
+    "project-kestrel"
+   ],
+   "answer": "Sextantix is written in Erlang.",
+   "citations": [
+    {
+     "note": "tool-sextantix",
+     "quote": "Sextantix is written in Erlang."
+    },
+    {
+     "note": "project-godwit",
+     "quote": "Project Godwit is built on Sextantix."
+    }
+   ],
+   "sec": 4.293,
+   "top_score": 3.7945
+  },
+  {
+   "id": "q041",
+   "retrieved": [
+    "project-redshank",
+    "project-heron",
+    "tool-mosscache",
+    "person-ines-rautio",
+    "concept-blameless-review",
+    "concept-data-lineage",
+    "tool-loamstack",
+    "project-kestrel",
+    "team-lighthouse",
+    "tool-pennantry",
+    "tool-corvex",
+    "tool-sextantix",
+    "project-whimbrel",
+    "project-merlin",
+    "project-smew",
+    "tool-gristmill",
+    "project-siskin",
+    "project-godwit",
+    "tool-cobbleset",
+    "person-elodie-pellegrin"
+   ],
+   "answer": "Ines Rautio's preferred tool is Siltcore.",
+   "citations": [
+    {
+     "note": "person-ines-rautio",
+     "quote": "Ines Rautio's preferred tool is Siltcore."
+    },
+    {
+     "note": "project-redshank",
+     "quote": "Project Redshank is led by Ines Rautio."
+    }
+   ],
+   "sec": 2.889,
+   "top_score": 4.5391
+  },
+  {
+   "id": "q042",
+   "retrieved": [
+    "project-avocet",
+    "tool-siltcore",
+    "person-vesna-thorsby",
+    "concept-graceful-degradation",
+    "concept-idempotent-writes",
+    "tool-cobbleset",
+    "project-gannet",
+    "project-ouzel",
+    "project-petrel",
+    "project-nightjar",
+    "project-osprey",
+    "decision-2025-01-05-avocet-budget",
+    "team-granite",
+    "tool-spindrift",
+    "tool-mosscache",
+    "project-heron",
+    "project-redshank",
+    "tool-sextantix",
+    "project-kestrel",
+    "person-severin-ibarrondo"
+   ],
+   "answer": "Siltcore is written in Kotlin.",
+   "citations": [
+    {
+     "note": "tool-siltcore",
+     "quote": "Siltcore is written in Kotlin."
+    },
+    {
+     "note": "project-avocet",
+     "quote": "Project Avocet is built on Siltcore."
+    }
+   ],
+   "sec": 2.831,
+   "top_score": 4.418
+  },
+  {
+   "id": "q043",
+   "retrieved": [
+    "project-kestrel",
+    "tool-loamstack",
+    "person-talia-wexley",
+    "concept-graceful-degradation",
+    "concept-idempotent-writes",
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "project-whimbrel",
+    "tool-cobbleset",
+    "project-nightjar",
+    "project-osprey",
+    "tool-corvex",
+    "tool-gristmill",
+    "project-petrel",
+    "tool-sextantix",
+    "project-merlin",
+    "project-smew",
+    "person-bastian-marchetti",
+    "person-kasimir-okafor-lind",
+    "person-ulrik-oyelaran"
+   ],
+   "answer": "Loamstack is written in Clojure.",
+   "citations": [
+    {
+     "note": "tool-loamstack",
+     "quote": "Loamstack is written in Clojure."
+    },
+    {
+     "note": "project-kestrel",
+     "quote": "Project Kestrel is built on Loamstack."
+    }
+   ],
+   "sec": 3.033,
+   "top_score": 3.9178
+  },
+  {
+   "id": "q044",
+   "retrieved": [
+    "project-linnet",
+    "project-avocet",
+    "person-greta-lindqvist",
+    "person-vesna-thorsby",
+    "project-siskin",
+    "tool-siltcore",
+    "project-heron",
+    "project-shrike",
+    "person-petra-fennimore",
+    "person-saskia-brannock",
+    "project-dunlin",
+    "concept-chaos-drills",
+    "concept-rate-limiting",
+    "tool-ferrodb",
+    "project-skua",
+    "project-nightjar",
+    "person-elodie-ibarrondo",
+    "meeting-2025-06-27-bramble-sync",
+    "person-oskar-vestergaard",
+    "person-emeric-moravec"
+   ],
+   "answer": "The goal of Project Linnet is to summarize weekly safety inspections.",
+   "citations": [
+    {
+     "note": "project-linnet",
+     "quote": "The goal of Project Linnet is to summarize weekly safety inspections."
+    }
+   ],
+   "sec": 5.949,
+   "top_score": 2.8088
+  },
+  {
+   "id": "q045",
+   "retrieved": [
+    "project-garganey",
+    "person-severin-rautio",
+    "project-shrike",
+    "tool-thimblerig",
+    "project-godwit",
+    "person-petra-fennimore",
+    "project-avocet",
+    "project-smew",
+    "project-linnet",
+    "project-gannet",
+    "concept-data-lineage",
+    "project-bittern",
+    "project-lapwing",
+    "project-redshank",
+    "project-heron",
+    "tool-gristmill",
+    "project-dunlin",
+    "project-siskin",
+    "home",
+    "project-curlew"
+   ],
+   "answer": "The goal of Project Garganey is to track loaned equipment between sites.",
+   "citations": [
+    {
+     "note": "project-garganey",
+     "quote": "The goal of Project Garganey is to track loaned equipment between sites."
+    }
+   ],
+   "sec": 5.578,
+   "top_score": 3.476
+  },
+  {
+   "id": "q046",
+   "retrieved": [
+    "project-petrel",
+    "project-whimbrel",
+    "person-mirela-marchetti",
+    "tool-kilnworth",
+    "concept-cold-start-caching",
+    "concept-schema-evolution",
+    "project-ouzel",
+    "person-anselm-asturias",
+    "project-godwit",
+    "tool-loamstack",
+    "person-severin-ibarrondo",
+    "concept-data-lineage",
+    "project-gannet",
+    "project-nightjar",
+    "person-ilsa-thorsby",
+    "project-smew",
+    "project-avocet",
+    "person-yara-thorsby",
+    "tool-lanternfish",
+    "project-bittern"
+   ],
+   "answer": "The goal of Project Petrel is to move invoice reconciliation off spreadsheets.",
+   "citations": [
+    {
+     "note": "project-petrel",
+     "quote": "The goal of Project Petrel is to move invoice reconciliation off spreadsheets."
+    }
+   ],
+   "sec": 4.68,
+   "top_score": 4.9873
+  },
+  {
+   "id": "q047",
+   "retrieved": [
+    "project-gannet",
+    "person-yara-thorsby",
+    "project-avocet",
+    "project-dipper",
+    "tool-spindrift",
+    "person-fabian-halloran",
+    "project-whimbrel",
+    "project-petrel",
+    "person-mirela-marchetti",
+    "tool-quillmark",
+    "person-anselm-asturias",
+    "tool-loamstack",
+    "concept-backpressure",
+    "concept-observability-budget",
+    "tool-kilnworth",
+    "project-nightjar",
+    "person-elodie-ibarrondo",
+    "project-garganey",
+    "project-godwit",
+    "project-kestrel"
+   ],
+   "answer": "The goal of Project Gannet is to replace the fax line to the customs broker.",
+   "citations": [
+    {
+     "note": "project-gannet",
+     "quote": "The goal of Project Gannet is to replace the fax line to the customs broker."
+    }
+   ],
+   "sec": 5.93,
+   "top_score": 3.5987
+  },
+  {
+   "id": "q048",
+   "retrieved": [
+    "project-avocet",
+    "tool-siltcore",
+    "person-vesna-thorsby",
+    "concept-graceful-degradation",
+    "concept-idempotent-writes",
+    "project-ouzel",
+    "project-nightjar",
+    "person-severin-ibarrondo",
+    "project-siskin",
+    "concept-backpressure",
+    "project-curlew",
+    "project-gannet",
+    "project-heron",
+    "project-tern",
+    "meeting-2025-12-05-lighthouse-sync",
+    "person-saskia-brannock",
+    "meeting-2025-01-13-lighthouse-sync",
+    "meeting-2025-05-21-foxglove-sync",
+    "concept-observability-budget",
+    "tool-lanternfish"
+   ],
+   "answer": "The goal of Project Avocet is to keep the visitor badge system running during outages.",
+   "citations": [
+    {
+     "note": "project-avocet",
+     "quote": "The goal of Project Avocet is to keep the visitor badge system running during outages."
+    }
+   ],
+   "sec": 5.215,
+   "top_score": 3.3226
+  },
+  {
+   "id": "q049",
+   "retrieved": [
+    "project-nightjar",
+    "person-elodie-ibarrondo",
+    "tool-cobbleset",
+    "project-avocet",
+    "project-redshank",
+    "concept-graceful-degradation",
+    "concept-idempotent-writes",
+    "person-ines-rautio",
+    "project-smew",
+    "project-siskin",
+    "project-linnet",
+    "person-saskia-brannock",
+    "project-dunlin",
+    "person-teodor-brannock",
+    "person-vesna-thorsby",
+    "project-merlin",
+    "project-godwit",
+    "project-skua",
+    "project-whimbrel",
+    "person-greta-lindqvist"
+   ],
+   "answer": "The goal of Project Nightjar is to flag expiring chemical stock.",
+   "citations": [
+    {
+     "note": "project-nightjar",
+     "quote": "The goal of Project Nightjar is to flag expiring chemical stock."
+    }
+   ],
+   "sec": 5.217,
+   "top_score": 2.886
+  },
+  {
+   "id": "q050",
+   "retrieved": [
+    "project-siskin",
+    "person-saskia-brannock",
+    "project-curlew",
+    "project-dunlin",
+    "project-ouzel",
+    "project-nightjar",
+    "project-garganey",
+    "tool-wickline",
+    "project-dipper",
+    "tool-pennantry",
+    "project-avocet",
+    "project-whimbrel",
+    "person-oskar-vestergaard",
+    "person-severin-ibarrondo",
+    "project-linnet",
+    "concept-feature-flags",
+    "concept-shadow-traffic",
+    "project-redshank",
+    "project-godwit",
+    "person-fabian-halloran"
+   ],
+   "answer": "The goal of Project Curlew is to give field staff offline access to site maps.",
+   "citations": [
+    {
+     "note": "project-curlew",
+     "quote": "The goal of Project Curlew is to give field staff offline access to site maps."
+    }
+   ],
+   "sec": 5.883,
+   "top_score": 2.9745
+  },
+  {
+   "id": "q051",
+   "retrieved": [
+    "project-heron",
+    "meeting-2025-12-05-lighthouse-sync",
+    "project-dunlin",
+    "person-petra-asturias",
+    "project-smew",
+    "meeting-2025-05-17-granite-sync",
+    "concept-backpressure",
+    "concept-observability-budget",
+    "tool-mosscache",
+    "meeting-2025-10-21-lighthouse-sync",
+    "project-kestrel",
+    "meeting-2025-04-24-cinder-sync",
+    "project-merlin",
+    "project-dipper",
+    "meeting-2025-06-27-bramble-sync",
+    "project-petrel",
+    "meeting-2025-05-12-lighthouse-sync",
+    "meeting-2025-01-13-lighthouse-sync",
+    "meeting-2025-08-04-tidewater-sync",
+    "person-fabian-halloran"
+   ],
+   "answer": "The goal of Project Heron is to unify the three internal wikis into one.",
+   "citations": [
+    {
+     "note": "project-heron",
+     "quote": "The goal of Project Heron is to unify the three internal wikis into one."
+    }
+   ],
+   "sec": 8.232,
+   "top_score": 2.4694
+  },
+  {
+   "id": "q052",
+   "retrieved": [
+    "project-merlin",
+    "project-shrike",
+    "person-yara-delacourt",
+    "tool-corvex",
+    "project-heron",
+    "concept-cold-start-caching",
+    "concept-schema-evolution",
+    "project-petrel",
+    "project-whimbrel",
+    "project-curlew",
+    "project-linnet",
+    "project-smew",
+    "concept-blameless-review",
+    "concept-data-lineage",
+    "project-plover",
+    "project-tern",
+    "project-siskin",
+    "project-avocet",
+    "project-dunlin",
+    "project-kestrel"
+   ],
+   "answer": "The goal of Project Merlin is to index every recorded seminar by speaker and topic.",
+   "citations": [
+    {
+     "note": "project-merlin",
+     "quote": "The goal of Project Merlin is to index every recorded seminar by speaker and topic."
+    }
+   ],
+   "sec": 6.469,
+   "top_score": 3.0221
+  },
+  {
+   "id": "q053",
+   "retrieved": [
+    "project-kestrel",
+    "person-talia-wexley",
+    "tool-loamstack",
+    "project-ouzel",
+    "project-avocet",
+    "person-severin-ibarrondo",
+    "person-vesna-thorsby",
+    "project-gannet",
+    "person-yara-thorsby",
+    "tool-siltcore",
+    "project-nightjar",
+    "project-siskin",
+    "project-heron",
+    "person-saskia-brannock",
+    "tool-lanternfish",
+    "concept-rate-limiting",
+    "project-merlin",
+    "tool-spindrift",
+    "project-garganey",
+    "concept-graceful-degradation"
+   ],
+   "answer": "The goal of Project Kestrel is to translate support tickets between five languages.",
+   "citations": [
+    {
+     "note": "project-kestrel",
+     "quote": "The goal of Project Kestrel is to translate support tickets between five languages."
+    }
+   ],
+   "sec": 6.73,
+   "top_score": 3.2376
+  },
+  {
+   "id": "q054",
+   "retrieved": [
+    "project-curlew",
+    "tool-fathomer",
+    "project-avocet",
+    "tool-siltcore",
+    "project-godwit",
+    "project-ouzel",
+    "tool-lanternfish",
+    "project-siskin",
+    "tool-wickline",
+    "project-linnet",
+    "tool-ferrodb",
+    "project-nightjar",
+    "project-bittern",
+    "project-skua",
+    "tool-harrowby",
+    "project-dunlin",
+    "tool-pennantry",
+    "project-redshank",
+    "tool-mosscache",
+    "project-kestrel"
+   ],
+   "answer": "Fathomer is written in Fortran.",
+   "citations": [
+    {
+     "note": "tool-fathomer",
+     "quote": "Fathomer is written in Fortran."
+    },
+    {
+     "note": "project-curlew",
+     "quote": "Project Curlew is built on Fathomer."
+    }
+   ],
+   "sec": 5.697,
+   "top_score": 2.18
+  },
+  {
+   "id": "q055",
+   "retrieved": [
+    "project-godwit",
+    "tool-sextantix",
+    "project-whimbrel",
+    "tool-loamstack",
+    "project-siskin",
+    "tool-wickline",
+    "project-ouzel",
+    "tool-lanternfish",
+    "concept-idempotent-writes",
+    "project-redshank",
+    "project-dunlin",
+    "tool-mosscache",
+    "tool-pennantry",
+    "project-plover",
+    "tool-thimblerig",
+    "project-skua",
+    "home",
+    "project-kestrel",
+    "project-avocet",
+    "project-nightjar"
+   ],
+   "answer": "Loamstack is written in Clojure.",
+   "citations": [
+    {
+     "note": "tool-loamstack",
+     "quote": "Loamstack is written in Clojure."
+    },
+    {
+     "note": "project-whimbrel",
+     "quote": "Project Whimbrel is built on Loamstack."
+    }
+   ],
+   "sec": 5.606,
+   "top_score": 1.9096
+  },
+  {
+   "id": "q056",
+   "retrieved": [
+    "project-merlin",
+    "tool-corvex",
+    "project-heron",
+    "tool-mosscache",
+    "project-kestrel",
+    "tool-loamstack",
+    "project-shrike",
+    "project-petrel",
+    "project-whimbrel",
+    "project-avocet",
+    "tool-siltcore",
+    "project-curlew",
+    "project-tern",
+    "tool-fathomer",
+    "tool-orreryx",
+    "project-linnet",
+    "project-godwit",
+    "tool-sextantix",
+    "tool-ferrodb",
+    "project-bittern"
+   ],
+   "answer": "The goal of Project Merlin is to index every recorded seminar by speaker and topic.",
+   "citations": [
+    {
+     "note": "project-merlin",
+     "quote": "The goal of Project Merlin is to index every recorded seminar by speaker and topic."
+    },
+    {
+     "note": "tool-corvex",
+     "quote": "Used by Project Merlin, Project Smew."
+    }
+   ],
+   "sec": 6.697,
+   "top_score": 2.0473
+  },
+  {
+   "id": "q057",
+   "retrieved": [
+    "project-lapwing",
+    "project-kestrel",
+    "tool-loamstack",
+    "tool-tallyhoe",
+    "project-dipper",
+    "project-tern",
+    "tool-orreryx",
+    "project-avocet",
+    "project-plover",
+    "tool-siltcore",
+    "tool-thimblerig",
+    "person-marit-quintanar",
+    "project-whimbrel",
+    "project-curlew",
+    "tool-fathomer",
+    "person-talia-wexley",
+    "project-linnet",
+    "concept-blameless-review",
+    "concept-data-lineage",
+    "project-godwit"
+   ],
+   "answer": "Tallyhoe is written in Zig.",
+   "citations": [
+    {
+     "note": "tool-tallyhoe",
+     "quote": "Tallyhoe is written in Zig."
+    },
+    {
+     "note": "project-lapwing",
+     "quote": "Project Lapwing is built on Tallyhoe."
+    }
+   ],
+   "sec": 4.955,
+   "top_score": 2.4831
+  },
+  {
+   "id": "q058",
+   "retrieved": [
+    "project-petrel",
+    "tool-kilnworth",
+    "project-whimbrel",
+    "person-mirela-marchetti",
+    "project-ouzel",
+    "tool-lanternfish",
+    "project-godwit",
+    "tool-sextantix",
+    "tool-loamstack",
+    "project-avocet",
+    "tool-siltcore",
+    "project-nightjar",
+    "project-bittern",
+    "project-skua",
+    "tool-harrowby",
+    "project-kestrel",
+    "concept-cold-start-caching",
+    "concept-schema-evolution",
+    "project-gannet",
+    "tool-spindrift"
+   ],
+   "answer": "Kilnworth is written in Scala.",
+   "citations": [
+    {
+     "note": "tool-kilnworth",
+     "quote": "Kilnworth is written in Scala."
+    },
+    {
+     "note": "project-petrel",
+     "quote": "Project Petrel is built on Kilnworth."
+    }
+   ],
+   "sec": 5.122,
+   "top_score": 4.0577
+  },
+  {
+   "id": "q059",
+   "retrieved": [
+    "project-linnet",
+    "tool-ferrodb",
+    "project-avocet",
+    "tool-siltcore",
+    "project-heron",
+    "tool-mosscache",
+    "person-greta-lindqvist",
+    "person-vesna-thorsby",
+    "project-kestrel",
+    "project-skua",
+    "tool-loamstack",
+    "tool-brindlewood",
+    "project-redshank",
+    "meeting-2025-12-05-lighthouse-sync",
+    "project-shrike",
+    "tool-gristmill",
+    "project-bittern",
+    "project-dunlin",
+    "project-curlew",
+    "project-siskin"
+   ],
+   "answer": "Ferrodb is written in OCaml.",
+   "citations": [
+    {
+     "note": "tool-ferrodb",
+     "quote": "Ferrodb is written in OCaml."
+    },
+    {
+     "note": "project-linnet",
+     "quote": "Project Linnet is built on Ferrodb."
+    }
+   ],
+   "sec": 3.692,
+   "top_score": 2.5682
+  },
+  {
+   "id": "q060",
+   "retrieved": [
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "person-bastian-marchetti",
+    "person-kasimir-okafor-lind",
+    "person-ulrik-oyelaran",
+    "project-kestrel",
+    "decision-2025-12-01-osprey-deadline",
+    "decision-2025-05-10-osprey-deadline",
+    "decision-2025-12-17-merlin-deadline",
+    "decision-2025-05-06-merlin-deadline",
+    "decision-2025-12-12-shrike-deadline",
+    "decision-2025-04-28-shrike-deadline",
+    "decision-2025-08-16-heron-deadline",
+    "decision-2025-02-07-heron-deadline",
+    "decision-2025-08-01-curlew-deadline",
+    "decision-2025-06-17-curlew-deadline",
+    "decision-2025-12-14-plover-deadline",
+    "decision-2025-02-08-plover-deadline",
+    "person-talia-wexley",
+    "decision-2025-07-20-gannet-deadline"
+   ],
+   "answer": "On 26 October 2025, the steering group moved the deadline for Project Kestrel to 9 July 2026, replacing the earlier decision.",
+   "citations": [
+    {
+     "note": "decision-2025-10-26-kestrel-deadline",
+     "quote": "On 26 October 2025, the steering group moved the deadline for Project Kestrel to 9 July 2026, replacing the earlier decision."
+    }
+   ],
+   "sec": 3.075,
+   "top_score": 3.7642
+  },
+  {
+   "id": "q061",
+   "retrieved": [
+    "decision-2025-08-16-heron-deadline",
+    "decision-2025-02-07-heron-deadline",
+    "person-brisa-ibarrondo",
+    "person-marit-quintanar",
+    "person-ulrik-asturias",
+    "project-heron",
+    "decision-2025-12-12-shrike-deadline",
+    "decision-2025-04-28-shrike-deadline",
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "decision-2025-12-01-osprey-deadline",
+    "decision-2025-05-10-osprey-deadline",
+    "project-dunlin",
+    "decision-2025-12-17-merlin-deadline",
+    "decision-2025-05-06-merlin-deadline",
+    "tool-mosscache",
+    "decision-2025-12-14-plover-deadline",
+    "decision-2025-02-08-plover-deadline",
+    "person-petra-asturias",
+    "decision-2025-08-01-curlew-deadline"
+   ],
+   "answer": "On 16 August 2025, the steering group moved the deadline for Project Heron to 4 November 2027, replacing the earlier decision.",
+   "citations": [
+    {
+     "note": "decision-2025-08-16-heron-deadline",
+     "quote": "On 16 August 2025, the steering group moved the deadline for Project Heron to 4 November 2027, replacing the earlier decision."
+    }
+   ],
+   "sec": 2.677,
+   "top_score": 3.6079
+  },
+  {
+   "id": "q062",
+   "retrieved": [
+    "decision-2025-12-14-plover-deadline",
+    "decision-2025-02-08-plover-deadline",
+    "person-bastian-marchetti",
+    "person-joran-tamberlane",
+    "person-marit-quintanar",
+    "project-plover",
+    "tool-thimblerig",
+    "concept-graceful-degradation",
+    "concept-idempotent-writes",
+    "decision-2025-12-01-osprey-deadline",
+    "decision-2025-05-10-osprey-deadline",
+    "decision-2025-08-16-heron-deadline",
+    "decision-2025-02-07-heron-deadline",
+    "decision-2025-08-01-curlew-deadline",
+    "decision-2025-06-17-curlew-deadline",
+    "decision-2025-12-12-shrike-deadline",
+    "decision-2025-04-28-shrike-deadline",
+    "decision-2025-09-16-dunlin-deadline",
+    "decision-2025-04-11-dunlin-deadline",
+    "decision-2025-10-26-kestrel-deadline"
+   ],
+   "answer": "On 14 December 2025, the steering group moved the deadline for Project Plover to 25 October 2026, replacing the earlier decision.",
+   "citations": [
+    {
+     "note": "decision-2025-12-14-plover-deadline",
+     "quote": "On 14 December 2025, the steering group moved the deadline for Project Plover to 25 October 2026, replacing the earlier decision."
+    }
+   ],
+   "sec": 2.358,
+   "top_score": 4.1763
+  },
+  {
+   "id": "q063",
+   "retrieved": [
+    "decision-2025-12-17-merlin-deadline",
+    "decision-2025-05-06-merlin-deadline",
+    "person-bastian-oyelaran",
+    "person-ottilie-brannock",
+    "person-talia-wexley",
+    "project-merlin",
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "decision-2025-08-01-curlew-deadline",
+    "decision-2025-06-17-curlew-deadline",
+    "decision-2025-09-16-dunlin-deadline",
+    "decision-2025-04-11-dunlin-deadline",
+    "decision-2025-08-16-heron-deadline",
+    "decision-2025-02-07-heron-deadline",
+    "decision-2025-12-14-plover-deadline",
+    "decision-2025-02-08-plover-deadline",
+    "decision-2025-12-01-osprey-deadline",
+    "decision-2025-05-10-osprey-deadline",
+    "decision-2025-12-12-shrike-deadline",
+    "decision-2025-04-28-shrike-deadline"
+   ],
+   "answer": "On 17 December 2025, the steering group moved the deadline for Project Merlin to 25 October 2027, replacing the earlier decision.",
+   "citations": [
+    {
+     "note": "decision-2025-12-17-merlin-deadline",
+     "quote": "On 17 December 2025, the steering group moved the deadline for Project Merlin to 25 October 2027, replacing the earlier decision."
+    }
+   ],
+   "sec": 2.805,
+   "top_score": 3.4466
+  },
+  {
+   "id": "q064",
+   "retrieved": [
+    "decision-2025-12-01-osprey-deadline",
+    "decision-2025-05-10-osprey-deadline",
+    "person-kasimir-okafor-lind",
+    "person-tomas-pellegrin",
+    "person-ulrik-oyelaran",
+    "project-osprey",
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "decision-2025-08-01-curlew-deadline",
+    "decision-2025-06-17-curlew-deadline",
+    "decision-2025-07-20-gannet-deadline",
+    "decision-2025-03-06-gannet-deadline",
+    "decision-2025-12-12-shrike-deadline",
+    "decision-2025-04-28-shrike-deadline",
+    "decision-2025-12-17-merlin-deadline",
+    "decision-2025-05-06-merlin-deadline",
+    "meeting-2025-03-08-granite-sync",
+    "decision-2025-08-16-heron-deadline",
+    "decision-2025-02-07-heron-deadline",
+    "person-ines-wexley"
+   ],
+   "answer": "On 1 December 2025, the steering group moved the deadline for Project Osprey to 16 November 2026, replacing the earlier decision.",
+   "citations": [
+    {
+     "note": "decision-2025-12-01-osprey-deadline",
+     "quote": "On 1 December 2025, the steering group moved the deadline for Project Osprey to 16 November 2026, replacing the earlier decision."
+    }
+   ],
+   "sec": 1.889,
+   "top_score": 3.5913
+  },
+  {
+   "id": "q065",
+   "retrieved": [
+    "decision-2025-08-01-curlew-deadline",
+    "decision-2025-06-17-curlew-deadline",
+    "person-anselm-asturias",
+    "person-bastian-oyelaran",
+    "person-ulrik-oyelaran",
+    "project-curlew",
+    "project-godwit",
+    "person-greta-oyelaran",
+    "tool-fathomer",
+    "concept-cold-start-caching",
+    "concept-schema-evolution",
+    "decision-2025-12-17-merlin-deadline",
+    "decision-2025-05-06-merlin-deadline",
+    "decision-2025-09-16-dunlin-deadline",
+    "decision-2025-04-11-dunlin-deadline",
+    "decision-2025-12-14-plover-deadline",
+    "decision-2025-02-08-plover-deadline",
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "decision-2025-12-01-osprey-deadline"
+   ],
+   "answer": "On 1 August 2025, the steering group moved the deadline for Project Curlew to 10 November 2027, replacing the earlier decision.",
+   "citations": [
+    {
+     "note": "decision-2025-08-01-curlew-deadline",
+     "quote": "On 1 August 2025, the steering group moved the deadline for Project Curlew to 10 November 2027, replacing the earlier decision."
+    }
+   ],
+   "sec": 2.571,
+   "top_score": 3.9045
+  },
+  {
+   "id": "q066",
+   "retrieved": [
+    "decision-2025-09-16-dunlin-deadline",
+    "decision-2025-04-11-dunlin-deadline",
+    "person-ottilie-brannock",
+    "person-saskia-brannock",
+    "person-yara-thorsby",
+    "project-dunlin",
+    "decision-2025-12-17-merlin-deadline",
+    "decision-2025-05-06-merlin-deadline",
+    "decision-2025-08-01-curlew-deadline",
+    "decision-2025-06-17-curlew-deadline",
+    "decision-2025-07-20-gannet-deadline",
+    "decision-2025-03-06-gannet-deadline",
+    "decision-2025-12-14-plover-deadline",
+    "decision-2025-12-01-osprey-deadline",
+    "decision-2025-02-08-plover-deadline",
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-05-10-osprey-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "decision-2025-12-12-shrike-deadline",
+    "decision-2025-09-12-bittern-deadline"
+   ],
+   "answer": "On 11 April 2025, the steering group set the deadline for Project Dunlin to 1 June 2026.",
+   "citations": [
+    {
+     "note": "decision-2025-04-11-dunlin-deadline",
+     "quote": "On 11 April 2025, the steering group set the deadline for Project Dunlin to 1 June 2026."
+    }
+   ],
+   "sec": 1.605,
+   "top_score": 3.3476
+  },
+  {
+   "id": "q067",
+   "retrieved": [
+    "decision-2025-03-06-gannet-deadline",
+    "person-anselm-asturias",
+    "person-bastian-oyelaran",
+    "person-oskar-rautio",
+    "project-gannet",
+    "decision-2025-07-20-gannet-deadline",
+    "project-avocet",
+    "decision-2025-02-08-plover-deadline",
+    "decision-2025-04-11-dunlin-deadline",
+    "tool-spindrift",
+    "person-yara-thorsby",
+    "decision-2025-09-16-dunlin-deadline",
+    "decision-2025-12-14-plover-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "decision-2025-05-06-merlin-deadline",
+    "project-linnet",
+    "decision-2025-05-10-osprey-deadline",
+    "decision-2025-12-01-osprey-deadline",
+    "concept-backpressure",
+    "concept-observability-budget"
+   ],
+   "answer": "On 6 March 2025, the steering group set the deadline for Project Gannet to 17 February 2026.",
+   "citations": [
+    {
+     "note": "decision-2025-03-06-gannet-deadline",
+     "quote": "On 6 March 2025, the steering group set the deadline for Project Gannet to 17 February 2026."
+    }
+   ],
+   "sec": 2.263,
+   "top_score": 3.9401
+  },
+  {
+   "id": "q068",
+   "retrieved": [
+    "decision-2025-04-28-shrike-deadline",
+    "person-bastian-oyelaran",
+    "person-petra-fennimore",
+    "person-ulrik-oyelaran",
+    "project-shrike",
+    "decision-2025-12-12-shrike-deadline",
+    "tool-gristmill",
+    "decision-2025-08-16-heron-deadline",
+    "decision-2025-02-07-heron-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "concept-chaos-drills",
+    "concept-rate-limiting",
+    "decision-2025-02-08-plover-deadline",
+    "decision-2025-12-14-plover-deadline",
+    "decision-2025-12-01-osprey-deadline",
+    "decision-2025-05-10-osprey-deadline",
+    "decision-2025-06-17-curlew-deadline",
+    "decision-2025-08-01-curlew-deadline",
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-04-11-dunlin-deadline"
+   ],
+   "answer": "On 28 April 2025, the steering group set the deadline for Project Shrike to 13 March 2026.",
+   "citations": [
+    {
+     "note": "decision-2025-04-28-shrike-deadline",
+     "quote": "On 28 April 2025, the steering group set the deadline for Project Shrike to 13 March 2026."
+    }
+   ],
+   "sec": 3.002,
+   "top_score": 3.9879
+  },
+  {
+   "id": "q069",
+   "retrieved": [
+    "decision-2025-04-26-bittern-deadline",
+    "person-anselm-asturias",
+    "person-greta-oyelaran",
+    "person-severin-ibarrondo",
+    "project-bittern",
+    "decision-2025-09-12-bittern-deadline",
+    "decision-2025-08-16-heron-deadline",
+    "decision-2025-02-07-heron-deadline",
+    "decision-2025-04-28-shrike-deadline",
+    "decision-2025-06-09-kestrel-deadline",
+    "decision-2025-12-12-shrike-deadline",
+    "decision-2025-02-08-plover-deadline",
+    "decision-2025-06-17-curlew-deadline",
+    "decision-2025-12-17-merlin-deadline",
+    "decision-2025-03-06-gannet-deadline",
+    "decision-2025-10-26-kestrel-deadline",
+    "decision-2025-08-01-curlew-deadline",
+    "decision-2025-05-06-merlin-deadline",
+    "decision-2025-12-01-osprey-deadline",
+    "decision-2025-12-14-plover-deadline"
+   ],
+   "answer": "On 26 April 2025, the steering group set the deadline for Project Bittern to 1 January 2026.",
+   "citations": [
+    {
+     "note": "decision-2025-04-26-bittern-deadline",
+     "quote": "On 26 April 2025, the steering group set the deadline for Project Bittern to 1 January 2026."
+    }
+   ],
+   "sec": 2.38,
+   "top_score": 3.9553
+  },
+  {
+   "id": "q070",
+   "retrieved": [
+    "person-severin-ibarrondo",
+    "person-rurik-pellegrin",
+    "team-cinder",
+    "site-tamsin-ford",
+    "person-elodie-ibarrondo",
+    "tool-mosscache",
+    "person-kasimir-okafor-lind",
+    "person-ines-rautio",
+    "person-brisa-ibarrondo",
+    "team-ironbark",
+    "person-leopold-halloran",
+    "tool-thimblerig",
+    "site-calder-rise",
+    "team-lighthouse",
+    "project-ouzel",
+    "team-tidewater",
+    "tool-ferrodb",
+    "site-port-varen",
+    "tool-spindrift",
+    "project-nightjar"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.035,
+   "top_score": 3.8333
+  },
+  {
+   "id": "q071",
+   "retrieved": [
+    "person-saskia-okafor-lind",
+    "person-vesna-thorsby",
+    "person-ines-rautio",
+    "person-ottilie-strandberg",
+    "person-saskia-brannock",
+    "person-elodie-ibarrondo",
+    "person-ines-wexley",
+    "project-avocet",
+    "project-redshank",
+    "person-tomas-pellegrin",
+    "person-anselm-tamberlane",
+    "person-greta-oyelaran",
+    "person-mirela-rautio",
+    "person-yara-delacourt",
+    "person-greta-lindqvist",
+    "person-petra-asturias",
+    "team-cinder",
+    "person-severin-rautio",
+    "person-yara-thorsby",
+    "person-linnea-carrow"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.031,
+   "top_score": 2.5607
+  },
+  {
+   "id": "q072",
+   "retrieved": [
+    "person-kasimir-okafor-lind",
+    "person-leopold-halloran",
+    "person-saskia-okafor-lind",
+    "tool-spindrift",
+    "team-cinder",
+    "team-tidewater",
+    "site-calder-rise",
+    "tool-harrowby",
+    "site-sorrel-point",
+    "person-tomas-pellegrin",
+    "person-fabian-halloran",
+    "project-dipper",
+    "person-bastian-oyelaran",
+    "person-severin-ibarrondo",
+    "meeting-2025-03-09-tidewater-sync",
+    "meeting-2025-06-10-cinder-sync",
+    "person-elodie-pellegrin",
+    "person-ulrik-asturias",
+    "person-ilsa-thorsby",
+    "person-talia-wexley"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.322,
+   "top_score": 4.586
+  },
+  {
+   "id": "q073",
+   "retrieved": [
+    "person-marit-quintanar",
+    "person-kasimir-okafor-lind",
+    "team-saltmarsh",
+    "site-amsel-quay",
+    "project-lapwing",
+    "tool-gristmill",
+    "person-vesna-halloran",
+    "person-leopold-halloran",
+    "person-ines-wexley",
+    "person-joran-tamberlane",
+    "person-bastian-oyelaran",
+    "person-saskia-okafor-lind",
+    "person-fabian-halloran",
+    "person-ottilie-strandberg",
+    "project-osprey",
+    "person-ulrik-oyelaran",
+    "person-elodie-pellegrin",
+    "person-petra-asturias",
+    "person-greta-oyelaran",
+    "person-rurik-pellegrin"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.782,
+   "top_score": 3.2207
+  },
+  {
+   "id": "q074",
+   "retrieved": [
+    "project-whimbrel",
+    "person-anselm-asturias",
+    "project-heron",
+    "person-petra-asturias",
+    "project-osprey",
+    "person-ines-wexley",
+    "project-ouzel",
+    "person-severin-ibarrondo",
+    "project-redshank",
+    "person-ines-rautio",
+    "project-lapwing",
+    "person-marit-quintanar",
+    "project-petrel",
+    "person-mirela-marchetti",
+    "project-kestrel",
+    "person-talia-wexley",
+    "project-linnet",
+    "project-dipper",
+    "project-avocet",
+    "project-nightjar"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.628,
+   "top_score": 2.1933
+  },
+  {
+   "id": "q075",
+   "retrieved": [
+    "project-nightjar",
+    "project-linnet",
+    "person-elodie-ibarrondo",
+    "person-greta-lindqvist",
+    "project-redshank",
+    "person-ines-rautio",
+    "project-avocet",
+    "person-vesna-thorsby",
+    "project-heron",
+    "project-whimbrel",
+    "person-petra-asturias",
+    "person-anselm-asturias",
+    "project-curlew",
+    "person-greta-oyelaran",
+    "project-godwit",
+    "person-leopold-halloran",
+    "project-tern",
+    "project-skua",
+    "project-merlin",
+    "project-gannet"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.722,
+   "top_score": 2.1603
+  },
+  {
+   "id": "q076",
+   "retrieved": [
+    "project-linnet",
+    "person-greta-lindqvist",
+    "project-avocet",
+    "person-vesna-thorsby",
+    "project-godwit",
+    "person-ilsa-thorsby",
+    "project-petrel",
+    "person-mirela-marchetti",
+    "project-whimbrel",
+    "project-gannet",
+    "project-lapwing",
+    "person-yara-thorsby",
+    "person-marit-quintanar",
+    "project-siskin",
+    "person-saskia-brannock",
+    "project-dipper",
+    "project-plover",
+    "person-fabian-halloran",
+    "project-curlew",
+    "project-nightjar"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.666,
+   "top_score": 2.9843
+  },
+  {
+   "id": "q077",
+   "retrieved": [
+    "tool-mosscache",
+    "project-heron",
+    "project-redshank",
+    "tool-sextantix",
+    "project-godwit",
+    "team-foxglove",
+    "team-lighthouse",
+    "meeting-2025-06-27-bramble-sync",
+    "team-meridian",
+    "meeting-2025-01-11-meridian-sync",
+    "tool-tallyhoe",
+    "person-linnea-carrow",
+    "person-marit-marchetti",
+    "person-saskia-brannock",
+    "meeting-2025-05-16-foxglove-sync",
+    "meeting-2025-10-06-foxglove-sync",
+    "person-joran-tamberlane",
+    "person-mirela-rautio",
+    "site-owlsgate",
+    "person-mirela-marchetti"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 4.302,
+   "top_score": 2.557
+  },
+  {
+   "id": "q078",
+   "retrieved": [
+    "tool-wickline",
+    "project-siskin",
+    "team-cinder",
+    "person-tomas-pellegrin",
+    "tool-kilnworth",
+    "meeting-2025-06-10-cinder-sync",
+    "tool-brindlewood",
+    "person-rurik-pellegrin",
+    "project-petrel",
+    "tool-siltcore",
+    "site-port-varen",
+    "person-saskia-okafor-lind",
+    "site-owlsgate",
+    "tool-pennantry",
+    "project-kestrel",
+    "project-avocet",
+    "person-kasimir-okafor-lind",
+    "person-elodie-pellegrin",
+    "person-ulrik-asturias",
+    "tool-cobbleset"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 4.351,
+   "top_score": 4.4969
+  },
+  {
+   "id": "q079",
+   "retrieved": [
+    "site-ninefold",
+    "site-ketterby",
+    "site-owlsgate",
+    "site-amsel-quay",
+    "meeting-2025-12-23-ironbark-sync",
+    "site-brackwater",
+    "site-drumlin-cross",
+    "person-talia-wexley",
+    "site-larkspur-basin",
+    "tool-spindrift",
+    "site-tamsin-ford",
+    "site-port-varen",
+    "team-ironbark",
+    "site-calder-rise",
+    "team-saltmarsh",
+    "meeting-2025-10-21-ironbark-sync",
+    "site-sorrel-point",
+    "person-ines-wexley",
+    "team-bramble",
+    "meeting-2025-04-27-bramble-sync"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.336,
+   "top_score": 3.2975
+  },
+  {
+   "id": "q080",
+   "retrieved": [
+    "person-bastian-marchetti",
+    "site-drumlin-cross",
+    "team-meridian",
+    "tool-gristmill",
+    "person-saskia-brannock",
+    "project-plover",
+    "person-marit-marchetti",
+    "person-bastian-oyelaran",
+    "tool-corvex",
+    "meeting-2025-07-15-meridian-sync",
+    "tool-brindlewood",
+    "person-severin-rautio",
+    "person-vesna-thorsby",
+    "site-larkspur-basin",
+    "team-bramble",
+    "person-mirela-marchetti",
+    "meeting-2025-06-27-bramble-sync",
+    "tool-harrowby",
+    "person-brisa-brannock",
+    "tool-loamstack"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 3.685,
+   "top_score": 4.893
+  },
+  {
+   "id": "q081",
+   "retrieved": [
+    "person-ottilie-strandberg",
+    "person-tomas-pellegrin",
+    "site-brackwater",
+    "team-granite",
+    "tool-brindlewood",
+    "meeting-2025-03-08-granite-sync",
+    "person-greta-oyelaran",
+    "person-ottilie-brannock",
+    "project-osprey",
+    "tool-orreryx",
+    "tool-tallyhoe",
+    "person-corvin-strandberg",
+    "tool-cobbleset",
+    "meeting-2025-10-06-foxglove-sync",
+    "site-calder-rise",
+    "meeting-2025-06-10-cinder-sync",
+    "meeting-2025-05-16-foxglove-sync",
+    "tool-sextantix",
+    "meeting-2025-10-03-foxglove-sync",
+    "team-foxglove"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 3.626,
+   "top_score": 4.4645
+  },
+  {
+   "id": "q082",
+   "retrieved": [
+    "person-corvin-strandberg",
+    "site-holloway-reach",
+    "team-ironbark",
+    "tool-cobbleset",
+    "meeting-2025-01-02-ironbark-sync",
+    "person-elodie-ibarrondo",
+    "person-emeric-moravec",
+    "project-bittern",
+    "person-ottilie-strandberg",
+    "meeting-2025-11-03-bramble-sync",
+    "meeting-2025-11-12-ironbark-sync",
+    "person-leopold-fennimore",
+    "meeting-2025-10-21-ironbark-sync",
+    "person-corvin-carrow",
+    "person-linnea-carrow",
+    "person-yara-thorsby",
+    "tool-brindlewood",
+    "tool-orreryx",
+    "site-brackwater",
+    "team-bramble"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 2.943,
+   "top_score": 4.9971
+  },
+  {
+   "id": "q083",
+   "retrieved": [
+    "person-oskar-vestergaard",
+    "person-ottilie-brannock",
+    "project-dunlin",
+    "site-calder-rise",
+    "team-willowherb",
+    "tool-cobbleset",
+    "person-oskar-rautio",
+    "tool-tallyhoe",
+    "site-port-varen",
+    "meeting-2025-12-05-lighthouse-sync",
+    "meeting-2025-06-10-cinder-sync",
+    "team-foxglove",
+    "tool-mosscache",
+    "meeting-2025-10-21-lighthouse-sync",
+    "person-ulrik-asturias",
+    "meeting-2025-11-09-cinder-sync",
+    "tool-wickline",
+    "meeting-2025-03-08-granite-sync",
+    "meeting-2025-10-06-foxglove-sync",
+    "meeting-2025-05-21-foxglove-sync"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 3.052,
+   "top_score": 5.7111
+  },
+  {
+   "id": "q084",
+   "retrieved": [
+    "person-ines-rautio",
+    "site-holloway-reach",
+    "team-saltmarsh",
+    "person-talia-wexley",
+    "tool-siltcore",
+    "project-redshank",
+    "person-oskar-rautio",
+    "person-mirela-rautio",
+    "person-severin-rautio",
+    "meeting-2025-10-06-foxglove-sync",
+    "person-petra-fennimore",
+    "tool-sextantix",
+    "site-port-varen",
+    "meeting-2025-05-21-foxglove-sync",
+    "site-sorrel-point",
+    "project-whimbrel",
+    "person-tomas-pellegrin",
+    "meeting-2025-05-16-foxglove-sync",
+    "site-tamsin-ford",
+    "project-heron"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 3.022,
+   "top_score": 4.7466
+  },
+  {
+   "id": "q085",
+   "retrieved": [
+    "person-vesna-halloran",
+    "site-brackwater",
+    "team-willowherb",
+    "tool-orreryx",
+    "meeting-2025-06-21-willowherb-sync",
+    "person-fabian-halloran",
+    "person-rurik-pellegrin",
+    "project-osprey",
+    "project-bittern",
+    "concept-blameless-review",
+    "meeting-2025-07-08-willowherb-sync",
+    "person-talia-lindqvist",
+    "tool-lanternfish",
+    "project-smew",
+    "person-vesna-thorsby",
+    "person-leopold-halloran",
+    "meeting-2025-07-20-willowherb-sync",
+    "person-oskar-vestergaard",
+    "project-whimbrel",
+    "tool-ferrodb"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 3.439,
+   "top_score": 4.8119
+  },
+  {
+   "id": "q086",
+   "retrieved": [
+    "tool-tallyhoe",
+    "project-lapwing",
+    "team-foxglove",
+    "tool-mosscache",
+    "project-heron",
+    "project-redshank",
+    "team-lighthouse",
+    "person-ottilie-brannock",
+    "person-oskar-rautio",
+    "meeting-2025-12-05-lighthouse-sync",
+    "tool-fathomer",
+    "tool-sextantix",
+    "meeting-2025-02-02-saltmarsh-sync",
+    "team-saltmarsh",
+    "tool-harrowby",
+    "meeting-2025-07-06-saltmarsh-sync",
+    "person-ines-rautio",
+    "meeting-2025-10-21-lighthouse-sync",
+    "meeting-2025-05-12-lighthouse-sync",
+    "project-curlew"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 2.265,
+   "top_score": 7.1429
+  },
+  {
+   "id": "q087",
+   "retrieved": [
+    "tool-brindlewood",
+    "project-skua",
+    "team-meridian",
+    "tool-kilnworth",
+    "meeting-2025-05-24-meridian-sync",
+    "meeting-2025-06-27-bramble-sync",
+    "tool-spindrift",
+    "meeting-2025-01-11-meridian-sync",
+    "meeting-2025-07-15-meridian-sync",
+    "tool-corvex",
+    "meeting-2025-04-27-bramble-sync",
+    "tool-cobbleset",
+    "project-petrel",
+    "person-linnea-kalvaitis",
+    "tool-tallyhoe",
+    "person-teodor-brannock",
+    "meeting-2025-11-03-bramble-sync",
+    "meeting-2025-06-10-cinder-sync",
+    "tool-ferrodb",
+    "person-talia-lindqvist"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 2.023,
+   "top_score": 7.5657
+  },
+  {
+   "id": "q088",
+   "retrieved": [
+    "decision-2025-07-20-linnet-budget",
+    "project-linnet",
+    "decision-2025-01-01-godwit-budget",
+    "decision-2025-01-05-avocet-budget",
+    "project-avocet",
+    "project-gannet",
+    "decision-2025-12-04-petrel-budget",
+    "project-petrel",
+    "decision-2025-11-22-tern-budget",
+    "decision-2025-06-26-ouzel-budget",
+    "project-godwit",
+    "project-tern",
+    "decision-2025-01-20-whimbrel-budget",
+    "project-ouzel",
+    "decision-2025-12-13-redshank-budget",
+    "project-whimbrel",
+    "decision-2025-06-12-skua-budget",
+    "decision-2025-07-20-gannet-deadline",
+    "decision-2025-03-06-gannet-deadline",
+    "decision-2025-11-11-siskin-budget"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 2.635,
+   "top_score": 3.4908
+  },
+  {
+   "id": "q089",
+   "retrieved": [
+    "decision-2025-01-20-whimbrel-budget",
+    "project-whimbrel",
+    "decision-2025-11-22-tern-budget",
+    "decision-2025-11-11-siskin-budget",
+    "decision-2025-12-13-redshank-budget",
+    "decision-2025-12-04-petrel-budget",
+    "project-petrel",
+    "decision-2025-01-05-avocet-budget",
+    "decision-2025-06-26-ouzel-budget",
+    "decision-2025-01-01-godwit-budget",
+    "project-heron",
+    "decision-2025-07-20-linnet-budget",
+    "decision-2025-06-12-skua-budget",
+    "decision-2025-08-16-dipper-budget",
+    "decision-2025-09-26-lapwing-budget",
+    "project-tern",
+    "decision-2025-08-16-heron-deadline",
+    "decision-2025-02-07-heron-deadline",
+    "project-avocet",
+    "project-redshank"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 2.443,
+   "top_score": 2.9807
+  },
+  {
+   "id": "q090",
+   "retrieved": [
+    "project-osprey",
+    "decision-2025-01-20-whimbrel-budget",
+    "decision-2025-01-05-avocet-budget",
+    "decision-2025-12-13-redshank-budget",
+    "project-whimbrel",
+    "project-avocet",
+    "decision-2025-06-26-ouzel-budget",
+    "project-ouzel",
+    "decision-2025-06-12-skua-budget",
+    "project-redshank",
+    "decision-2025-12-04-petrel-budget",
+    "decision-2025-01-01-godwit-budget",
+    "project-petrel",
+    "decision-2025-07-20-linnet-budget",
+    "decision-2025-11-11-siskin-budget",
+    "decision-2025-09-26-lapwing-budget",
+    "decision-2025-11-22-tern-budget",
+    "project-skua",
+    "decision-2025-08-16-dipper-budget",
+    "decision-2025-12-01-osprey-deadline"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 2.634,
+   "top_score": 2.9737
+  },
+  {
+   "id": "q091",
+   "retrieved": [
+    "site-holloway-reach",
+    "team-tidewater",
+    "meeting-2025-08-04-tidewater-sync",
+    "tool-corvex",
+    "tool-thimblerig",
+    "person-emeric-moravec",
+    "person-mirela-rautio",
+    "person-anselm-asturias",
+    "person-ilsa-thorsby",
+    "person-kasimir-okafor-lind",
+    "person-linnea-kalvaitis",
+    "person-talia-wexley",
+    "meeting-2025-12-16-tidewater-sync",
+    "person-corvin-strandberg",
+    "person-leopold-halloran",
+    "home",
+    "site-ninefold",
+    "person-leopold-fennimore",
+    "site-calder-rise",
+    "team-lighthouse"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 2.801,
+   "top_score": 6.3821
+  }
+ ]
+}

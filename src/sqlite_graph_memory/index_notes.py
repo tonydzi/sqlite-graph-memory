@@ -131,6 +131,22 @@ def read_note(path):
         return None
 
 
+def read_strict(path):
+    """(text, '') for one note, or (None, reason). For callers that must name what they could not read.
+
+    read_note() replaces bytes that are not UTF-8 and so turns a damaged file into odd text without
+    a word; here that is a reason, and so are the NUL bytes a broken sync or an unclean shutdown leaves."""
+    try:
+        if os.path.exists(str(path)) and not os.path.isfile(str(path)):    # opening a pipe would wait for ever
+            return None, 'not a regular file'
+        text = Path(path).read_bytes().decode('utf-8-sig')
+    except OSError as e:
+        return None, e.strerror or str(e)
+    except UnicodeDecodeError:
+        return None, 'not UTF-8 text'
+    return (None, 'holds NUL bytes, the file is damaged') if '\0' in text else (text.replace('\r\n', '\n'), '')
+
+
 def _file_hash(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
@@ -303,7 +319,8 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
         return {'chunks': 0, 'files': 0, 'new_texts': 0, 'skipped': len(notes),
                 'kept_existing': kept}
 
-    manifest = {'settings': settings, 'files': current_files}
+    # The same notes can be indexed from a parent folder without re-embedding any of them.
+    manifest = {'settings': settings, 'files': current_files, 'vault_root': notes_dir.as_posix()}
     if stored:
         vec_store.update(out_dir, stored, kept_mask, new_emb, new_meta, json.dumps(manifest, indent=2))
     else:

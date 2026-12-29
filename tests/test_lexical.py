@@ -5,7 +5,7 @@ No model and no network: similarities are written by hand. Each test names the b
 """
 import sqlite3
 import sys
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import numpy as np
 import pytest
@@ -81,6 +81,31 @@ def test_saved_lane_is_reused_and_rebuilt_when_the_index_changes(vault, tmp_path
     monkeypatch.undo()
     shuffled = meta[::-1]
     assert titles(lexical.search('ERR-4013', shuffled, db), shuffled) == ['incident-13']
+
+
+def test_windows_network_lane_is_reused(vault, monkeypatch):
+    # Simulate Path.resolve() returning a UNC path. No actual network share is needed:
+    # check the URI passed to SQLite and open the real local table read-only instead.
+    meta, db = vault
+    assert titles(lexical.search('ERR-4013', meta, db), meta) == ['incident-13']
+    assert db.exists()
+    real_resolve, real_connect = type(db).resolve, sqlite3.connect
+    network_path = PureWindowsPath(r'\\server\share\my index #1\lex.sqlite')
+
+    def resolve(path, *args, **kwargs):
+        if path == db:
+            return network_path
+        return real_resolve(path, *args, **kwargs)
+
+    def connect(database, **kwargs):
+        assert database == 'file:////server/share/my%20index%20%231/lex.sqlite?mode=ro'
+        assert kwargs.get('uri') is True
+        return real_connect(real_resolve(db).as_uri() + '?mode=ro', **kwargs)
+
+    monkeypatch.setattr(type(db), 'resolve', resolve)
+    monkeypatch.setattr(sqlite3, 'connect', connect)
+    monkeypatch.setattr(lexical, 'build', lambda *a: pytest.fail('rebuilt an up-to-date lane'))
+    assert titles(lexical.search('ERR-4013', meta, db), meta) == ['incident-13']
 
 
 def test_damaged_file_is_replaced(vault):
@@ -238,6 +263,18 @@ def test_a_note_unread_for_a_moment_is_found_again(tmp_path, monkeypatch, capsys
     assert lexical.search('ZX-9917', meta, db) == []
     assert 'could not be opened' in capsys.readouterr().err
     monkeypatch.undo()
+    assert titles(lexical.search('ZX-9917', meta, db), meta) == ['long']
+
+
+def test_directory_in_place_of_a_note_does_not_cache_the_snippet(tmp_path):
+    text = 'filler words here. ' * 45 + 'Ticket ZX-9917 closed.'
+    meta = make_vault(tmp_path, {'long': text, 'other': 'An unrelated note about gardening.'})
+    note, db = tmp_path / 'notes' / 'long.md', tmp_path / 'lex.sqlite'
+    note.unlink()
+    note.mkdir()
+    assert lexical.search('ZX-9917', meta, db) == []
+    note.rmdir()
+    note.write_text(text, encoding='utf-8')
     assert titles(lexical.search('ZX-9917', meta, db), meta) == ['long']
 
 
