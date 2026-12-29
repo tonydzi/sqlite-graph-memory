@@ -143,7 +143,7 @@ def test_crlf_bom_and_line_numbers(tmp_path):
 def test_two_people_of_one_name_are_not_merged(capsys, notes):
     put(notes, 'clients/Mira Solen.md', 'works_at:: [[Kiln]] (valid_from 2020-01-01)\n')
     code, _, answer, err = ask(capsys, notes, 'Mira Solen')
-    assert code == 2 and answer is None
+    assert code == 2 and answer == {'several': ['clients/Mira Solen.md', 'people/Mira Solen.md']}
     assert 'clients/Mira Solen.md' in err and 'people/Mira Solen.md' in err
     code, rels, _, _ = ask(capsys, notes, 'clients/Mira Solen')
     assert code == 0 and 'Mira Solen works_at Kiln' in rels and 'Mira Solen works_at Harbor Lamps' not in rels
