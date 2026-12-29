@@ -280,7 +280,8 @@ def test_exact_word_lane_notices_a_reindex_in_sqlite(two):
     write(notes, 'log-01', 'filler words here. ' * 45 + 'Ticket ZX-9917 closed.')
     index_notes.build_index(notes, lite, encoder=Encoder())
     a = lexical.fingerprint(vec_store.load(lite).meta, lite / lexical.DB_NAME)
-    write(notes, 'log-01', 'filler words here. ' * 45 + 'Ticket QQ-7777 closed.')
+    # Change the size too, in case both writes get the same modification time.
+    write(notes, 'log-01', 'filler words here. ' * 45 + 'Ticket QQ-7777 reopened.')
     index_notes.build_index(notes, lite, encoder=Encoder())
     assert lexical.fingerprint(vec_store.load(lite).meta, lite / lexical.DB_NAME) != a
 
