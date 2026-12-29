@@ -165,12 +165,12 @@ def check_index(index_dir=None):
         left = meta.name if emb.exists() else emb.name
         return FAIL, 'The index is half there: %s is missing.' % left, 'Rebuild it: sgm-index /path/to/your/notes'
     try:
-        import pickle
         import numpy as np
+        from sqlite_graph_memory import vec_store
         raw_meta = meta.read_bytes()
         if not raw_meta:
             return FAIL, 'The index is empty: %s is 0 bytes.' % meta.name, 'Rebuild it: sgm-index /path/to/your/notes'
-        m = pickle.loads(raw_meta)
+        m = vec_store.load_meta_pickle(raw_meta)
         if not isinstance(m, list):
             return FAIL, 'The index is corrupt: %s is not a list.' % meta.name, 'Rebuild it: sgm-index /path/to/your/notes'
         if emb.stat().st_size == 0:
@@ -201,10 +201,10 @@ def check_sqlite():
 
 def _load_meta(index_dir=None):
     """The index's chunk list, or None when there is none to read (check_index says why)."""
-    import pickle
+    from sqlite_graph_memory import vec_store
     try:
         stored = _sqlite_index(_index_dir(index_dir))
-        meta = stored.meta if stored else pickle.loads(
+        meta = stored.meta if stored else vec_store.load_meta_pickle(
             (_index_dir(index_dir) / '_brain_e5_meta.pkl').read_bytes())
         return meta if isinstance(meta, list) and all('path' in m for m in meta) else None
     except Exception:

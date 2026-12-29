@@ -41,7 +41,7 @@ Config (env, all optional):
   SGM_CONFIG_DIR    where that line's once-per-machine marker lives
                     (default: $XDG_CONFIG_HOME or ~/.config, /sqlite-graph-memory)
 """
-import os, re, sys, pickle, datetime, sqlite3, time
+import os, re, sys, datetime, sqlite3, time
 from pathlib import Path
 import numpy as np
 
@@ -255,7 +255,7 @@ def load_index(emb_path=None, meta_path=None):
     emb_path = emb_path or EMB
     rc = _row_check()
     try:
-        meta = pickle.loads(Path(meta_path or META).read_bytes())
+        meta = _vec_store().load_meta_pickle(Path(meta_path or META).read_bytes())
         emb = np.load(emb_path)
     except Exception as e:                    # pickle and numpy raise many types on a half-written file
         raise rc.IndexMismatch('cannot read the index at %s (%s: %s). %s' % (

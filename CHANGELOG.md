@@ -6,6 +6,8 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## v0.3.13 - unreleased
 
+**The default metadata pickle is now opened with the restricted `_PlainUnpickler`.** Thanks @omerdeb (#180): adds `vec_store.load_meta_pickle` and routes every reader of `_brain_e5_meta.pkl` (`brain_ask.load_index`, `index_notes.build_index` / `_existing_index_nonempty`, `doctor.check_index` / `_load_meta`, and `eval/build_gold.indexed_stems`) through it, with tests in `tests/test_restricted_pickle.py` confirming hostile pickles are refused without executing payloads while valid indexes still open.
+
 **New `sgm-who`: people and companies with dates.** `sgm-who <notes_dir> "<name>" [--as-of YYYY-MM-DD]` reads relations such as `works_at:: [[Harbor Lamps]] (valid_from 2025-07-01)` from the text or the frontmatter and sorts them into true on that day, ended, not started, and cannot say. A date that is missing, misspelled, given twice or written behind the bracket is reported and never counted as current. A note that cannot be read is named and the exit code is 2. Reads only; no index, no model. See `docs/people-and-companies.md`.
 
 **`sgm-ask --ab --journal` and `sgm-ab`: which of the two searches had the note you needed.** Opt-in (`--journal` or `SGM_AB_JOURNAL=1`): both lists of an A/B run go into two new tables of `TURNSTATE_DB`, you name the note that answered, and `sgm-ab report` counts. Stores questions, paths and titles, no note text. Tables `turns` and `ab_recall`, and the output without the flag, are unchanged. See `docs/ab-journal.md`.

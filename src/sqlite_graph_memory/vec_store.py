@@ -226,6 +226,11 @@ class _PlainUnpickler(pickle.Unpickler):
                                      'code' % (module, name))
 
 
+def load_meta_pickle(data):
+    """Read a chunk-metadata pickle without allowing imports or code execution."""
+    return _PlainUnpickler(io.BytesIO(data)).load()
+
+
 def _read_files(index_dir):
     """The .npy/.pkl index -> (emb, meta, manifest text). StoreError if it is not safe to copy."""
     import numpy as np
@@ -233,7 +238,7 @@ def _read_files(index_dir):
     emb_path, meta_path = d / '_brain_e5.npy', d / '_brain_e5_meta.pkl'
     try:
         emb = np.load(emb_path)
-        meta = _PlainUnpickler(io.BytesIO(meta_path.read_bytes())).load()
+        meta = load_meta_pickle(meta_path.read_bytes())
     except FileNotFoundError as e:
         raise StoreError('no index to convert: %s is missing. Run sgm-index first.' % e.filename) from e
     except Exception as e:                    # pickle and numpy raise many types on a bad file

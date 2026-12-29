@@ -234,7 +234,7 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
                 else:
                     reading = meta_path
                     try:
-                        old_meta = pickle.loads(meta_path.read_bytes())
+                        old_meta = vec_store.load_meta_pickle(meta_path.read_bytes())
                         reading = emb_path
                         old_emb = np.load(emb_path)
                     except Exception as e:    # a missing file is a normal reason to rebuild
@@ -349,7 +349,7 @@ def _existing_index_nonempty(emb_path, meta_path):
     try:
         if not emb_path.exists() or not meta_path.exists():
             return False
-        meta = pickle.loads(meta_path.read_bytes())
+        meta = vec_store.load_meta_pickle(meta_path.read_bytes())
         emb = np.load(emb_path)
         return (isinstance(meta, list) and len(meta) > 0
                 and getattr(emb, 'ndim', 0) == 2 and emb.shape[0] > 0)
