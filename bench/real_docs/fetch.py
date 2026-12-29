@@ -3,7 +3,7 @@
 
     python bench/real_docs/fetch.py                  # -> bench/real_docs/cache/corpus
     python bench/real_docs/fetch.py --check DIR      # verify a folder you already have, no network
-    python bench/real_docs/fetch.py --record         # maintainers: also write the manifest and tree hash
+    python bench/real_docs/fetch.py --record         # maintainers: write the manifest and missing hashes
 
 Needs git. The pages are read from the git objects of one full commit hash, so git itself
 checks the content, and line-ending or file-name settings of this machine cannot change it.
@@ -13,80 +13,82 @@ the file name as the note id. The flattening rule is named in source.json, so a 
 with another rule is refused.
 """
 import argparse
+import collections
 import json
 import os
 import re
 import subprocess
 import sys
 import tempfile
-import unicodedata
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import real_docs_core as rc  # noqa: E402
 
-LINK_RX = re.compile(r'\[\[([^\[\]|\n]+)(\|[^\[\]\n]+)?\]\]')
-UNSAFE_RX = re.compile(r'[<>:"\\|?*#\[\]\x00-\x1f]')   # not allowed on Windows, or breaks a wikilink
+CODE_RX = re.compile(r'```.*?```|`[^`\n]*`', re.S)
+LINK_RX = re.compile(r'\[\[([^\]\n|#@]+)([^\]\n]*)\]\]')
 
 
-# ------------------------------------------------------------------ flattening rule `path-v1`
-def page_key(path):
-    """Compare page paths without case, `.md`, a leading slash or Unicode composition differences."""
-    s = unicodedata.normalize('NFC', path.strip()).lstrip('/').lower()
-    return s[:-3] if s.endswith('.md') else s
+# ------------------------------------------------------------------ flattening rule `silverbullet-v1`
+def flat_names(paths):
+    """{path without .md: flat name}. A name used once is kept; a repeated one gets its folders in front."""
+    uses = collections.Counter(p.rsplit('/', 1)[-1].lower() for p in paths)
+    names = {p: p.rsplit('/', 1)[-1] if uses[p.rsplit('/', 1)[-1].lower()] == 1 else p.replace('/', ' - ')
+             for p in paths}
+    owner = {}
+    for path, name in names.items():
+        if name.lower() in owner:
+            raise rc.TrackError('two pages would become %r: %r and %r' % (name, owner[name.lower()], path))
+        if '\\' in name:                      # a folder separator on Windows
+            raise rc.TrackError('page name cannot be written safely: %r' % path)
+        owner[name.lower()] = path
+    return names
 
 
-def flat_id(path):
-    """`Guide/Set Up.md` -> `guide--set up`. Lowercase, so files sort the same on every platform."""
-    return page_key(path).replace('/', '--')
+def link_finder(paths):
+    """-> find(page, target): the path a wikilink means, or None.
 
-
-def link_index(paths):
-    """-> {page key: flat id}, plus the bare name of a page wherever only one page has it."""
-    full = {page_key(p): flat_id(p) for p in paths}
-    bare = {}
-    for key, fid in full.items():
-        bare.setdefault(key.rsplit('/', 1)[-1], set()).add(fid)
-    index = {name: next(iter(ids)) for name, ids in bare.items() if len(ids) == 1}
-    index.update(full)
-    return index
-
-
-def rewrite_links(text, index):
-    """Point wikilinks at the flat ids -> (text, links changed). The words a reader sees stay the same.
-
-    A link without a label gets its old target as the label. Links to pages that do not exist,
-    or to a bare name that several pages share, are left alone.
+    Tried in this order: the full path, the path relative to the page, a bare name that only one page has.
     """
-    changed = 0
+    by_path, by_name = {p.lower(): p for p in paths}, collections.defaultdict(list)
+    for p in paths:
+        by_name[p.rsplit('/', 1)[-1].lower()].append(p)
 
-    def one(m):
-        nonlocal changed
-        page, mark, heading = m.group(1).partition('#')
-        fid = index.get(page_key(page)) if page.strip() else None
-        if fid is None or fid == page:
-            return m.group(0)
-        changed += 1
-        return '[[%s%s%s%s]]' % (fid, mark, heading, m.group(2) or '|' + m.group(1))
-    return LINK_RX.sub(one, text), changed
-
-
-def flatten_path_v1(pages):
-    """{path in the repository: text} -> ({file name: text}, links changed). Refuses unsafe or colliding names."""
-    index, out, origin, changed = link_index(pages), {}, {}, 0
-    for path in sorted(pages):
-        name = flat_id(path) + '.md'
-        if UNSAFE_RX.search(name):
-            raise rc.TrackError('page name cannot be used on every platform: %r' % path)
-        if name in out:
-            raise rc.TrackError('two pages would become %s: %r and %r' % (name, origin[name], path))
-        out[name], n = rewrite_links(pages[path], index)
-        origin[name] = path
-        changed += n
-    return out, changed
+    def find(page, target):
+        t = target.strip().lstrip('^/').lower()
+        t = t[:-3] if t.endswith('.md') else t
+        relative = (page.rsplit('/', 1)[0] + '/' + t if '/' in page else t).lower()
+        same_name = by_name.get(t.rsplit('/', 1)[-1], [])
+        return by_path.get(t) or by_path.get(relative) or (same_name[0] if len(same_name) == 1 else None)
+    return find
 
 
-FLATTENERS = {'path-v1': flatten_path_v1}
+def flatten_silverbullet_v1(pages):
+    """{path in the folder: text} -> ({file name: text}, counts). Only link targets outside code change.
+
+    The rule was fixed before any question was written, and the questions name pages by its
+    file names, so it must not change. A new rule needs a new name.
+    """
+    texts = {name[:-3]: text for name, text in pages.items()}
+    paths = sorted(texts)
+    names, find = flat_names(paths), link_finder(paths)
+    counts = {'links_retargeted': 0, 'links_left_alone': 0,
+              'pages_renamed': sum(names[p] != p.rsplit('/', 1)[-1] for p in paths)}
+
+    def relink(page, text):
+        def swap(m):
+            hit = find(page, m.group(1))
+            counts['links_retargeted' if hit else 'links_left_alone'] += 1
+            return '[[%s%s]]' % (names[hit], m.group(2)) if hit else m.group(0)
+        out, at = [], 0
+        for code in CODE_RX.finditer(text):
+            out += [LINK_RX.sub(swap, text[at:code.start()]), code.group(0)]
+            at = code.end()
+        return ''.join(out) + LINK_RX.sub(swap, text[at:])
+    return {names[p] + '.md': relink(p, texts[p]) for p in paths}, counts
+
+
+FLATTENERS = {'silverbullet-v1': flatten_silverbullet_v1}
 
 
 # ------------------------------------------------------------------ git
@@ -116,39 +118,43 @@ def read_blobs(repo_dir, shas):
 
 
 def fetch_pages(src, work):
-    """Fetch exactly one commit and return {path below subdir: text} for its regular .md files."""
+    """Fetch exactly one commit and return {path below the folder: text} for its regular .md files."""
     git(work, 'init', '-q')
-    git(work, 'fetch', '-q', '--depth', '1', '--no-tags', '--', src['repo'], src['commit'])
+    git(work, 'fetch', '-q', '--depth', '1', '--no-tags', '--', src['repository'], src['commit'])
     got = git(work, 'rev-parse', 'FETCH_HEAD^{commit}').decode().strip()
     if got != src['commit']:
         raise rc.TrackError('asked for commit %s, got %s' % (src['commit'], got))
-    base = src['subdir'].strip('/')
+    base = src['folder'].strip('/')
     base = base + '/' if base else ''
     rows = []
     for entry in git(work, 'ls-tree', '-r', '-z', '--full-tree', got).split(b'\0'):
         meta, _, path = entry.partition(b'\t')
         path = path.decode('utf-8')
         # mode 100xxx = regular file: a symlink could point anywhere
-        if meta.startswith(b'100') and path.startswith(base) and path.lower().endswith('.md'):
+        if meta.startswith(b'100') and path.startswith(base) and path.endswith('.md'):
             rows.append((path[len(base):], meta.split()[2].decode()))
     try:
-        return {p: b.decode('utf-8') for (p, _), b in zip(rows, read_blobs(work, [s for _, s in rows]))}
+        # line endings become \n, as when Python reads a text file
+        return {p: b.decode('utf-8').replace('\r\n', '\n').replace('\r', '\n')
+                for (p, _), b in zip(rows, read_blobs(work, [s for _, s in rows]))}
     except UnicodeDecodeError as e:
         raise rc.TrackError('a page is not UTF-8: %s' % e)
 
 
 # ------------------------------------------------------------------ write and verify
-def record(folder, data):
-    """Write manifest.sha256 and the page count and tree hash in source.json from a fresh corpus."""
+def record(folder, data, facts):
+    """Write manifest.sha256 and add missing facts to source.json. A fact already there must agree."""
+    src = rc.load_source(data)
+    report(rc.fact_problems(src, facts))
     files = sorted(Path(folder).iterdir(), key=lambda p: p.name)
     lines = ''.join('%s  %s\n' % (rc.bc.file_sha256(p), p.name) for p in files)
     (Path(data) / 'manifest.sha256').write_bytes(lines.encode('utf-8'))
-    src = dict(rc.load_source(data), pages=len(files), tree_sha256=rc.bc.tree_sha256(folder))
+    src.update(facts)
     (Path(data) / 'source.json').write_bytes((json.dumps(src, ensure_ascii=False, indent=1) + '\n').encode('utf-8'))
 
 
 def build(data, out, recording=False):
-    """Fetch, flatten and verify; `out` appears only when everything matched. -> (pages, links changed)"""
+    """Fetch, flatten and verify; `out` appears only when everything matched. -> facts about the corpus"""
     src, out = rc.load_source(data), Path(out)
     if src['flatten'] not in FLATTENERS:
         raise rc.TrackError('source.json asks for flattening rule %r, this script knows %s'
@@ -161,15 +167,16 @@ def build(data, out, recording=False):
         repo.mkdir(); flat.mkdir()
         pages = fetch_pages(src, repo)
         if not pages:
-            raise rc.TrackError('no .md files under %r at that commit' % src['subdir'])
-        files, changed = FLATTENERS[src['flatten']](pages)
+            raise rc.TrackError('no .md files under %r at that commit' % src['folder'])
+        files, facts = FLATTENERS[src['flatten']](pages)
         for name, text in files.items():
             (flat / name).write_bytes(text.encode('utf-8'))
+        facts = dict(facts, pages=len(files), tree_sha256=rc.bc.tree_sha256(flat))
         if recording:
-            record(flat, data)
-        report(rc.corpus_problems(flat, data))
+            record(flat, data, facts)
+        report(rc.corpus_problems(flat, data) + rc.fact_problems(rc.load_source(data), facts, complete=True))
         flat.rename(out)
-    return len(files), changed
+    return facts
 
 
 def report(problems):
@@ -186,7 +193,7 @@ def main():
     ap.add_argument('--data', default=str(rc.HERE), help='folder with source.json (default: this one)')
     ap.add_argument('--out', help='corpus folder to create (default: <data>/cache/corpus)')
     ap.add_argument('--check', metavar='DIR', help='only verify an existing corpus folder')
-    ap.add_argument('--record', action='store_true', help='write manifest.sha256 and the hashes in source.json')
+    ap.add_argument('--record', action='store_true', help='write manifest.sha256 and any count or hash source.json lacks')
     a = ap.parse_args()
     try:
         if a.check:
@@ -194,11 +201,12 @@ def main():
             print('ok   %s is the recorded corpus' % a.check)
             return 0
         out = Path(a.out) if a.out else Path(a.data) / 'cache' / 'corpus'
-        n, changed = build(a.data, out, a.record)
+        facts = build(a.data, out, a.record)
     except rc.TrackError as e:
         print('FAIL %s' % e)
         return 1
-    print('ok   %d pages, %d links adjusted, %s -> %s' % (n, changed, 'recorded' if a.record else 'verified', out))
+    print('ok   %d pages, %d links retargeted, %s -> %s'
+          % (facts['pages'], facts['links_retargeted'], 'recorded' if a.record else 'verified', out))
     return 0
 
 

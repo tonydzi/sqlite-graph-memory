@@ -50,7 +50,9 @@ def author_table(questions, rows):
 def render(data=rc.HERE):
     """The whole LEADERBOARD.md as text."""
     questions = rc.load_questions(data)
-    src = rc.load_source(data)
+    src, errata = rc.load_source(data), rc.load_errata(data, questions)
+    wrong_key = {e['id'] for e in errata}
+    kept = [q for q in questions if q['id'] not in wrong_key]
     results = [json.loads(p.read_text(encoding='utf-8')) for p in rc.result_files(data)]
     rows = [(r, counts(questions, r['per_question'])) for r in results]
     rows.sort(key=lambda rc_: (-rc_[1]['right'], rc_[0]['system']['name']))
@@ -61,14 +63,21 @@ def render(data=rc.HERE):
              'No row is rerun by CI. The main board is [bench/LEADERBOARD.md](../LEADERBOARD.md).'
              % (src.get('pages', '?'), src['commit'][:8], len(questions), total['answerable'], total['absent']), '',
              '| system | right (of %d) | wrongly refused (of %d) | refused, unanswerable (of %d) '
-             '| right, of answers given | R@5 | faithful quotes | rerun | by |'
-             % (total['answerable'], total['answerable'], total['absent']),
-             '|---|---:|---:|---:|---:|---:|---:|:---:|---|']
+             % (total['answerable'], total['answerable'], total['absent'])
+             + ('| the same without errata (of %d) ' % (total['absent'] - len(errata)) if errata else '')
+             + '| right, of answers given | R@5 | faithful quotes | rerun | by |',
+             '|---|---:|---:|---:|' + ('---:|' if errata else '') + '---:|---:|---:|:---:|---|']
     for r, c in rows:
         s = r['system']
-        lines.append('| [%s](%s) `%s` | %d | %d | %d | %d of %d | %s | %s | self-reported | %s |' % (
-            s['name'], s['url'], s['version'], c['right'], c['wrongly_refused'], c['refused'], c['right'], c['given'],
+        corrected = ' %d |' % counts(kept, r['per_question'])['refused'] if errata else ''
+        lines.append('| [%s](%s) `%s` | %d | %d | %d |%s %d of %d | %s | %s | self-reported | %s |' % (
+            s['name'], s['url'], s['version'], c['right'], c['wrongly_refused'], c['refused'], corrected,
+            c['right'], c['given'],
             share(c['recall@5']), share(r['metrics']['overall']['citation_faithful']), r['submitted_by']))
+    if errata:
+        lines += ['', '## Known mistakes in the answer key', '',
+                  'These questions count as unanswerable, but the pages do answer them. The key stays as it was scored.', '']
+        lines += ['- `%s`, answered by `%s`: %s' % (e['id'], e['answered_by'], e['reason']) for e in errata]
     lines += author_table(questions, rows)
     notes = ['- **%s** — %s' % (r['system']['name'], r['notes']) for r, _ in rows if r.get('notes')]
     if notes:
