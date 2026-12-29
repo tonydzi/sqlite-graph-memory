@@ -4,6 +4,7 @@
     sgm-ask --ab --journal "question"      run both searches and keep both lists (or SGM_AB_JOURNAL=1)
     sgm-ab used <run> "<note>"             the note that answered the question; "none" if none did
     sgm-ab report                          how often each search had that note
+    sgm-ab open                            runs that have no named note yet
     sgm-ab --help | --version
 
 `sgm-ask --ab` alone logs how many notes the graph added (table ab_recall). That says the lists
@@ -169,6 +170,15 @@ def report(db):
             c['only_plain' if path in plain else 'only_graph' if path in graph else 'neither'] += 1
     return c
 
+def open_runs(db):
+    """-> [(run, time, question)] of the runs that have no named note yet."""
+    con = _open(db, 'ro')
+    try:
+        return con.execute('SELECT id, ts, query FROM ab_journal '
+                           'WHERE id NOT IN (SELECT run FROM ab_used) ORDER BY id').fetchall()
+    finally:
+        con.close()
+
 
 def render(c):
     """The counts as text."""
@@ -203,6 +213,10 @@ def main(argv=None):
         if args == ['report']:
             print(render(report(db)))
             return 0
+        if args == ['open']:
+            for run, ts, query in open_runs(db):
+                print('%d  %s  %s' % (run, ts, query))
+            return 0
         if len(args) == 3 and args[0] == 'used' and args[1].isdecimal() and args[2].strip():
             path = used(db, int(args[1]), args[2])
             print('run %s: %s' % (args[1], path or 'no note of either list answered'))
@@ -219,7 +233,7 @@ def main(argv=None):
     except ValueError as e:
         print('sgm-ab: %s' % e, file=sys.stderr)
         return 2
-    print('usage: sgm-ab used <run> "<note>|none"  or  sgm-ab report', file=sys.stderr)
+    print('usage: sgm-ab used <run> "<note>|none"  or  sgm-ab report or sgm-ab open', file=sys.stderr)
     return 2
 
 

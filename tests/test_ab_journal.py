@@ -287,3 +287,18 @@ def test_many_runs_at_once_are_all_kept(tmp_path):
     runs = [subprocess.Popen([sys.executable, '-c', code, str(db)], env=env) for _ in range(6)]
     assert [r.wait() for r in runs] == [0] * 6
     assert ab_journal.report(db)['runs'] == 30
+
+
+def test_open_lists_only_the_runs_without_a_named_note(ask, capsys):
+    ask('--ab', '--journal')
+    ask('--ab', '--journal')
+    assert cli(capsys, 'used', '1', 'none')[0] == 0
+    code, out, _ = cli(capsys, 'open')
+    assert code == 0 and len(out.splitlines()) == 1
+    assert out.startswith('2  ')
+
+
+def test_open_without_a_journal_creates_nothing(tmp_path, monkeypatch, capsys):
+    db = tmp_path / 'turnstate.db'
+    monkeypatch.setenv('TURNSTATE_DB', str(db))
+    assert cli(capsys, 'open')[0] == 1 and not db.exists()
