@@ -38,8 +38,13 @@ from sqlite_graph_memory.closed_notes import closed_info, label
 from sqlite_graph_memory.index_notes import FM_RX, iter_notes, read_strict
 from sqlite_graph_memory.vault_stats import fm_types
 
-# `key:: value`, with or without a list marker. The double colon is what makes it a relation.
-FIELD_RX = re.compile(r'^\s*(?:[-*+]\s+)?([^\W\d][\w -]*?)\s*::\s*(.+)$')
+# The double colon is what makes it a relation; allow common Markdown prefixes and bold keys.
+FIELD_RX = re.compile(
+    r'^\s*(?:>\s*)*(?:(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s+)?)?'
+    r'(?P<bold>\*\*)?(?P<key>[^\W\d][\w -]*?)(?(bold)\*\*)\s*::\s*(?P<value>.+)$')
+INLINE_FIELD_RX = re.compile(
+    r'(?<!\[)\[(?!\[)(?P<key>[^\W\d][\w -]*?)\s*::\s*'
+    r'(?P<value>(?:\[\[[^\]]*\]\]|[^\[\]\n])+)\]')
 FM_KEY_RX = re.compile(r'^([^\W\d][\w -]*?)[ \t]*:(?:[ \t]+(.*))?$')
 # A link and the bracket right behind it. A link inside the bracket may be the superseded_by value.
 LINK_RX = re.compile(r'\[\[([^\]|#]+)[^\]]*\]\](?:[ \t]*\(((?:\[\[[^\]]*\]\]|\[(?!\[)|[^()\[])*)\))?')
@@ -156,8 +161,13 @@ def relations(text):
                 rel['problem'] = 'dates and superseded_by on their own line are not read, put them in the bracket behind the link'
     for n, line in enumerate(body.split('\n'), 1):
         field = FIELD_RX.match(line)
-        if field and field.group(1).lower() not in NOT_RELATIONS:
-            add(field.group(1), field.group(2), n)
+        if field:
+            fields = [field]
+        else:
+            fields = INLINE_FIELD_RX.finditer(line)
+        for field in fields:
+            if field.group('key').lower() not in NOT_RELATIONS:
+                add(field.group('key'), field.group('value'), n)
     return found
 
 
