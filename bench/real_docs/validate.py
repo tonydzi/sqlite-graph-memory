@@ -1,13 +1,15 @@
 # -*- coding: utf-8 -*-
 """validate.py — check the real-docs results. Stdlib only, no model, no network.
 
-    python bench/real_docs/validate.py                 # offline: everything except the quotes
-    python bench/real_docs/validate.py --corpus DIR    # also the pages and every quote
+    python bench/real_docs/validate.py --corpus DIR    # the full check: results, pages and every quote
+    python bench/real_docs/validate.py --offline       # without the pages: everything except the quotes
     python bench/real_docs/validate.py --selftest      # prove that forged results are rejected
 
 Offline it re-derives answers, refusals and recall from the per-question outputs and compares
 hashes and the leaderboard. Whether a quote really stands in its page needs the pages, so an
-offline run says "quotes not checked" and never prints a plain VALID. Neither mode can see
+offline run says "quotes not checked" and never prints a plain VALID. It has to be asked for:
+without --corpus or --offline the script fails, so exit code 0 cannot be mistaken for a full
+check. Neither mode can see
 outputs that were made up as a whole; only a rerun can.
 """
 import argparse
@@ -64,7 +66,9 @@ def check(data, corpus=None):
         problems = rc.corpus_problems(corpus, data)
         if not problems:
             vault = bc.load_vault(corpus)
-            problems = rc.question_problems(rc.load_questions(data), vault)
+            questions = rc.load_questions(data)
+            problems = (rc.question_problems(questions, vault)
+                        + rc.errata_problems(rc.load_errata(data, questions), vault))
         for p in problems[:20]:
             print('FAIL %s' % p)
         if problems:
@@ -150,11 +154,15 @@ def main():
     rc.utf8_output()
     ap = argparse.ArgumentParser(description=__doc__.split('\n')[0])
     ap.add_argument('--data', default=str(rc.HERE), help='folder with questions.jsonl and results/ (default: this one)')
-    ap.add_argument('--corpus', metavar='DIR', help='flat corpus folder made by fetch.py; turns the quote check on')
-    ap.add_argument('--selftest', action='store_true')
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--corpus', metavar='DIR', help='the full check, against the corpus folder made by fetch.py')
+    mode.add_argument('--offline', action='store_true', help='check without the pages; the quotes stay unchecked')
+    mode.add_argument('--selftest', action='store_true', help='prove that forged results are rejected')
     a = ap.parse_args()
     if a.selftest:
         return selftest()
+    if a.corpus == '':
+        ap.error('--corpus needs a folder')
     try:
         return check(a.data, a.corpus)
     except rc.TrackError as e:

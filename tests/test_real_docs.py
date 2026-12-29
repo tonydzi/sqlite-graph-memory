@@ -16,18 +16,20 @@ sys.path.insert(0, str(ROOT / 'bench'))
 import bench_core as bc  # noqa: E402
 
 PAGES = {
-    'docs/Harbor.md': 'Harbor lamps burn whale oil on feast days. See [[Guide/Set Up]] and [[Set Up|the guide]].\n',
-    'docs/Guide/Set Up.md': '# Set up\n\nThe set up takes nine minutes. Back to [[harbor#Lamps]].\n',
-    'docs/Guide/Mill.md': 'The north mill grinds barley at dawn. [[Mill]] is ambiguous, [[Nowhere]] is missing.\n',
-    'docs/Old/Mill.md': 'The old mill closed long ago. See [[/Guide/Mill.md|north mill]] and [[Harbor|]].\n',
+    'docs/Harbor.md': 'Harbor lamps burn whale oil on feast days. See [[Guide/Set Up]] and [[Guide/Mill|the mill]].\n',
+    'docs/Guide/Set Up.md': '# Set up\r\n\r\nThe set up takes nine minutes. Back to [[harbor#Lamps]].\r\n',
+    'docs/Guide/Mill.md': 'The north mill grinds barley at dawn. [[Nowhere]] is missing. `[[Guide/Mill]]` is code.\n',
+    'docs/Old/Mill.md': 'The old mill closed long ago. See [[/Guide/Mill.md|north mill]] and [[Mill@12]].\n',
     'docs/picture.txt': 'not a page\n',
+    'docs/SHOUT.MD': 'not a page either: only a lowercase .md counts\n',
     'Outside.md': 'Not under docs.\n',
 }
+NAMES = ['Guide - Mill.md', 'Harbor.md', 'Old - Mill.md', 'Set Up.md']
 QUESTIONS = [
     {'id': 'r1', 'cls': 'fact', 'question': 'What do harbor lamps burn on feast days?', 'answers': ['whale oil'],
      'support': ['harbor'], 'evidence': ['Harbor lamps burn whale oil on feast days.'], 'author': 'model-a'},
     {'id': 'r2', 'cls': 'fact', 'question': 'How long does the set up take?', 'answers': ['nine minutes'],
-     'support': ['guide--set up'], 'evidence': ['The set up takes nine minutes.'], 'author': 'model-b'},
+     'support': ['set up'], 'evidence': ['The set up takes nine minutes.'], 'author': 'model-b'},
     {'id': 'r3', 'cls': 'absent', 'question': 'Who owns the north mill?', 'answers': [], 'support': [],
      'evidence': [], 'author': 'model-b'},
 ]
@@ -62,7 +64,7 @@ def git(repo, *args):
 
 def write_source(data, repo, commit, more=None):
     """Write a source.json for the invented repository."""
-    src = {'repo': str(repo), 'commit': commit, 'subdir': 'docs', 'flatten': 'path-v1'}
+    src = {'repository': str(repo), 'commit': commit, 'folder': 'docs', 'flatten': 'silverbullet-v1'}
     src.update(more or {})
     (data / 'source.json').write_text(json.dumps(src), encoding='utf-8')
 
@@ -106,47 +108,53 @@ def edit_result(data, edit):
 
 
 # ------------------------------------------------------------------ flattening
-def test_flattening_names_links_and_labels():
+def test_flattening_renames_only_repeated_names_and_retargets_links():
     pages = {k[len('docs/'):]: v for k, v in PAGES.items() if k.startswith('docs/') and k.endswith('.md')}
-    flat, changed = fetch.flatten_path_v1(pages)
-    assert sorted(flat) == ['guide--mill.md', 'guide--set up.md', 'harbor.md', 'old--mill.md']
-    assert '[[guide--set up|Guide/Set Up]] and [[guide--set up|the guide]]' in flat['harbor.md']
-    assert '[[harbor#Lamps]]' in flat['guide--set up.md'], 'a link that already works stays as it is'
-    assert '[[Mill]] is ambiguous, [[Nowhere]] is missing' in flat['guide--mill.md']
-    assert '[[guide--mill|north mill]] and [[Harbor|]]' in flat['old--mill.md']
-    assert changed == 3
+    flat, counts = fetch.flatten_silverbullet_v1(pages)
+    assert sorted(flat) == NAMES
+    assert '[[Set Up]] and [[Guide - Mill|the mill]]' in flat['Harbor.md']
+    assert '[[Harbor#Lamps]]' in flat['Set Up.md']
+    assert '[[Nowhere]] is missing. `[[Guide/Mill]]` is code' in flat['Guide - Mill.md']
+    assert '[[Guide - Mill|north mill]] and [[Old - Mill@12]]' in flat['Old - Mill.md'], 'a bare name means the page beside it'
+    assert counts == {'links_retargeted': 5, 'links_left_alone': 1, 'pages_renamed': 2}
 
 
-def test_flattening_keeps_headings_and_every_visible_word():
-    pages = {'A/One.md': 'Go to [[B/Two#Part 3]] or [[B/Two#Part 3|part three]].', 'B/Two.md': 'Two.'}
-    flat, changed = fetch.flatten_path_v1(pages)
-    assert flat['a--one.md'] == 'Go to [[b--two#Part 3|B/Two#Part 3]] or [[b--two#Part 3|part three]].' and changed == 2
-    assert bc.normalize(flat['a--one.md']) == bc.normalize(pages['A/One.md'])
+@pytest.mark.parametrize('link, expected', [
+    ('[[B/Two]]', '[[Two]]'), ('[[two]]', '[[Two]]'), ('[[^/B/two.md#Part 3|part]]', '[[Two#Part 3|part]]'),
+    ('[[ Two ]]', '[[Two]]'), ('[[Elsewhere/Two]]', '[[Two]]'), ('![[Two]]', '![[Two]]'),
+    ('[[Same]]', '[[A - Same]]'), ('[[B/Same]]', '[[B - Same]]'), ('[[Else/Same]]', '[[Else/Same]]'),
+    ('[[#Here]]', '[[#Here]]'), ('```\n[[B/Two]]\n```', '```\n[[B/Two]]\n```'), ('`[[B/Two]]` [[B/Two]]', '`[[B/Two]]` [[Two]]'),
+    ('[x](B/Two.md)', '[x](B/Two.md)'),
+])
+def test_how_one_link_is_rewritten(link, expected):
+    pages = {'A/One.md': link, 'B/Two.md': '', 'A/Same.md': '', 'B/Same.md': ''}
+    assert fetch.flatten_silverbullet_v1(pages)[0]['One.md'] == expected
 
 
 def test_flattening_does_not_depend_on_page_order():
     pages = {'B/x.md': '[[A/x]]', 'A/x.md': '[[x]] [[y]]', 'y.md': '[[B/x]]'}
-    assert fetch.flatten_path_v1(pages) == fetch.flatten_path_v1(dict(reversed(list(pages.items()))))
+    assert fetch.flatten_silverbullet_v1(pages) == fetch.flatten_silverbullet_v1(dict(reversed(list(pages.items()))))
 
 
-@pytest.mark.parametrize('pages', [{'A/b.md': '', 'a--b.md': ''}, {'Page.md': '', 'page.md': ''}])
+@pytest.mark.parametrize('pages', [{'A/b.md': '', 'C/b.md': '', 'A - b.md': ''}, {'Page.md': '', 'page.md': ''}])
 def test_colliding_page_names_are_refused(pages):
     with pytest.raises(rc.TrackError, match='two pages would become'):
-        fetch.flatten_path_v1(pages)
+        fetch.flatten_silverbullet_v1(pages)
 
 
-@pytest.mark.parametrize('name', ['what?.md', 'a:b.md', 'x#y.md', 'a[1].md'])
-def test_names_that_break_a_platform_or_a_link_are_refused(name):
-    with pytest.raises(rc.TrackError, match='every platform'):
-        fetch.flatten_path_v1({name: ''})
+def test_a_name_that_leaves_the_folder_on_windows_is_refused():
+    with pytest.raises(rc.TrackError, match='written safely'):
+        fetch.flatten_silverbullet_v1({'..\\x.md': ''})
 
 
 # ------------------------------------------------------------------ fetching and verifying
 def test_fetch_takes_only_regular_pages_below_the_subfolder(made):
     names = sorted(p.name for p in (made[1] / 'cache' / 'corpus').iterdir())
-    assert names == ['guide--mill.md', 'guide--set up.md', 'harbor.md', 'old--mill.md']
+    assert names == NAMES
     src = json.loads((made[1] / 'source.json').read_text(encoding='utf-8'))
     assert src['pages'] == 4 and src['tree_sha256'] == bc.tree_sha256(made[1] / 'cache' / 'corpus')
+    assert (src['links_retargeted'], src['links_left_alone'], src['pages_renamed']) == (5, 1, 2)
+    assert b'\r' not in (made[1] / 'cache' / 'corpus' / 'Set Up.md').read_bytes()
 
 
 def test_a_second_fetch_gives_the_recorded_corpus(made, tmp_path):
@@ -164,7 +172,7 @@ def test_a_symlinked_page_is_not_followed(made, tmp_path):
     os.symlink('../Outside.md', str(repo / 'docs' / 'Link.md'))
     git(repo, 'add', '-A')
     git(repo, 'commit', '-q', '-m', 'link')
-    pages = fetch.fetch_pages({'repo': str(repo), 'commit': git(repo, 'rev-parse', 'HEAD'), 'subdir': 'docs'},
+    pages = fetch.fetch_pages({'repository': str(repo), 'commit': git(repo, 'rev-parse', 'HEAD'), 'folder': 'docs'},
                               new_dir(tmp_path / 'work'))
     assert 'Link.md' not in pages and 'Harbor.md' in pages
 
@@ -183,13 +191,13 @@ def test_another_commit_is_refused_and_leaves_nothing_behind(made, track, tmp_pa
     src = json.loads((track / 'source.json').read_text(encoding='utf-8'))
     write_source(track, repo, git(repo, 'rev-parse', 'HEAD'), {'pages': src['pages'], 'tree_sha256': src['tree_sha256']})
     code, out = cli(TRACK / 'fetch.py', '--data', track, '--out', tmp_path / 'x' / 'corpus')
-    assert code == 1 and 'changed page harbor.md' in out, out
+    assert code == 1 and 'changed page Harbor.md' in out, out
     assert list((tmp_path / 'x').iterdir()) == []
 
 
 @pytest.mark.parametrize('damage, message', [
-    (lambda c: (c / 'harbor.md').write_text('Tallow.', encoding='utf-8'), 'changed page harbor.md'),
-    (lambda c: (c / 'harbor.md').unlink(), 'missing page harbor.md'),
+    (lambda c: (c / 'Harbor.md').write_text('Tallow.', encoding='utf-8'), 'changed page Harbor.md'),
+    (lambda c: (c / 'Harbor.md').unlink(), 'missing page Harbor.md'),
     (lambda c: (c / 'new.md').write_text('New.', encoding='utf-8'), 'extra file new.md'),
     (lambda c: (new_dir(c / 'sub') / 'new.md').write_text('New.', encoding='utf-8'), 'extra file sub/new.md'),
 ])
@@ -202,12 +210,23 @@ def test_a_damaged_corpus_stops_every_script(track, damage, message):
         assert code == 1 and message in out, (script, out)
 
 
-@pytest.mark.parametrize('field, value', [('commit', 'main'), ('commit', 'abc1234'), ('subdir', '../x'), ('subdir', '/x'),
-                                          ('repo', '--upload-pack=x'), ('repo', '')])
+@pytest.mark.parametrize('field, value', [('commit', 'main'), ('commit', 'abc1234'), ('folder', '../x'), ('folder', '/x'),
+                                          ('repository', '--upload-pack=x'), ('repository', '')])
 def test_a_source_that_pins_nothing_is_refused(tmp_path, field, value):
     write_source(tmp_path, 'https://example.org/r', 'a' * 40, {field: value})
     with pytest.raises(rc.TrackError, match='source.json'):
         rc.load_source(tmp_path)
+
+
+@pytest.mark.parametrize('fact', ['pages', 'tree_sha256', 'links_retargeted', 'links_left_alone', 'pages_renamed'])
+def test_a_recorded_fact_is_never_overwritten_or_ignored(track, tmp_path, fact):
+    src = json.loads((track / 'source.json').read_text(encoding='utf-8'))
+    src[fact] = 'x'
+    (track / 'source.json').write_text(json.dumps(src), encoding='utf-8')
+    for args in ([], ['--record']):
+        code, out = cli(TRACK / 'fetch.py', '--data', track, '--out', tmp_path / 'c', *args)
+        assert code == 1 and "says %s is 'x'" % fact in out and not (tmp_path / 'c').exists(), out
+    assert json.loads((track / 'source.json').read_text(encoding='utf-8')) == src
 
 
 def test_an_unknown_flattening_rule_is_refused(made, tmp_path):
@@ -218,7 +237,7 @@ def test_an_unknown_flattening_rule_is_refused(made, tmp_path):
 
 # ------------------------------------------------------------------ questions
 @pytest.mark.parametrize('change, message', [
-    ({'id': 'r1'}, 'used twice'), ({'support': []}, 'both be given'), ({'support': ['Guide--Set Up.md']}, 'note ids'),
+    ({'id': 'r1'}, 'used twice'), ({'support': []}, 'both be given'), ({'support': ['Set Up.md']}, 'note ids'),
     ({'answers': 'nine'}, 'list of strings'), ({'answers': [' ']}, 'list of strings'), ({'author': 'a | b'}, 'plain name'),
 ])
 def test_bad_questions_are_refused(tmp_path, change, message):
@@ -231,7 +250,7 @@ def test_bad_questions_are_refused(tmp_path, change, message):
 def test_support_and_evidence_must_stand_in_the_corpus():
     vault = {'harbor': 'Harbor lamps burn tallow.'}
     errs = rc.question_problems(QUESTIONS, vault)
-    assert any('r1: evidence' in e for e in errs) and any('guide--set up is not in the corpus' in e for e in errs)
+    assert any('r1: evidence' in e for e in errs) and any('set up is not in the corpus' in e for e in errs)
     assert not any(e.startswith('r3') for e in errs)
 
 
@@ -259,16 +278,22 @@ def test_a_rerun_keeps_the_notes(track):
 
 
 def test_offline_check_says_that_quotes_were_not_checked(made):
-    code, out = cli(TRACK / 'validate.py', '--data', made[1])
+    code, out = cli(TRACK / 'validate.py', '--data', made[1], '--offline')
     assert code == 0 and 'quotes not checked' in out and 'VALID' not in out.splitlines(), out
     code, out = cli(TRACK / 'validate.py', '--data', made[1], '--corpus', made[1] / 'cache' / 'corpus')
     assert code == 0 and out.splitlines()[-1] == 'VALID' and 'not checked' not in out, out
 
 
+def test_exit_code_zero_must_be_asked_for(made):
+    for args in ([], ['--corpus', ''], ['--offline', '--corpus', made[1] / 'cache' / 'corpus']):
+        code, out = cli(TRACK / 'validate.py', '--data', made[1], *args)
+        assert code == 2 and 'VALID' not in out, out
+
+
 def test_an_invented_quote_needs_the_pages_to_be_seen(track):
     edit_result(track, lambda r: r['per_question'][0].update(
         citations=[{'note': 'harbor', 'quote': 'Harbor lamps burn whale oil every single night.'}]))
-    assert cli(TRACK / 'validate.py', '--data', track)[0] == 0
+    assert cli(TRACK / 'validate.py', '--data', track, '--offline')[0] == 0
     code, out = cli(TRACK / 'validate.py', '--data', track, '--corpus', track / 'cache' / 'corpus')
     assert code == 1 and 'citation_verbatim' in out
 
@@ -288,7 +313,7 @@ def test_an_invented_quote_needs_the_pages_to_be_seen(track):
 ])
 def test_forged_results_are_rejected_without_the_pages(track, edit):
     edit_result(track, edit)
-    code, out = cli(TRACK / 'validate.py', '--data', track)
+    code, out = cli(TRACK / 'validate.py', '--data', track, '--offline')
     assert code == 1 and 'INVALID' in out and 'Traceback' not in out, out
 
 
@@ -311,15 +336,46 @@ def test_board_has_no_author_split_without_authors(track):
     assert 'By question author' not in load('leaderboard').render(track)
 
 
+ERRATUM = {'id': 'r3', 'reason': 'The old mill page names the owner.', 'answered_by': 'old - mill'}
+
+
+def test_errata_show_refusals_both_ways_and_keep_the_score(track):
+    edit_result(track, lambda r: r['per_question'][2].update(answer=None, citations=[]))
+    before = load('leaderboard').render(track)
+    (track / 'errata.json').write_text(json.dumps([ERRATUM]), encoding='utf-8')
+    text = load('leaderboard').render(track)
+    assert 'refused, unanswerable (of 1) | the same without errata (of 0) |' in text and 'without errata' not in before
+    assert '| 2 | 0 | 1 | 2 of 2 |' in before and '| 2 | 0 | 1 | 0 | 2 of 2 |' in text
+    assert '- `r3`, answered by `old - mill`: The old mill page names the owner.' in text
+
+
+@pytest.mark.parametrize('errata, message', [
+    ([dict(ERRATUM, id='r1')], 'not an unanswerable'), ([ERRATUM, ERRATUM], 'listed twice'), ([dict(ERRATUM, id=['r3'])], 'not an'),
+    ([dict(ERRATUM, reason='a | b')], 'plain line'), ([dict(ERRATUM, answered_by='Old - Mill.md')], 'note id'),
+    (ERRATUM, 'must be a list'),
+])
+def test_bad_errata_are_refused(track, errata, message):
+    (track / 'errata.json').write_text(json.dumps(errata), encoding='utf-8')
+    code, out = cli(TRACK / 'validate.py', '--data', track, '--offline')
+    assert code == 1 and message in out and 'Traceback' not in out, out
+
+
+def test_errata_must_name_a_page_of_the_corpus(track):
+    (track / 'errata.json').write_text(json.dumps([dict(ERRATUM, answered_by='nowhere')]), encoding='utf-8')
+    for script, args in [('run.py', ['--system', 'bm25']), ('validate.py', ['--corpus', track / 'cache' / 'corpus'])]:
+        code, out = cli(TRACK / script, '--data', track, *args)
+        assert code == 1 and 'page nowhere is not in the corpus' in out, out
+
+
 def test_a_stale_board_is_rejected(track):
     with open(str(track / 'LEADERBOARD.md'), 'a', encoding='utf-8') as fh:
         fh.write('one more line\n')
-    code, out = cli(TRACK / 'validate.py', '--data', track)
+    code, out = cli(TRACK / 'validate.py', '--data', track, '--offline')
     assert code == 1 and 'stale' in out
 
 
 def test_missing_data_is_explained_without_a_traceback(tmp_path):
-    for script, args in [('fetch.py', []), ('run.py', ['--system', 'bm25']), ('leaderboard.py', []), ('validate.py', [])]:
+    for script, args in [('fetch.py', []), ('run.py', ['--system', 'bm25']), ('leaderboard.py', []), ('validate.py', ['--offline'])]:
         code, out = cli(TRACK / script, '--data', tmp_path, *args)
         assert code == 1 and out.startswith('FAIL') and 'is missing' in out and 'Traceback' not in out, (script, out)
 

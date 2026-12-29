@@ -7,9 +7,10 @@ schema name and LEADERBOARD.md live in this folder.
 
 A data folder (this one by default, `--data DIR` for another) holds:
 
-    source.json       repository, full commit hash, subfolder, flattening rule, page count, tree hash
+    source.json       repository, full commit hash, folder, flattening rule, counts, tree hash
     manifest.sha256   one `<sha256>  <file name>` line per flattened page
     questions.jsonl   same fields as bench/questions.jsonl, plus an optional `author`
+    errata.json       optional: known mistakes in the answer key, which stays as it was scored
     results/          one JSON file per system
 """
 import copy
@@ -28,6 +29,7 @@ import bench_core as bc  # noqa: E402
 SCHEMA = 'memory-bench/real-docs-result@1'
 QUOTE_METRICS = ('citation_verbatim', 'citation_faithful')   # the only two that need the pages
 AUTHOR_RX = re.compile(r'[A-Za-z0-9][A-Za-z0-9 ._-]{0,39}')
+UNSAFE_CELL_RX = re.compile('[|`<>\\\\\x00-\x1f\x7f\u2028\u2029]')   # the rule bench_core has for notes
 
 
 class TrackError(Exception):
@@ -67,15 +69,15 @@ def load_source(data):
         raise TrackError('source.json is not JSON (%s)' % e)
     if not isinstance(src, dict):
         raise TrackError('source.json must be a JSON object')
-    for key in ('repo', 'commit', 'subdir', 'flatten'):
+    for key in ('repository', 'commit', 'folder', 'flatten'):
         if not isinstance(src.get(key), str):
             raise TrackError('source.json: %s must be a string' % key)
     if not re.fullmatch(r'[0-9a-f]{40}', src['commit']):
         raise TrackError('source.json: commit must be the full 40-character hash')
-    if not src['repo'] or src['repo'].startswith('-'):
-        raise TrackError('source.json: repo must be a URL or a path')
-    if src['subdir'].startswith('/') or '..' in src['subdir'].split('/'):
-        raise TrackError('source.json: subdir must stay inside the repository')
+    if not src['repository'] or src['repository'].startswith('-'):
+        raise TrackError('source.json: repository must be a URL or a path')
+    if src['folder'].startswith('/') or '..' in src['folder'].split('/'):
+        raise TrackError('source.json: folder must stay inside the repository')
     return src
 
 
@@ -88,6 +90,12 @@ def load_manifest(data):
             raise TrackError('manifest.sha256: bad or repeated line %r' % line[:80])
         out[m.group(2)] = m.group(1)
     return out
+
+
+def fact_problems(src, facts, complete=False):
+    """-> counts and hashes of a fresh corpus that source.json contradicts, or lacks if `complete`."""
+    return ['source.json says %s is %r, this corpus has %r' % (k, src.get(k), v) for k, v in sorted(facts.items())
+            if (complete or k in src) and src.get(k) != v]
 
 
 def corpus_problems(corpus, data):
@@ -135,6 +143,38 @@ def load_questions(data):
     if not qs:
         raise TrackError('questions.jsonl holds no questions')
     return qs
+
+
+def load_errata(data, questions):
+    """errata.json, or [] without one: unanswerable questions that the pages do answer.
+
+    The questions stay as they were scored; the board shows refusals with and without these.
+    """
+    path = Path(data) / 'errata.json'
+    if not path.exists():
+        return []
+    try:
+        errata = json.loads(read_text(path))
+    except ValueError as e:
+        raise TrackError('errata.json is not JSON (%s)' % e)
+    absent, seen = {q['id'] for q in questions if not q['answers']}, set()
+    if not isinstance(errata, list) or not all(isinstance(e, dict) for e in errata):
+        raise TrackError('errata.json must be a list of objects')
+    for e in errata:
+        if not isinstance(e.get('id'), str) or e['id'] not in absent or e['id'] in seen:
+            raise TrackError('errata.json: %r is not an unanswerable question, or is listed twice' % (e.get('id'),))
+        seen.add(e['id'])
+        if not isinstance(e.get('reason'), str) or not e['reason'].strip() or UNSAFE_CELL_RX.search(e['reason']):
+            raise TrackError('errata.json: %s: reason must be one plain line' % e['id'])
+        if not isinstance(e.get('answered_by'), str) or e['answered_by'] != bc.note_id(e['answered_by']):
+            raise TrackError('errata.json: %s: answered_by must be a note id (lowercase, no .md)' % e['id'])
+    return errata
+
+
+def errata_problems(errata, vault):
+    """-> errata that name a page the corpus does not have."""
+    return ['errata.json: %s: page %s is not in the corpus' % (e['id'], e['answered_by'])
+            for e in errata if e['answered_by'] not in vault]
 
 
 def question_problems(questions, vault):

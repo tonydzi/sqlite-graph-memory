@@ -85,7 +85,8 @@ def main():
         questions = rc.load_questions(data)
         problems = rc.corpus_problems(corpus, data)
         vault = bc.load_vault(corpus) if not problems else {}
-        problems = problems or rc.question_problems(questions, vault)
+        problems = problems or (rc.question_problems(questions, vault)
+                                + rc.errata_problems(rc.load_errata(data, questions), vault))
         if problems:
             raise rc.TrackError('\n  '.join(['corpus or questions do not match:'] + problems[:20]))
     except rc.TrackError as e:
