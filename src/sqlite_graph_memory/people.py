@@ -310,6 +310,11 @@ def main(argv=None):
             print(json.dumps({'answer': answer, 'unread': [list(u) for u in notes.unread]},
                              ensure_ascii=False, indent=2))
         return 2
+    if answer and answer['note']:
+        others = sorted(set(notes.alias.get(norm(a.name), ())) - {answer['note']})
+        if others:
+            print('sgm-who: using %s. "%s" is also an alias in %s'
+                  % (answer['note'], a.name, ', '.join(others)), file=sys.stderr)
     if a.json:
         print(json.dumps({'answer': answer, 'unread': [list(u) for u in notes.unread]},
                          ensure_ascii=False, indent=2))
