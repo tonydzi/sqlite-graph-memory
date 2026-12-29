@@ -28,7 +28,9 @@ works_at:
 ```
 
 - In the text it is `key:: [[note]] (dates)`, in the frontmatter `key: "[[note]] (dates)"` or a
-  list. The key is any word you like: `works_at`, `owns`, `client_of`.
+  list. Body relations may start after a blockquote, numbered or bulleted list marker, or task
+  marker, and the key may be bold. Use `[key:: [[note]] (dates)]` for a relation inside a sentence.
+  The key is any word you like: `works_at`, `owns`, `client_of`.
 - Dates are `YYYY-MM-DD`. `valid_to` is the first day on which it is no longer true.
 - Each link has its own bracket. A target without a note of its own is fine.
 
@@ -107,9 +109,9 @@ the answer is still printed, and code 2 tells you it may lack something.
 - It knows when something was true, not when you wrote it down.
 - Year or month alone (`2025-07`) is not understood and lands under "cannot say". So does a relation
   with the same date field twice, or with a year or another date behind the bracket.
-- The line must start with the key, after a `-`, `*` or `+` at most. A quoted line (`> works_at:: ...`),
-  a numbered or task list, a bold key and `[works_at:: [[X]]]` inside a sentence are not read, and
-  nothing says so.
+- A body relation must be on one line: either a line-start field (with the optional Markdown
+  prefixes above) or a square-bracketed inline field. Unbracketed fields in the middle of prose
+  and multiline fields are not read.
 - Dates and `superseded_by` on lines of their own in a nested YAML list are not read; every relation
   under that key then says so and lands under "cannot say".
 - `sgm-ask` does not use these dates.
