@@ -227,6 +227,21 @@ def _superseded_links_in(path):
 # (eval/run_eval.py) runs THE SAME CODE the agent runs, instead of a re-implementation
 # that quietly drifts from it. main() below is a CLI over them.
 
+class _IndexMeta(list):
+    """Keep the folder passed to sgm-index with its rows, without changing the on-disk chunks."""
+
+    def __init__(self, rows, manifest):
+        super().__init__(rows)
+        if isinstance(manifest, str):  # SQLite holds the manifest as JSON text
+            import json
+            try:
+                manifest = json.loads(manifest)
+            except ValueError:
+                manifest = None
+        root = manifest.get('vault_root') if isinstance(manifest, dict) else None
+        self.vault_root = root if isinstance(root, str) else ''
+
+
 def load_index(emb_path=None, meta_path=None):
     """-> (embedding matrix, meta list). Defaults to the index BRAIN_INDEX_DIR points at.
 
@@ -236,7 +251,7 @@ def load_index(emb_path=None, meta_path=None):
     and vec_store.StoreError when the SQLite file cannot be used."""
     if emb_path is None and meta_path is None and _vec_store().exists(INDEX_DIR):
         stored = _vec_store().load(INDEX_DIR)
-        return stored.emb, stored.meta
+        return stored.emb, _IndexMeta(stored.meta, stored.manifest)
     emb_path = emb_path or EMB
     rc = _row_check()
     try:
@@ -253,7 +268,7 @@ def load_index(emb_path=None, meta_path=None):
     if why:
         raise rc.IndexMismatch('the index at %s does not fit together: %s. Answers from it could '
                                'name the wrong notes. %s' % (emb_path, why, rc.FIX))
-    return emb, meta
+    return emb, _IndexMeta(meta, manifest)
 
 
 def index_file():
@@ -375,17 +390,8 @@ class _BasenameIndex(dict):
 
 
 def vault_root(meta):
-    """Common directory prefix of every chunk path in `meta`, computed once per index."""
-    paths = [Path(m['path']).as_posix() for m in meta]
-    try:
-        root = os.path.commonpath(paths) if len(paths) > 1 else ''
-    except ValueError:
-        root = ''
-    if root and any(p == root for p in paths):
-        root = Path(root).parent.as_posix()
-        if root == '.':
-            root = ''
-    return root
+    """Only the indexed folder is a known root. Every note might be in one subfolder."""
+    return getattr(meta, 'vault_root', '')
 
 
 def index_by_basename(meta):
@@ -419,12 +425,23 @@ def _resolve_target_chunks(tgt, by_base, meta, root=None):
     exact, suffix_matches = [], []
     suffix = '/' + norm
     for j in cands:
-        p = Path(meta[j]['path']).with_suffix('').as_posix()
-        rel = p[len(root):].lstrip('/').lower() if (root and p.startswith(root)) else p.lstrip('/').lower()
-        if rel == norm or p.lstrip('/').lower() == norm:
+        path = Path(meta[j]['path']).with_suffix('')
+        relative = path
+        if root:
+            try:
+                relative = path.relative_to(root)
+            except ValueError:
+                continue
+        if relative.as_posix().lstrip('/').lower() == norm:
             exact.append(j)
-        elif ('/' + rel).endswith(suffix) or ('/' + p.lower()).endswith(suffix):
+        elif ('/' + path.as_posix().lower()).endswith(suffix):
             suffix_matches.append(j)
+    if not root and not exact and len(suffix_matches) > 1:
+        # Older indexes did not record the vault. Prefer the shortest matching
+        # suffix path, keeping all its chunks and ties for similarity ranking.
+        depths = {j: len(Path(meta[j]['path']).parts) for j in suffix_matches}
+        shortest = min(depths.values())
+        return [j for j in suffix_matches if depths[j] == shortest]
     return exact if exact else suffix_matches
 
 

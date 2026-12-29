@@ -319,7 +319,8 @@ def build_index(notes_dir, out_dir=None, encoder=None, full=False):
         return {'chunks': 0, 'files': 0, 'new_texts': 0, 'skipped': len(notes),
                 'kept_existing': kept}
 
-    manifest = {'settings': settings, 'files': current_files}
+    # The same notes can be indexed from a parent folder without re-embedding any of them.
+    manifest = {'settings': settings, 'files': current_files, 'vault_root': notes_dir.as_posix()}
     if stored:
         vec_store.update(out_dir, stored, kept_mask, new_emb, new_meta, json.dumps(manifest, indent=2))
     else:
