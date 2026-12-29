@@ -140,6 +140,25 @@ def test_crlf_bom_and_line_numbers(tmp_path):
     assert why == '' and people.relations(text)[0]['line'] == 5
 
 
+def test_file_name_wins_but_other_notes_with_that_alias_are_named(capsys, tmp_path):
+    put(tmp_path, 'Mira.md', '---\naliases: [Mira]\n---\n')
+    put(tmp_path, 'people/Mira Solen.md', '---\naliases: [Mira, MIRA]\n---\n')
+    put(tmp_path, 'clients/Mira Vale.md', '---\naliases: [mira]\n---\n')
+    code, _, answer, err = ask(capsys, tmp_path, 'Mira')
+    assert code == 0 and answer['note'] == 'Mira.md'
+    assert 'alias' in err and 'clients/Mira Vale.md' in err
+    assert err.count('people/Mira Solen.md') == 1
+    assert err.count('Mira.md') == 1
+
+
+def test_an_alias_on_the_same_note_needs_no_warning(capsys, tmp_path):
+    put(tmp_path, 'Mira.md', '---\naliases: [Mira, Mira S]\n---\n')
+    for name in ('Mira', 'Mira S'):
+        code, _, answer, err = ask(capsys, tmp_path, name)
+        assert code == 0 and answer['note'] == 'Mira.md'
+        assert err == ''
+
+
 def test_two_people_of_one_name_are_not_merged(capsys, notes):
     put(notes, 'clients/Mira Solen.md', 'works_at:: [[Kiln]] (valid_from 2020-01-01)\n')
     code, _, answer, err = ask(capsys, notes, 'Mira Solen')

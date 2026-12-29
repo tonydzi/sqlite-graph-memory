@@ -307,6 +307,11 @@ def main(argv=None):
         print('sgm-who: %d notes fit "%s", ask for one of them as folder/name: %s'
               % (len(answer['several']), a.name, ', '.join(answer['several'])), file=sys.stderr)
         return 2
+    if answer and answer['note']:
+        others = sorted(set(notes.alias.get(norm(a.name), ())) - {answer['note']})
+        if others:
+            print('sgm-who: using %s. "%s" is also an alias in %s'
+                  % (answer['note'], a.name, ', '.join(others)), file=sys.stderr)
     if a.json:
         print(json.dumps({'answer': answer, 'unread': [list(u) for u in notes.unread]},
                          ensure_ascii=False, indent=2))
