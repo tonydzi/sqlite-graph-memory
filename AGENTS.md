@@ -21,6 +21,10 @@ graph database, no ETL, no entity-extraction pass.
   them, and logs the delta to SQLite.
 - `lexical.py` (`--lex`) and `closed_notes.py` (`--current`): two opt-in orderings, off by default,
   each with a page in `docs/`. A failure in either leaves recall as it was.
+- `ab_journal.py` (`--ab --journal`, `sgm-ab`): keeps both lists of an A/B run and counts which one had
+  the note the user names. Off by default; the plain `--ab` output and `ab_recall` do not change.
+- `people.py` (`sgm-who`): dated relations of a person or company, read from the notes at call time.
+  A relation without a usable date is never reported as current.
 - `chunk_text.py` (`--full-text`): whole chunks for the `--ask` bundle and the reranker, off by default.
 - `row_check.py`: checksums in the manifest that tie the `.npy` to the `.pkl`; `load_index` refuses a
   pair that does not match. `vec_store.py` (`sgm-vectors`): the same index as one SQLite file; if
@@ -36,8 +40,8 @@ graph database, no ETL, no entity-extraction pass.
   from the vault's own `[[wikilinks]]` (four question classes), scored in both modes
   as Recall@12 / MRR / nDCG@12. `run_eval.py` imports `brain_ask.py` rather than
   re-implementing it, so the eval and the agent cannot drift apart.
-- `schema.sql` — documents both tables (`turns`, `ab_recall`); `run_eval.py --sqlite`
-  adds a third, `gold_eval`, one row per class and mode per run.
+- `schema.sql`: documents the tables (`turns`, `ab_recall`, and the opt-in `ab_journal`, `ab_used`); `run_eval.py --sqlite`
+  adds `gold_eval`, one row per class and mode per run.
 - `examples/claude-code-stop-hook.json` — how the hook gets wired.
 
 ## How to verify a change
