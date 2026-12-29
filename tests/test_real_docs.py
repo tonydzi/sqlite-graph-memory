@@ -1,0 +1,333 @@
+# -*- coding: utf-8 -*-
+"""The opt-in real-docs track, on an invented corpus in a temporary git repository. No network, no model."""
+import importlib.util
+import json
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+TRACK = ROOT / 'bench' / 'real_docs'
+sys.path.insert(0, str(ROOT / 'bench'))
+import bench_core as bc  # noqa: E402
+
+PAGES = {
+    'docs/Harbor.md': 'Harbor lamps burn whale oil on feast days. See [[Guide/Set Up]] and [[Set Up|the guide]].\n',
+    'docs/Guide/Set Up.md': '# Set up\n\nThe set up takes nine minutes. Back to [[harbor#Lamps]].\n',
+    'docs/Guide/Mill.md': 'The north mill grinds barley at dawn. [[Mill]] is ambiguous, [[Nowhere]] is missing.\n',
+    'docs/Old/Mill.md': 'The old mill closed long ago. See [[/Guide/Mill.md|north mill]] and [[Harbor|]].\n',
+    'docs/picture.txt': 'not a page\n',
+    'Outside.md': 'Not under docs.\n',
+}
+QUESTIONS = [
+    {'id': 'r1', 'cls': 'fact', 'question': 'What do harbor lamps burn on feast days?', 'answers': ['whale oil'],
+     'support': ['harbor'], 'evidence': ['Harbor lamps burn whale oil on feast days.'], 'author': 'model-a'},
+    {'id': 'r2', 'cls': 'fact', 'question': 'How long does the set up take?', 'answers': ['nine minutes'],
+     'support': ['guide--set up'], 'evidence': ['The set up takes nine minutes.'], 'author': 'model-b'},
+    {'id': 'r3', 'cls': 'absent', 'question': 'Who owns the north mill?', 'answers': [], 'support': [],
+     'evidence': [], 'author': 'model-b'},
+]
+
+
+def load(name):
+    """Import one script of the track under a name no other test uses."""
+    spec = importlib.util.spec_from_file_location('real_docs_test_' + name, TRACK / (name + '.py'))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+fetch = load('fetch')
+rc = fetch.rc
+
+
+def cli(script, *args):
+    """Run a script as a user would -> (exit code, output)."""
+    p = subprocess.run([sys.executable, str(script)] + [str(a) for a in args], stdout=subprocess.PIPE,
+                       stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONIOENCODING='utf-8'))
+    return p.returncode, p.stdout.decode('utf-8')
+
+
+def git(repo, *args):
+    """Run git without this machine's configuration."""
+    env = dict(os.environ, GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL=os.devnull)
+    return subprocess.run(['git', '-C', str(repo), '-c', 'user.name=t', '-c', 'user.email=t@example.org',
+                           '-c', 'core.autocrlf=false'] + list(args),
+                          check=True, stdout=subprocess.PIPE, env=env).stdout.decode().strip()
+
+
+def write_source(data, repo, commit, more=None):
+    """Write a source.json for the invented repository."""
+    src = {'repo': str(repo), 'commit': commit, 'subdir': 'docs', 'flatten': 'path-v1'}
+    src.update(more or {})
+    (data / 'source.json').write_text(json.dumps(src), encoding='utf-8')
+
+
+@pytest.fixture(scope='module')
+def made(tmp_path_factory):
+    """A finished track: repository, recorded corpus, questions, a bm25 row and its board, all through the scripts."""
+    root = tmp_path_factory.mktemp('real_docs')
+    repo, data = root / 'repo', root / 'data'
+    repo.mkdir(); data.mkdir()
+    git(repo, 'init', '-q')
+    for name, text in PAGES.items():
+        (repo / name).parent.mkdir(parents=True, exist_ok=True)
+        (repo / name).write_bytes(text.encode('utf-8'))
+    git(repo, 'add', '-A')
+    git(repo, 'commit', '-q', '-m', 'pages')
+    commit = git(repo, 'rev-parse', 'HEAD')
+    write_source(data, repo, commit)
+    (data / 'questions.jsonl').write_bytes(''.join(json.dumps(q) + '\n' for q in QUESTIONS).encode('utf-8'))
+    for script, args in [('fetch.py', ['--record']), ('run.py', ['--system', 'bm25', '--submitted-by', 'someone']),
+                         ('leaderboard.py', [])]:
+        code, out = cli(TRACK / script, '--data', data, *args)
+        assert code == 0, out
+    return repo, data, commit
+
+
+@pytest.fixture
+def track(made, tmp_path):
+    """A private copy of the finished track that a test may damage."""
+    data = tmp_path / 'data'
+    shutil.copytree(str(made[1]), str(data))
+    return data
+
+
+def edit_result(data, edit):
+    """Change the committed bm25 row in place."""
+    path = data / 'results' / 'bm25.json'
+    res = json.loads(path.read_text(encoding='utf-8'))
+    edit(res)
+    path.write_text(json.dumps(res), encoding='utf-8')
+
+
+# ------------------------------------------------------------------ flattening
+def test_flattening_names_links_and_labels():
+    pages = {k[len('docs/'):]: v for k, v in PAGES.items() if k.startswith('docs/') and k.endswith('.md')}
+    flat, changed = fetch.flatten_path_v1(pages)
+    assert sorted(flat) == ['guide--mill.md', 'guide--set up.md', 'harbor.md', 'old--mill.md']
+    assert '[[guide--set up|Guide/Set Up]] and [[guide--set up|the guide]]' in flat['harbor.md']
+    assert '[[harbor#Lamps]]' in flat['guide--set up.md'], 'a link that already works stays as it is'
+    assert '[[Mill]] is ambiguous, [[Nowhere]] is missing' in flat['guide--mill.md']
+    assert '[[guide--mill|north mill]] and [[Harbor|]]' in flat['old--mill.md']
+    assert changed == 3
+
+
+def test_flattening_keeps_headings_and_every_visible_word():
+    pages = {'A/One.md': 'Go to [[B/Two#Part 3]] or [[B/Two#Part 3|part three]].', 'B/Two.md': 'Two.'}
+    flat, changed = fetch.flatten_path_v1(pages)
+    assert flat['a--one.md'] == 'Go to [[b--two#Part 3|B/Two#Part 3]] or [[b--two#Part 3|part three]].' and changed == 2
+    assert bc.normalize(flat['a--one.md']) == bc.normalize(pages['A/One.md'])
+
+
+def test_flattening_does_not_depend_on_page_order():
+    pages = {'B/x.md': '[[A/x]]', 'A/x.md': '[[x]] [[y]]', 'y.md': '[[B/x]]'}
+    assert fetch.flatten_path_v1(pages) == fetch.flatten_path_v1(dict(reversed(list(pages.items()))))
+
+
+@pytest.mark.parametrize('pages', [{'A/b.md': '', 'a--b.md': ''}, {'Page.md': '', 'page.md': ''}])
+def test_colliding_page_names_are_refused(pages):
+    with pytest.raises(rc.TrackError, match='two pages would become'):
+        fetch.flatten_path_v1(pages)
+
+
+@pytest.mark.parametrize('name', ['what?.md', 'a:b.md', 'x#y.md', 'a[1].md'])
+def test_names_that_break_a_platform_or_a_link_are_refused(name):
+    with pytest.raises(rc.TrackError, match='every platform'):
+        fetch.flatten_path_v1({name: ''})
+
+
+# ------------------------------------------------------------------ fetching and verifying
+def test_fetch_takes_only_regular_pages_below_the_subfolder(made):
+    names = sorted(p.name for p in (made[1] / 'cache' / 'corpus').iterdir())
+    assert names == ['guide--mill.md', 'guide--set up.md', 'harbor.md', 'old--mill.md']
+    src = json.loads((made[1] / 'source.json').read_text(encoding='utf-8'))
+    assert src['pages'] == 4 and src['tree_sha256'] == bc.tree_sha256(made[1] / 'cache' / 'corpus')
+
+
+def test_a_second_fetch_gives_the_recorded_corpus(made, tmp_path):
+    code, out = cli(TRACK / 'fetch.py', '--data', made[1], '--out', tmp_path / 'again')
+    assert code == 0 and 'verified' in out, out
+    assert bc.tree_sha256(tmp_path / 'again') == bc.tree_sha256(made[1] / 'cache' / 'corpus')
+    code, out = cli(TRACK / 'fetch.py', '--data', made[1], '--out', tmp_path / 'again')
+    assert code == 1 and 'already exists' in out
+
+
+@pytest.mark.skipif(sys.platform == 'win32', reason='creating symlinks needs a privilege on Windows')
+def test_a_symlinked_page_is_not_followed(made, tmp_path):
+    repo = tmp_path / 'repo'
+    shutil.copytree(str(made[0]), str(repo), symlinks=True)
+    os.symlink('../Outside.md', str(repo / 'docs' / 'Link.md'))
+    git(repo, 'add', '-A')
+    git(repo, 'commit', '-q', '-m', 'link')
+    pages = fetch.fetch_pages({'repo': str(repo), 'commit': git(repo, 'rev-parse', 'HEAD'), 'subdir': 'docs'},
+                              new_dir(tmp_path / 'work'))
+    assert 'Link.md' not in pages and 'Harbor.md' in pages
+
+
+def new_dir(path):
+    """Create a folder and return it."""
+    path.mkdir()
+    return path
+
+
+def test_another_commit_is_refused_and_leaves_nothing_behind(made, track, tmp_path):
+    repo = tmp_path / 'repo'
+    shutil.copytree(str(made[0]), str(repo))
+    (repo / 'docs' / 'Harbor.md').write_text('Harbor lamps burn tallow.\n', encoding='utf-8')
+    git(repo, 'commit', '-q', '-a', '-m', 'changed')
+    src = json.loads((track / 'source.json').read_text(encoding='utf-8'))
+    write_source(track, repo, git(repo, 'rev-parse', 'HEAD'), {'pages': src['pages'], 'tree_sha256': src['tree_sha256']})
+    code, out = cli(TRACK / 'fetch.py', '--data', track, '--out', tmp_path / 'x' / 'corpus')
+    assert code == 1 and 'changed page harbor.md' in out, out
+    assert list((tmp_path / 'x').iterdir()) == []
+
+
+@pytest.mark.parametrize('damage, message', [
+    (lambda c: (c / 'harbor.md').write_text('Tallow.', encoding='utf-8'), 'changed page harbor.md'),
+    (lambda c: (c / 'harbor.md').unlink(), 'missing page harbor.md'),
+    (lambda c: (c / 'new.md').write_text('New.', encoding='utf-8'), 'extra file new.md'),
+    (lambda c: (new_dir(c / 'sub') / 'new.md').write_text('New.', encoding='utf-8'), 'extra file sub/new.md'),
+])
+def test_a_damaged_corpus_stops_every_script(track, damage, message):
+    corpus = track / 'cache' / 'corpus'
+    damage(corpus)
+    for script, args in [('fetch.py', ['--check', corpus]), ('run.py', ['--system', 'bm25']),
+                         ('validate.py', ['--corpus', corpus])]:
+        code, out = cli(TRACK / script, '--data', track, *args)
+        assert code == 1 and message in out, (script, out)
+
+
+@pytest.mark.parametrize('field, value', [('commit', 'main'), ('commit', 'abc1234'), ('subdir', '../x'), ('subdir', '/x'),
+                                          ('repo', '--upload-pack=x'), ('repo', '')])
+def test_a_source_that_pins_nothing_is_refused(tmp_path, field, value):
+    write_source(tmp_path, 'https://example.org/r', 'a' * 40, {field: value})
+    with pytest.raises(rc.TrackError, match='source.json'):
+        rc.load_source(tmp_path)
+
+
+def test_an_unknown_flattening_rule_is_refused(made, tmp_path):
+    write_source(tmp_path, made[0], made[2], {'flatten': 'other-rule'})
+    with pytest.raises(rc.TrackError, match='other-rule'):
+        fetch.build(tmp_path, tmp_path / 'corpus')
+
+
+# ------------------------------------------------------------------ questions
+@pytest.mark.parametrize('change, message', [
+    ({'id': 'r1'}, 'used twice'), ({'support': []}, 'both be given'), ({'support': ['Guide--Set Up.md']}, 'note ids'),
+    ({'answers': 'nine'}, 'list of strings'), ({'answers': [' ']}, 'list of strings'), ({'author': 'a | b'}, 'plain name'),
+])
+def test_bad_questions_are_refused(tmp_path, change, message):
+    qs = [QUESTIONS[0], dict(QUESTIONS[1], **change)]
+    (tmp_path / 'questions.jsonl').write_text('\n'.join(json.dumps(q) for q in qs), encoding='utf-8')
+    with pytest.raises(rc.TrackError, match=message):
+        rc.load_questions(tmp_path)
+
+
+def test_support_and_evidence_must_stand_in_the_corpus():
+    vault = {'harbor': 'Harbor lamps burn tallow.'}
+    errs = rc.question_problems(QUESTIONS, vault)
+    assert any('r1: evidence' in e for e in errs) and any('guide--set up is not in the corpus' in e for e in errs)
+    assert not any(e.startswith('r3') for e in errs)
+
+
+# ------------------------------------------------------------------ runner, validator and board
+def test_the_bm25_adapter_runs_unmodified(made):
+    res = json.loads((made[1] / 'results' / 'bm25.json').read_text(encoding='utf-8'))
+    assert res['schema'] == rc.SCHEMA != bc.SCHEMA
+    assert res['reproduce']['in_ci'] is False and 'bm25' in bc.ci_reproduced()
+    assert res['system']['adapter'] == 'bench/adapters/bm25.py' and res['submitted_by'] == 'someone'
+    by_id = {o['id']: o for o in res['per_question']}
+    assert by_id['r1']['retrieved'][0] == 'harbor' and 'whale oil' in by_id['r1']['answer']
+    assert res['metrics']['overall']['recall@5'] == 1.0 and res['metrics']['overall']['citation_faithful'] == 1.0
+
+
+def test_a_smoke_run_writes_nothing(track):
+    (track / 'results' / 'bm25.json').unlink()
+    code, out = cli(TRACK / 'run.py', '--data', track, '--system', 'bm25', '--limit', '1')
+    assert code == 0 and 'nothing written' in out and list((track / 'results').iterdir()) == []
+
+
+def test_a_rerun_keeps_the_notes(track):
+    edit_result(track, lambda r: r.update(notes='A caveat.'))
+    assert cli(TRACK / 'run.py', '--data', track, '--system', 'bm25')[0] == 0
+    assert json.loads((track / 'results' / 'bm25.json').read_text(encoding='utf-8'))['notes'] == 'A caveat.'
+
+
+def test_offline_check_says_that_quotes_were_not_checked(made):
+    code, out = cli(TRACK / 'validate.py', '--data', made[1])
+    assert code == 0 and 'quotes not checked' in out and 'VALID' not in out.splitlines(), out
+    code, out = cli(TRACK / 'validate.py', '--data', made[1], '--corpus', made[1] / 'cache' / 'corpus')
+    assert code == 0 and out.splitlines()[-1] == 'VALID' and 'not checked' not in out, out
+
+
+def test_an_invented_quote_needs_the_pages_to_be_seen(track):
+    edit_result(track, lambda r: r['per_question'][0].update(
+        citations=[{'note': 'harbor', 'quote': 'Harbor lamps burn whale oil every single night.'}]))
+    assert cli(TRACK / 'validate.py', '--data', track)[0] == 0
+    code, out = cli(TRACK / 'validate.py', '--data', track, '--corpus', track / 'cache' / 'corpus')
+    assert code == 1 and 'citation_verbatim' in out
+
+
+@pytest.mark.parametrize('edit', [
+    lambda r: r['metrics']['overall'].update(answer_acc=0.123),
+    lambda r: r['per_question'][0].update(answer=None),
+    lambda r: r['per_question'][0].update(retrieved=[]),
+    lambda r: r['reproduce'].update(in_ci=True),
+    lambda r: r.update(schema=bc.SCHEMA),
+    lambda r: r.update(per_question='none'),
+    lambda r: r.update(metrics={}),
+    lambda r: r['metrics'].update(by_class=[]),
+    lambda r: r['metrics']['overall'].pop('citation_faithful'),
+    lambda r: r['metrics']['overall'].update(citation_faithful=None),
+    lambda r: r['metrics']['overall'].update(citation_verbatim='1'),
+])
+def test_forged_results_are_rejected_without_the_pages(track, edit):
+    edit_result(track, edit)
+    code, out = cli(TRACK / 'validate.py', '--data', track)
+    assert code == 1 and 'INVALID' in out and 'Traceback' not in out, out
+
+
+def test_selftest_passes():
+    code, out = cli(TRACK / 'validate.py', '--selftest')
+    assert code == 0 and 'SELFTEST PASS' in out, out
+
+
+def test_board_shows_counts_and_the_author_split(made):
+    text = (made[1] / 'LEADERBOARD.md').read_text(encoding='utf-8')
+    assert 'right (of 2) | wrongly refused (of 2) | refused, unanswerable (of 1)' in text
+    row = next(l for l in text.splitlines() if l.startswith('| [bm25]'))
+    assert '| 2 | 0 | 0 | 2 of 3 | 1.000 | 1.000 | self-reported | someone |' in row
+    assert '| bm25 | model-a | 1 of 1 | 0 of 0 |' in text and '| bm25 | model-b | 1 of 1 | 0 of 1 |' in text
+
+
+def test_board_has_no_author_split_without_authors(track):
+    qs = [{k: v for k, v in q.items() if k != 'author'} for q in QUESTIONS]
+    (track / 'questions.jsonl').write_text('\n'.join(json.dumps(q) for q in qs), encoding='utf-8')
+    assert 'By question author' not in load('leaderboard').render(track)
+
+
+def test_a_stale_board_is_rejected(track):
+    with open(str(track / 'LEADERBOARD.md'), 'a', encoding='utf-8') as fh:
+        fh.write('one more line\n')
+    code, out = cli(TRACK / 'validate.py', '--data', track)
+    assert code == 1 and 'stale' in out
+
+
+def test_missing_data_is_explained_without_a_traceback(tmp_path):
+    for script, args in [('fetch.py', []), ('run.py', ['--system', 'bm25']), ('leaderboard.py', []), ('validate.py', [])]:
+        code, out = cli(TRACK / script, '--data', tmp_path, *args)
+        assert code == 1 and out.startswith('FAIL') and 'is missing' in out and 'Traceback' not in out, (script, out)
+
+
+# ------------------------------------------------------------------ the main bench is unaffected
+def test_the_main_bench_does_not_see_the_track():
+    run = load('run').bench_run
+    assert all(p.parent == ROOT / 'bench' / 'adapters' for p, _ in run.adapter_modules())
+    assert all(p.parent == bc.RESULTS for p in bc.RESULTS.glob('*.json'))
+    code, out = cli(ROOT / 'bench' / 'validate.py')
+    assert code == 0 and out.splitlines()[-1] == 'VALID' and 'real' not in out, out
