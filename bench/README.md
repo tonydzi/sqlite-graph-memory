@@ -150,6 +150,12 @@ has seen.
 - The answer extractor in `adapters/_extract.py` sets the floor and is not meant as a
   reader. Put an LLM on top of the same retrieval and submit that as a separate row.
 
+## Real documentation (opt-in)
+
+[`real_docs/`](real_docs/README.md) runs the same adapters on the public SilverBullet docs with
+90 questions written by AI. It has its own results, and CI does not rerun it. The synthetic vault
+stays the main gate.
+
 ## Files
 
 ```

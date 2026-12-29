@@ -1,0 +1,16 @@
+[
+ {
+  "id": "a047",
+  "reason": "The page says a few hundred megabytes of RAM is sufficient.",
+  "answered_by": [
+   "server deployment"
+  ]
+ },
+ {
+  "id": "a051",
+  "reason": "The page says an account has any number of API tokens, so there is no maximum.",
+  "answered_by": [
+   "account"
+  ]
+ }
+]

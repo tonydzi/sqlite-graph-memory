@@ -1,5 +1,7 @@
 # -*- coding: utf-8 -*-
 """The opt-in real-docs track, on an invented corpus in a temporary git repository. No network, no model."""
+import collections
+import hashlib
 import importlib.util
 import json
 import os
@@ -325,6 +327,7 @@ def test_selftest_passes():
 
 def test_board_shows_counts_and_the_author_split(made):
     text = (made[1] / 'LEADERBOARD.md').read_text(encoding='utf-8')
+    assert '3 questions (2 answerable, 1 scored as unanswerable)' in text
     assert 'right (of 2) | wrongly refused (of 2) | refused, unanswerable (of 1)' in text
     row = next(l for l in text.splitlines() if l.startswith('| [bm25]'))
     assert '| 2 | 0 | 0 | 2 of 3 | 1.000 | 1.000 | self-reported | someone |' in row
@@ -380,6 +383,58 @@ def test_missing_data_is_explained_without_a_traceback(tmp_path):
     for script, args in [('fetch.py', []), ('run.py', ['--system', 'bm25']), ('leaderboard.py', []), ('validate.py', ['--offline'])]:
         code, out = cli(TRACK / script, '--data', tmp_path, *args)
         assert code == 1 and out.startswith('FAIL') and 'is missing' in out and 'Traceback' not in out, (script, out)
+
+
+# ------------------------------------------------------------------ the committed SilverBullet data
+def test_the_committed_questions_are_the_scored_ones():
+    assert bc.file_sha256(TRACK / 'questions.jsonl') == 'ddf519302c78ee78df664750b82191f74479f24800de70d2e2c9ba7a1e975116'
+    qs = rc.load_questions(TRACK)                    # also refuses repeated ids and malformed lines
+    assert collections.Counter(q['cls'] for q in qs) == {'fact': 48, 'bridge': 12, 'absent': 30}
+    assert all((q['cls'] == 'absent') == (not q['answers']) for q in qs)
+    assert collections.Counter(q['author'] for q in qs) == {'SGM-Arc-PRR': 60, 'ChatGPT': 30}
+
+
+def test_the_committed_errata_name_pages_of_the_corpus():
+    errata = rc.load_errata(TRACK, rc.load_questions(TRACK))
+    assert [e['id'] for e in errata] == ['a047', 'a051']
+    assert rc.errata_problems(errata, page_ids()) == []
+
+
+def page_ids():
+    """The note ids of the committed manifest."""
+    return {bc.note_id(name) for name in rc.load_manifest(TRACK)}
+
+
+def test_the_committed_source_and_manifest_agree():
+    src, manifest = rc.load_source(TRACK), rc.load_manifest(TRACK)
+    assert src['repository'] == 'https://github.com/silverbulletmd/silverbullet'
+    assert src['commit'] == '005e079cd98f218f3c32fad41ce4f58a2d1668c5' and src['folder'] == 'docs'
+    assert src['flatten'] in fetch.FLATTENERS
+    assert src['tree_sha256'] == 'c2e5e982bfb639848390738447e01ed2b875dffc99c229316e1a8d9933fc2dc4'
+    assert src['pages'] == len(manifest) == len(page_ids()) == 301
+    assert all('/' not in name and name.endswith('.md') and not fetch.UNSAFE_NAME_RX.search(name) for name in manifest)
+
+
+def test_every_support_page_is_in_the_manifest():
+    assert {s for q in rc.load_questions(TRACK) for s in q['support']} <= page_ids()
+
+
+def test_the_license_is_the_file_from_the_pinned_commit():
+    data = (TRACK / 'LICENSE.silverbullet').read_bytes().replace(b'\r\n', b'\n')
+    blob = hashlib.sha1(b'blob %d\0' % len(data) + data).hexdigest()
+    assert blob == 'bc1ccb41adfe59f32908a6652ef9f3abedeaec98', 'git blob hash of LICENSE.md at that commit'
+
+
+def test_the_readme_discloses_authors_errata_and_the_open_status():
+    text = (TRACK / 'README.md').read_text(encoding='utf-8')
+    questions = rc.load_questions(TRACK)
+    for word in ['This is an open diagnostic.', 'in training'] + sorted({q['author'] for q in questions}) + [
+            e['id'] for e in rc.load_errata(TRACK, questions)]:
+        assert word in text, word
+
+
+def test_downloaded_pages_are_never_committed():
+    assert (TRACK / '.gitignore').read_text(encoding='utf-8').split() == ['cache/']
 
 
 # ------------------------------------------------------------------ the main bench is unaffected
