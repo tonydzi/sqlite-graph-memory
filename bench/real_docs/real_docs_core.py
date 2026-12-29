@@ -166,15 +166,16 @@ def load_errata(data, questions):
         seen.add(e['id'])
         if not isinstance(e.get('reason'), str) or not e['reason'].strip() or UNSAFE_CELL_RX.search(e['reason']):
             raise TrackError('errata.json: %s: reason must be one plain line' % e['id'])
-        if not isinstance(e.get('answered_by'), str) or e['answered_by'] != bc.note_id(e['answered_by']):
-            raise TrackError('errata.json: %s: answered_by must be a note id (lowercase, no .md)' % e['id'])
+        pages = e.get('answered_by')
+        if not isinstance(pages, list) or not pages or not all(isinstance(p, str) and p and p == bc.note_id(p) for p in pages):
+            raise TrackError('errata.json: %s: answered_by must be a list of note ids (lowercase, no .md)' % e['id'])
     return errata
 
 
 def errata_problems(errata, vault):
     """-> errata that name a page the corpus does not have."""
-    return ['errata.json: %s: page %s is not in the corpus' % (e['id'], e['answered_by'])
-            for e in errata if e['answered_by'] not in vault]
+    return ['errata.json: %s: page %s is not in the corpus' % (e['id'], p)
+            for e in errata for p in e['answered_by'] if p not in vault]
 
 
 def question_problems(questions, vault):

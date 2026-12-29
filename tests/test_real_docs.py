@@ -142,9 +142,10 @@ def test_colliding_page_names_are_refused(pages):
         fetch.flatten_silverbullet_v1(pages)
 
 
-def test_a_name_that_leaves_the_folder_on_windows_is_refused():
-    with pytest.raises(rc.TrackError, match='written safely'):
-        fetch.flatten_silverbullet_v1({'..\\x.md': ''})
+@pytest.mark.parametrize('name', ['..\\x.md', 'what?.md', 'a:b.md', 'A/x*.md'])
+def test_a_name_that_windows_cannot_store_is_refused(name):
+    with pytest.raises(rc.TrackError, match='every platform'):
+        fetch.flatten_silverbullet_v1({name: ''})
 
 
 # ------------------------------------------------------------------ fetching and verifying
@@ -336,7 +337,7 @@ def test_board_has_no_author_split_without_authors(track):
     assert 'By question author' not in load('leaderboard').render(track)
 
 
-ERRATUM = {'id': 'r3', 'reason': 'The old mill page names the owner.', 'answered_by': 'old - mill'}
+ERRATUM = {'id': 'r3', 'reason': 'The old mill page names the owner.', 'answered_by': ['old - mill', 'harbor']}
 
 
 def test_errata_show_refusals_both_ways_and_keep_the_score(track):
@@ -346,12 +347,13 @@ def test_errata_show_refusals_both_ways_and_keep_the_score(track):
     text = load('leaderboard').render(track)
     assert 'refused, unanswerable (of 1) | the same without errata (of 0) |' in text and 'without errata' not in before
     assert '| 2 | 0 | 1 | 2 of 2 |' in before and '| 2 | 0 | 1 | 0 | 2 of 2 |' in text
-    assert '- `r3`, answered by `old - mill`: The old mill page names the owner.' in text
+    assert '- `r3`, answered by `old - mill`, `harbor`: The old mill page names the owner.' in text
 
 
 @pytest.mark.parametrize('errata, message', [
     ([dict(ERRATUM, id='r1')], 'not an unanswerable'), ([ERRATUM, ERRATUM], 'listed twice'), ([dict(ERRATUM, id=['r3'])], 'not an'),
-    ([dict(ERRATUM, reason='a | b')], 'plain line'), ([dict(ERRATUM, answered_by='Old - Mill.md')], 'note id'),
+    ([dict(ERRATUM, reason='a | b')], 'plain line'), ([dict(ERRATUM, answered_by=['Old - Mill.md'])], 'note id'),
+    ([dict(ERRATUM, answered_by='harbor')], 'must be a list'), ([dict(ERRATUM, answered_by=[])], 'must be a list'),
     (ERRATUM, 'must be a list'),
 ])
 def test_bad_errata_are_refused(track, errata, message):
@@ -361,7 +363,7 @@ def test_bad_errata_are_refused(track, errata, message):
 
 
 def test_errata_must_name_a_page_of_the_corpus(track):
-    (track / 'errata.json').write_text(json.dumps([dict(ERRATUM, answered_by='nowhere')]), encoding='utf-8')
+    (track / 'errata.json').write_text(json.dumps([dict(ERRATUM, answered_by=['harbor', 'nowhere'])]), encoding='utf-8')
     for script, args in [('run.py', ['--system', 'bm25']), ('validate.py', ['--corpus', track / 'cache' / 'corpus'])]:
         code, out = cli(TRACK / script, '--data', track, *args)
         assert code == 1 and 'page nowhere is not in the corpus' in out, out
