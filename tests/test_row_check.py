@@ -18,7 +18,7 @@ NPY, PKL, MAN = '_brain_e5.npy', '_brain_e5_meta.pkl', '_brain_e5_manifest.json'
 class Encoder:
     """A different vector for every text, the same one every time."""
 
-    def encode(self, texts):
+    def encode(self, texts, **kwargs):
         return np.stack([np.random.default_rng(sum(t.encode()) + len(t)).standard_normal(8) for t in texts])
 
 
@@ -67,20 +67,42 @@ def test_different_lengths_are_refused_even_without_a_manifest(index):
         load(out)
 
 
-def test_crash_between_the_two_files_is_refused_then_repaired(index, monkeypatch):
-    # The new matrix is on disk and the new descriptions are not. The row count did not change.
+@pytest.mark.parametrize('broken', [NPY, PKL, MAN])
+def test_failed_index_write_preserves_the_previous_index(index, monkeypatch, broken):
     notes, out = index
+    previous = {path.name: path.read_bytes() for path in out.iterdir()}
     (notes / 'kiln.md').write_text('The kiln was sold in autumn and its corner is empty now.', encoding='utf-8')
-    real = Path.write_bytes
-    monkeypatch.setattr(Path, 'write_bytes', lambda self, data: (_ for _ in ()).throw(OSError('disk full'))
-                        if self.name == PKL else real(self, data))
-    with pytest.raises(OSError):
-        build_index(notes, out, encoder=Encoder())
-    monkeypatch.undo()
-    with pytest.raises(row_check.IndexMismatch):
-        load(out)
-    assert build_index(notes, out, encoder=Encoder())['new_texts'] == 3      # rebuilt, not patched
+    write_bytes, write_text, save = Path.write_bytes, Path.write_text, np.save
+
+    def short_write(path, data):
+        if path.name == broken:
+            write_bytes(path, data[:4])
+            raise OSError('disk full')
+        return write_bytes(path, data)
+
+    def short_text(path, text, *args, **kwargs):
+        if path.name == broken:
+            write_text(path, text[:4], *args, **kwargs)
+            raise OSError('disk full')
+        return write_text(path, text, *args, **kwargs)
+
+    def short_save(path, *args, **kwargs):
+        if Path(path).name == broken:
+            write_bytes(Path(path), b'\x93NUM')
+            raise OSError('disk full')
+        return save(path, *args, **kwargs)
+
+    with monkeypatch.context() as interrupted:
+        interrupted.setattr(Path, 'write_bytes', short_write)
+        interrupted.setattr(Path, 'write_text', short_text)
+        interrupted.setattr(np, 'save', short_save)
+        with pytest.raises(OSError, match='disk full'):
+            build_index(notes, out, encoder=Encoder())
+
+    assert {path.name: path.read_bytes() for path in out.iterdir()} == previous
     assert load(out)[0].shape == (3, 8)
+    assert build_index(notes, out, encoder=Encoder())['new_texts'] == 1
+    assert any('sold in autumn' in row['snippet'] for row in load(out)[1])
 
 
 def test_index_from_before_the_seal_still_loads_and_gets_one(index):
@@ -98,6 +120,33 @@ def test_unreadable_manifest_is_reported(index, capsys):
     (out / MAN).write_text('{half a file', encoding='utf-8')
     load(out)
     assert 'row order was not checked' in capsys.readouterr().err
+
+
+def test_manifest_warning_is_in_the_answer_read_by_mcp(index, monkeypatch, tmp_path, capsys):
+    _, out = index
+    manifest = (out / MAN).read_bytes()
+    (out / MAN).write_text('{half a file', encoding='utf-8')
+    answer = tmp_path / 'answer.txt'
+    monkeypatch.setattr(ba, 'INDEX_DIR', out)
+    monkeypatch.setattr(ba, 'EMB', out / NPY)
+    monkeypatch.setattr(ba, 'META', out / PKL)
+    monkeypatch.setattr(ba, 'FALLBACK_NOTES', [])
+    monkeypatch.setattr(ba, 'pick_device', lambda: 'cpu')
+    monkeypatch.setattr(ba, 'load_encoder', lambda dev: Encoder())
+    monkeypatch.setenv('BRAIN_ANSWER_OUT', str(answer))
+    monkeypatch.setattr(sys, 'argv', ['sgm-ask', '--ask', 'which machine was serviced?'])
+
+    ba.main()
+
+    warning = capsys.readouterr().err.strip()
+    assert 'row order was not checked' in warning
+    damaged_answer = answer.read_text(encoding='utf-8')
+    assert damaged_answer.startswith(warning + '\n\n')
+
+    (out / MAN).write_bytes(manifest)
+    ba.main()
+    assert answer.read_text(encoding='utf-8') == damaged_answer.removeprefix(warning + '\n\n')
+    assert 'row order was not checked' not in capsys.readouterr().err
 
 
 def test_sgm_ask_says_why_and_exits_1(index, monkeypatch, capsys):
