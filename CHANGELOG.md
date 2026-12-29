@@ -22,6 +22,8 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 **`sgm-ask --lex` finds exact codes and rare names.** Opt-in (`--lex` or `SGM_LEX=1`): a BM25 ranking over SQLite FTS5, limited to words found in at most 3 notes, is merged with the normal list by rank. On an invented vault of 40 look-alike incident notes the note with the asked error code came first 40 times out of 40, against 19, 16 and 4 for three wordings without it (`python eval/exact_words_demo.py`). On the 202-note bench vault (250 questions, same gold set as below) title nDCG@12 goes from 0.943 to 1.000 and bridge from 0.311 to 0.303. The lane builds `_brain_lex.sqlite` in the index folder on first use. Default recall is unchanged. See `docs/exact-words.md`.
 
+**Exact-word search retries a note that was temporarily a directory.** Thanks @chaster987 (#197) for fixing a Windows case where matches past the first 600 characters stayed hidden even after the file was restored.
+
 **`sgm-ask --current` puts the replacement above the note it replaced.** Opt-in (`--current` or `SGM_CURRENT=1`): recall reads `superseded_by`, `valid_to` and `status: superseded` from the frontmatter, places the open replacement directly above a closed note and labels the closed one. On the bench vault temporal nDCG@12 goes from 0.668 to 1.000 (10 questions, so a smoke test) and title from 0.943 to 0.930, because a closed note asked for by its own name now comes second. Notes are never written. Default recall is unchanged. See `docs/closed-notes.md`.
 
 **`eval/run_eval.py --lex --current`** scores each of the two on its own next to `vector` and `graph`.
