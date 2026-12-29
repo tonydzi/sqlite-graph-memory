@@ -241,6 +241,18 @@ def test_a_note_unread_for_a_moment_is_found_again(tmp_path, monkeypatch, capsys
     assert titles(lexical.search('ZX-9917', meta, db), meta) == ['long']
 
 
+def test_directory_in_place_of_a_note_does_not_cache_the_snippet(tmp_path):
+    text = 'filler words here. ' * 45 + 'Ticket ZX-9917 closed.'
+    meta = make_vault(tmp_path, {'long': text, 'other': 'An unrelated note about gardening.'})
+    note, db = tmp_path / 'notes' / 'long.md', tmp_path / 'lex.sqlite'
+    note.unlink()
+    note.mkdir()
+    assert lexical.search('ZX-9917', meta, db) == []
+    note.rmdir()
+    note.write_text(text, encoding='utf-8')
+    assert titles(lexical.search('ZX-9917', meta, db), meta) == ['long']
+
+
 def test_a_deleted_note_does_not_force_a_rebuild_every_time(vault, monkeypatch):
     """Deleted is not a passing state, so the lane is saved and reused."""
     meta, db = vault
