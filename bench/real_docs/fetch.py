@@ -26,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import real_docs_core as rc  # noqa: E402
 
 CODE_RX = re.compile(r'```.*?```|`[^`\n]*`', re.S)
+UNSAFE_NAME_RX = re.compile(r'[<>:"\\|?*\x00-\x1f]')   # Windows cannot store these, or reads them as a path
 LINK_RX = re.compile(r'\[\[([^\]\n|#@]+)([^\]\n]*)\]\]')
 
 
@@ -39,8 +40,8 @@ def flat_names(paths):
     for path, name in names.items():
         if name.lower() in owner:
             raise rc.TrackError('two pages would become %r: %r and %r' % (name, owner[name.lower()], path))
-        if '\\' in name:                      # a folder separator on Windows
-            raise rc.TrackError('page name cannot be written safely: %r' % path)
+        if UNSAFE_NAME_RX.search(name):
+            raise rc.TrackError('page name cannot be used on every platform: %r' % path)
         owner[name.lower()] = path
     return names
 

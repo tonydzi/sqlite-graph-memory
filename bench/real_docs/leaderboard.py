@@ -77,7 +77,8 @@ def render(data=rc.HERE):
     if errata:
         lines += ['', '## Known mistakes in the answer key', '',
                   'These questions count as unanswerable, but the pages do answer them. The key stays as it was scored.', '']
-        lines += ['- `%s`, answered by `%s`: %s' % (e['id'], e['answered_by'], e['reason']) for e in errata]
+        lines += ['- `%s`, answered by %s: %s' % (e['id'], ', '.join('`%s`' % p for p in e['answered_by']), e['reason'])
+                  for e in errata]
     lines += author_table(questions, rows)
     notes = ['- **%s** — %s' % (r['system']['name'], r['notes']) for r, _ in rows if r.get('notes')]
     if notes:
