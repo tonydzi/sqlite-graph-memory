@@ -257,7 +257,7 @@ Negative check, to prove the check can fail: set `BRAIN_INDEX_DIR` to a folder t
 
 Not proved by these: that the client loaded the MCP server. Run `claude mcp list` (Claude Code), or restart the client and ask it to list its tools, then ask it a question whose answer sits in the linked note and check that it calls `memory_recall`. Do not call MCP recall verified because the CLI works.
 
-For a clone, run `pip install -e '.[lite]' pytest` in a virtual environment, then run `python -m pytest -q`. The tests need no network or model download. On Windows 11 with Python 3.12, `tests/test_brain_ask.py::test_expand_1hop_prefers_exact_vault_relative_path_over_suffix_collision` is a known failure. [Issue #126](https://github.com/tonydzi/sqlite-graph-memory/issues/126)
+For a clone, run `pip install -e '.[lite]' pytest` in a virtual environment, then run `python -m pytest -q`. The tests need no network or model download.
 
 ### Uninstall / rollback
 
@@ -577,6 +577,21 @@ If you close replaced notes with `superseded_by` or `valid_to` ([`BITEMPORAL.md`
 old one, so an agent does not answer with a decision that was reversed. Off by default; it never
 writes to your notes. Details and the measured trade-off: [`docs/closed-notes.md`](docs/closed-notes.md).
 
+## People and companies with dates: `sgm-who`
+
+Write `works_at:: [[Harbor Lamps]] (valid_from 2025-07-01)` in a note about a person, and
+`sgm-who <notes> "Mira Solen" --as-of 2025-01-15` tells you where she was on that day, with the file
+and line. It also works from the company's side. A missing date is shown as missing, never guessed.
+Reads only, no index and no model: [`docs/people-and-companies.md`](docs/people-and-companies.md).
+
+## Which search helped: `sgm-ask --ab --journal`
+
+`--ab` tells you that the graph added notes, not that you needed them. With `--journal` (or
+`SGM_AB_JOURNAL=1`) both lists are kept, `sgm-ab used <run> "<note>"` records which note answered, and
+`sgm-ab report` counts how often only one of the two searches had it. Off by default. It stores your
+questions and note titles in a local SQLite file, no note text:
+[`docs/ab-journal.md`](docs/ab-journal.md).
+
 ## The whole passage: `sgm-ask --ask --full-text`
 
 The index keeps the first 600 characters of each 1200-character chunk for display, so an answer in
@@ -749,7 +764,16 @@ while the metric is broken never tested the metric.
 
 ## What is not verified yet
 
-About the three newest parts (`--full-text`, `sgm-vectors`, the row check):
+About `sgm-who` and the A/B journal:
+
+- Two model families (OpenAI and Google) read `sgm-who` and the A/B journal twice. After the first fixes Google had no objection; OpenAI found one more fault in how failures are reported. It is fixed, and OpenAI has not read that fix.
+- They were run on macOS only, with Python 3.9 and 3.12. Windows and Linux were not tried.
+- `sgm-who` has only seen invented notes. It opens every note on each call: 10,000 generated notes
+  (about 2 KB each, local SSD, one Mac) took 1.4 seconds. A synced or network folder was not timed.
+  Whether dated relations make an agent answer better was not measured.
+- The journal has not been used over weeks yet, so there is no result from it to show.
+
+About `--full-text`, `sgm-vectors` and the row check:
 
 - They were run on macOS only, with Python 3.9 and 3.12. CI repeats the tests on Linux, without a
   real model. Windows is not covered at all, including a locked SQLite file and an
@@ -785,7 +809,8 @@ does not notice, and that drift is the defect this paragraph used to carry twice
   window (`valid_from` / `valid_to` / `observed_at`) so a rebuild *closes* superseded facts
   instead of deleting them: history is kept, recall prefers the present, and `as_of` queries
   can reconstruct the past. Non-destructive aging by confidence decay. None of this is in
-  the package yet: it is a design note plus a home-pipeline experiment. The day-1 A/B result
+  the package yet: it is a design note plus a home-pipeline experiment. (Dates you write down
+  yourself are read by `sgm-who`.) The day-1 A/B result
   — context size ~unchanged, retrieved candidates ~60% fresher by mean age — is written up
   with its caveats in `docs/bitemporal.md`: the volume win is longitudinal, so that is one
   day on one corpus, not a benchmark.
