@@ -29,14 +29,47 @@ python bench/real_docs/validate.py --corpus bench/real_docs/cache/corpus
 this repository.
 
 `validate.py --offline` works without the pages. It rechecks answers, refusals, recall and the
-leaderboard, but it cannot check quotes, and it says so.
+leaderboard, but it cannot check quotes, and it says so. The test suite runs this check on the
+committed results.
 
 ## Results
 
-<!-- STAGE 2B: replace this paragraph with the Linux CPU run: versions, time per system, and how many replies differ from the earlier Mac run. -->
-**Pending.** The table in #184 came from a Mac, with `tangleclaw-hybrid` on the GPU and the other
-systems on the CPU. The result files for this folder will come from a Linux CPU run with the
-versions pinned in `bench/requirements.txt`.
+| system | right (of 60) | wrongly refused (of 60) | refused, unanswerable (of 30) | the same without errata (of 28) | right, of answers given | R@5 | faithful quotes | setup, s | s per question | peak memory, GiB |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| tangleclaw-hybrid | 32 | 16 | 22 | 21 | 32 of 52 | 0.683 | 1.000 | 70.0 | 8.639 | 3.06 |
+| bm25 | 16 | 2 | 0 | 0 | 16 of 88 | 0.733 | 1.000 | 0.0 | 0.002 | 0.04 |
+| plain-rag | 16 | 0 | 0 | 0 | 16 of 90 | 0.742 | 1.000 | 83.6 | 0.088 | 3.00 |
+| sqlite-fts5 | 16 | 0 | 0 | 0 | 16 of 90 | 0.700 | 1.000 | 0.1 | 0.002 | 0.03 |
+| tangleclaw-style | 11 | 3 | 1 | 1 | 11 of 86 | 0.767 | 1.000 | 0.2 | 0.002 | 0.07 |
+| sqlite-graph-memory | 7 | 38 | 30 | 28 | 7 of 22 | 0.733 | 1.000 | 86.6 | 1.218 | 2.44 |
+| sqlite-graph-memory-vector | 7 | 38 | 30 | 28 | 7 of 22 | 0.767 | 1.000 | 89.5 | 0.846 | 2.44 |
+
+[`LEADERBOARD.md`](LEADERBOARD.md) has the same counts, split by question author. No system does well here:
+
+- **`tangleclaw-hybrid` gets the most answers right, 32 of 60, and finds the fewest pages (R@5 0.683).**
+  It also refuses 16 questions it should answer and answers 8 of the 30 scored as unanswerable. 20 of
+  its 52 answers are scored as wrong. It gets 12 of ChatGPT's 20 answerable questions right, and 20 of SGM-Arc-PRR's 40.
+  It is by far the slowest.
+- **Both `sqlite-graph-memory` rows refuse all 30 unanswerable questions, but also 38 of the 60
+  answerable ones.** They get 7 right.
+- **`plain-rag`, `bm25`, `sqlite-fts5` and `tangleclaw-style` almost never refuse.** They get 11 to 16
+  right and are scored as wrong on most of the rest.
+- Quotes are faithful everywhere because these adapters copy sentences. A faithful quote can still be
+  the wrong answer.
+
+The person who submitted this track also wrote three of the seven systems: `tangleclaw-hybrid`,
+`tangleclaw-style` and `plain-rag`.
+
+**How the results were made.** Linux x86_64 on the CPU only: Ubuntu 24.04, AMD Ryzen Threadripper
+9970X (32 cores, 64 threads), Python 3.12.3, torch 2.4.1+cpu, transformers 4.57.6,
+sentence-transformers 3.4.1, numpy 2.6.0, SQLite 3.45.1. The systems ran one at a time.
+
+- **0 of 630 replies differ from the earlier runs behind the table in #184** (answer, quotes and
+  top 10 pages). Those were made on a Mac, with `tangleclaw-hybrid` on the GPU and the other systems
+  on the CPU.
+- **Times are approximate.** Other work was running on the machine (load average about 12 to 55,
+  including these runs). Fewer cores will be slower.
+- Memory is the peak of the largest single process.
 
 Not run: `mem0-local`, `fidelis`, `mempalace` and `second-brain`.
 
@@ -100,6 +133,8 @@ bench/real_docs/
   validate.py          check the results (--corpus DIR, --offline or --selftest)
   leaderboard.py       results/*.json -> LEADERBOARD.md
   real_docs_core.py    what the four scripts share
+  results/             one JSON per system
+  LEADERBOARD.md       generated from results/
   LICENSE.silverbullet the license of the SilverBullet docs
 ```
 

@@ -1,0 +1,3045 @@
+{
+ "schema": "memory-bench/real-docs-result@1",
+ "bench_version": "0.1",
+ "system": {
+  "name": "bm25",
+  "version": "reference",
+  "url": "https://en.wikipedia.org/wiki/Okapi_BM25",
+  "adapter": "bench/adapters/bm25.py",
+  "config": {
+   "k1": 1.5,
+   "b": 0.75,
+   "unit": "whole note",
+   "answer": "extractive: best-overlap sentence of top-3 notes",
+   "abstain": "a capitalized question word that occurs in no note"
+  }
+ },
+ "submitted_by": "Jason-Vaughan",
+ "date": "2026-12-29",
+ "vault_sha256": "c2e5e982bfb639848390738447e01ed2b875dffc99c229316e1a8d9933fc2dc4",
+ "questions_sha256": "ddf519302c78ee78df664750b82191f74479f24800de70d2e2c9ba7a1e975116",
+ "reproduce": {
+  "in_ci": false,
+  "command": "python bench/real_docs/run.py --system bm25"
+ },
+ "runtime": {
+  "setup_sec": 0.0,
+  "sec_per_question": 0.002,
+  "python": "3.12.3"
+ },
+ "notes": "",
+ "metrics": {
+  "overall": {
+   "n": 90,
+   "n_answerable": 60,
+   "n_unanswerable": 30,
+   "recall@5": 0.7333,
+   "recall@10": 0.8583,
+   "answer_acc": 0.2667,
+   "citation_verbatim": 0.2333,
+   "citation_faithful": 1.0,
+   "abstain_correct": 0.0,
+   "false_abstain": 0.0333
+  },
+  "by_class": {
+   "absent": {
+    "n": 30,
+    "n_answerable": 0,
+    "n_unanswerable": 30,
+    "recall@5": null,
+    "recall@10": null,
+    "answer_acc": null,
+    "citation_verbatim": null,
+    "citation_faithful": 1.0,
+    "abstain_correct": 0.0,
+    "false_abstain": null
+   },
+   "bridge": {
+    "n": 12,
+    "n_answerable": 12,
+    "n_unanswerable": 0,
+    "recall@5": 0.6667,
+    "recall@10": 0.7917,
+    "answer_acc": 0.1667,
+    "citation_verbatim": 0.1667,
+    "citation_faithful": 1.0,
+    "abstain_correct": null,
+    "false_abstain": 0.0
+   },
+   "fact": {
+    "n": 48,
+    "n_answerable": 48,
+    "n_unanswerable": 0,
+    "recall@5": 0.75,
+    "recall@10": 0.875,
+    "answer_acc": 0.2917,
+    "citation_verbatim": 0.25,
+    "citation_faithful": 1.0,
+    "abstain_correct": null,
+    "false_abstain": 0.0417
+   }
+  }
+ },
+ "per_question": [
+  {
+   "id": "a001",
+   "retrieved": [
+    "reference - api - share",
+    "pele",
+    "012 space lua and style lives in library",
+    "my first markdown page",
+    "reference - api - space",
+    "features - share",
+    "os",
+    "authorship",
+    "changelog",
+    "features - workbench - configuration",
+    "011 link resolution by name",
+    "date",
+    "revisions",
+    "004 federation",
+    "http api",
+    "publishing",
+    "link",
+    "upgrading existing styles",
+    "when results update",
+    "collaboration"
+   ],
+   "answer": "Space sync carries it to your other devices with the page. `push` never edits the page: it compares with the remote instead.",
+   "citations": [
+    {
+     "note": "reference - api - share",
+     "quote": "Space sync carries it to your other devices with the page. `push` never edits the page: it compares with the remote instead."
+    }
+   ],
+   "sec": 0.006
+  },
+  {
+   "id": "a002",
+   "retrieved": [
+    "009 client build toolchain",
+    "010 rust backend",
+    "012 space lua and style lives in library",
+    "005 space lua",
+    "pwa",
+    "015 compiled space lua",
+    "administration - desktop",
+    "space lua compiler",
+    "upgrading existing styles",
+    "runtime api",
+    "administration - server - configuration",
+    "development",
+    "reference - api - widget",
+    "troubleshooting",
+    "changelog",
+    "features - sync",
+    "mcp",
+    "reference - api - share",
+    "cli",
+    "creating a theme"
+   ],
+   "answer": "The server has been, in turn: Node.js (earliest prototypes), then **Deno** for years, then **Go** (2025), and now **Rust** (2026). (The separate move of the *client* build toolchain from Deno to Node is its own decision.) This is further discussed in [On Tech Stacks](https://no.silverbullet.md/tech-stacks).",
+   "citations": [
+    {
+     "note": "010 rust backend",
+     "quote": "The server has been, in turn: Node.js (earliest prototypes), then **Deno** for years, then **Go** (2025), and now **Rust** (2026). (The separate move of the *client* build toolchain from Deno to Node is its own decision.) This is further discussed in [On Tech Stacks](https://no.silverbullet.md/tech-stacks)."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a003",
+   "retrieved": [
+    "space lua compiler",
+    "009 client build toolchain",
+    "015 compiled space lua",
+    "005 space lua",
+    "010 rust backend",
+    "002 sync engine",
+    "reference - api - widget",
+    "security",
+    "javascript interop",
+    "007 core application logic on the client",
+    "publishing",
+    "overview",
+    "pele",
+    "development",
+    "reference - api - editor",
+    "administration - server - configuration",
+    "reference - api - tag",
+    "global",
+    "006 space lua integrated query",
+    "console"
+   ],
+   "answer": "Every chunk, function, statement and expression is turned into JS source, and from then on runs as ordinary JavaScript in the browser’s engine.",
+   "citations": [
+    {
+     "note": "space lua compiler",
+     "quote": "Every chunk, function, statement and expression is turned into JS source, and from then on runs as ordinary JavaScript in the browser’s engine."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "a004",
+   "retrieved": [
+    "client encryption",
+    "dashboard",
+    "http api",
+    "mcp",
+    "cli",
+    "pele",
+    "security profiles",
+    "reference - api - dom",
+    "library development",
+    "my first markdown page",
+    "silverbullet",
+    "reference - space lua",
+    "library",
+    "reference - api - widget",
+    "administration - server - configuration",
+    "reference - api - config",
+    "account",
+    "auth",
+    "troubleshooting",
+    "authorship"
+   ],
+   "answer": "2. **Convenience:** the client-side encryption key (derived from your username and password) will only ever be kept in memory, which means that if you close all your SilverBullet browser tabs and windows, the key will be flushed and you will have to login again.",
+   "citations": [
+    {
+     "note": "client encryption",
+     "quote": "2. **Convenience:** the client-side encryption key (derived from your username and password) will only ever be kept in memory, which means that if you close all your SilverBullet browser tabs and windows, the key will be flushed and you will have to login again."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a005",
+   "retrieved": [
+    "server binary",
+    "docker",
+    "security",
+    "tls",
+    "security profiles",
+    "administration - server - configuration",
+    "dashboard",
+    "silverbullet",
+    "development",
+    "troubleshooting",
+    "http api",
+    "features - sync",
+    "plug document editors",
+    "my first markdown page",
+    "basics",
+    "reference - api - tag",
+    "meta space",
+    "pele",
+    "publishing",
+    "mcp"
+   ],
+   "answer": "Then, create a folder to hold your data (your server configuration and space files will live here):",
+   "citations": [
+    {
+     "note": "server binary",
+     "quote": "Then, create a folder to hold your data (your server configuration and space files will live here):"
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a006",
+   "retrieved": [
+    "development",
+    "server binary",
+    "library",
+    "website",
+    "reference - api - dom",
+    "library development",
+    "silverbullet",
+    "revisions",
+    "plug development",
+    "pele",
+    "space tree outline",
+    "008 go backend",
+    "space lua compiler",
+    "distribution and testing",
+    "reference - api - widget",
+    "009 client build toolchain",
+    "my first markdown page",
+    "system",
+    "changelog",
+    "010 rust backend"
+   ],
+   "answer": "Run the server in development with `cargo run`.",
+   "citations": [
+    {
+     "note": "development",
+     "quote": "Run the server in development with `cargo run`."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a007",
+   "retrieved": [
+    "server binary",
+    "server deployment",
+    "docker",
+    "my first markdown page",
+    "pagevars",
+    "reference - api - table",
+    "plug architecture",
+    "pele",
+    "security",
+    "administration - desktop",
+    "reference - api - widget",
+    "task management",
+    "features - sync",
+    "log",
+    "library",
+    "administration - server - configuration",
+    "reference - api - identity",
+    "reference - api - dom",
+    "cli",
+    "security profiles"
+   ],
+   "answer": "* Linux (x86_64 and arm64) (note that this will run on Raspberry Pi as well, but requires a 64-bit Linux distribution)",
+   "citations": [
+    {
+     "note": "server binary",
+     "quote": "* Linux (x86_64 and arm64) (note that this will run on Raspberry Pi as well, but requires a 64-bit Linux distribution)"
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a008",
+   "retrieved": [
+    "features - workbench - data",
+    "paragraph",
+    "reference - tag - page",
+    "best practices",
+    "reference - tag - anchor",
+    "link",
+    "reference - tag - tag",
+    "theming",
+    "slash command",
+    "space style",
+    "when results update",
+    "015 compiled space lua",
+    "features - sync",
+    "markupbar",
+    "changelog",
+    "reference - api - tag",
+    "relation",
+    "x-ray",
+    "variables",
+    "reference - tag"
+   ],
+   "answer": "For the selected tag it has two views: **Objects**, where a query editor narrows, sorts and groups the objects without you having to know the query syntax, and **Schema**, where you look at and edit the tag's attributes.",
+   "citations": [
+    {
+     "note": "features - workbench - data",
+     "quote": "For the selected tag it has two views: **Objects**, where a query editor narrows, sorts and groups the objects without you having to know the query syntax, and **Schema**, where you look at and edit the tag's attributes."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a009",
+   "retrieved": [
+    "features - workbench - configuration",
+    "reference - concepts - view",
+    "dashboard",
+    "git sync",
+    "007 core application logic on the client",
+    "upgrading existing styles",
+    "reference - theming - selectors - data",
+    "administration - server - configuration",
+    "space style",
+    "reference - api - config",
+    "auth",
+    "conventions",
+    "changelog",
+    "reference - theming - variables - data",
+    "reference - space lua",
+    "my first markdown page",
+    "http api",
+    "012 space lua and style lives in library",
+    "library development",
+    "features - sync"
+   ],
+   "answer": "Under **Layout**, **Default layout** decides which side panels someone opening the space for the first time sees, such as the Space Tree on the left.",
+   "citations": [
+    {
+     "note": "features - workbench - configuration",
+     "quote": "Under **Layout**, **Default layout** decides which side panels someone opening the space for the first time sees, such as the Space Tree on the left."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a010",
+   "retrieved": [
+    "creating a theme",
+    "make it your own",
+    "silverbulletmd",
+    "space style",
+    "upgrading existing styles",
+    "fonts",
+    "library",
+    "features - workbench - configuration",
+    "theming",
+    "reference - api - config",
+    "light",
+    "dark",
+    "classic",
+    "014 themes as pages",
+    "publishing",
+    "reference - theming - variables - data",
+    "006 space lua integrated query",
+    "pwa",
+    "administration - server",
+    "page namer"
+   ],
+   "answer": "If your theme needs variables of its own, prefix them with the theme’s name, such as `--paper-ink` for a theme called Paper, so they can’t clash with SilverBullet’s or another theme’s:",
+   "citations": [
+    {
+     "note": "creating a theme",
+     "quote": "If your theme needs variables of its own, prefix them with the theme’s name, such as `--paper-ink` for a theme called Paper, so they can’t clash with SilverBullet’s or another theme’s:"
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a011",
+   "retrieved": [
+    "pele",
+    "baked sections",
+    "silverbulletmd",
+    "make it your own",
+    "space style",
+    "plug architecture",
+    "frontmatter",
+    "reference - space lua - dom",
+    "best practices",
+    "comments, mentions and replies",
+    "features - share",
+    "http api",
+    "system",
+    "changelog",
+    "theming",
+    "styles",
+    "014 themes as pages",
+    "mcp",
+    "live object edit",
+    "reference - api - widget"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.004
+  },
+  {
+   "id": "a012",
+   "retrieved": [
+    "mcp",
+    "administration - desktop",
+    "features - search",
+    "silverbullet",
+    "features - sync",
+    "add structure and query",
+    "library",
+    "local space",
+    "git sync",
+    "cli",
+    "aggregator pages",
+    "changelog",
+    "my first markdown page",
+    "dashboard",
+    "reference - api - widget",
+    "troubleshooting",
+    "administration - server",
+    "administration - server - configuration",
+    "collaboration",
+    "server binary"
+   ],
+   "answer": "SilverBullet Desktop serves MCP too, for the spaces registered in the app, on a loopback listener at `http://127.0.0.1:3999/.mcp`.",
+   "citations": [
+    {
+     "note": "mcp",
+     "quote": "SilverBullet Desktop serves MCP too, for the spaces registered in the app, on a loopback listener at `http://127.0.0.1:3999/.mcp`."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a013",
+   "retrieved": [
+    "my first markdown page",
+    "basics",
+    "pele",
+    "footnotes",
+    "006 space lua integrated query",
+    "collaboration",
+    "scripts",
+    "features - sync",
+    "client encryption",
+    "silverbullet",
+    "reference - api - dom",
+    "features - search",
+    "changelog",
+    "runtime api",
+    "reference - api - table",
+    "classic",
+    "reference - api - tag",
+    "markup bar",
+    "add structure and query",
+    "013 server-side search"
+   ],
+   "answer": "For long code snippets, you can either use a four-space indent:",
+   "citations": [
+    {
+     "note": "basics",
+     "quote": "For long code snippets, you can either use a four-space indent:"
+    }
+   ],
+   "sec": 0.004
+  },
+  {
+   "id": "a014",
+   "retrieved": [
+    "pwa",
+    "013 server-side search",
+    "administration - server",
+    "features - share",
+    "pele",
+    "tls",
+    "troubleshooting",
+    "git sync",
+    "silverbullet",
+    "features - sync",
+    "console",
+    "administration - server - configuration",
+    "authentication",
+    "server binary",
+    "001 offline-first pwa",
+    "runtime api",
+    "security",
+    "space lua compiler",
+    "my first markdown page",
+    "reference - api - share"
+   ],
+   "answer": "Distinguish a Server problem from a browser’s offline copy before resetting client storage: a reset can discard edits that have not reached the Server.",
+   "citations": [
+    {
+     "note": "administration - server",
+     "quote": "Distinguish a Server problem from a browser’s offline copy before resetting client storage: a reset can discard edits that have not reached the Server."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a015",
+   "retrieved": [
+    "log",
+    "runtime api",
+    "features - sync",
+    "dashboard",
+    "http api",
+    "zero tracking",
+    "administration - server - configuration",
+    "mq",
+    "troubleshooting",
+    "014 themes as pages",
+    "upgrading existing styles",
+    "mcp",
+    "security",
+    "012 space lua and style lives in library",
+    "runtime manager",
+    "cli",
+    "reference - api - config",
+    "authentication",
+    "space style",
+    "revisions"
+   ],
+   "answer": "* In Chromium-based browsers these logs are mixed with the regular JavaScript console.",
+   "citations": [
+    {
+     "note": "log",
+     "quote": "* In Chromium-based browsers these logs are mixed with the regular JavaScript console."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a016",
+   "retrieved": [
+    "vim",
+    "features - share",
+    "features - editor",
+    "reference - api - share",
+    "keyboard shortcuts",
+    "markupbar",
+    "page picker",
+    "features",
+    "space tree outline",
+    "creating a theme",
+    "slashcommand",
+    "reference - api - view",
+    "live preview",
+    "make it your own",
+    "runtime api",
+    "features - workbench - configuration",
+    "live object edit",
+    "page template",
+    "upgrading existing styles",
+    "changelog"
+   ],
+   "answer": "You can toggle it using the ${widgets.commandButton(\"Editor: Toggle Vim Mode\")} command.",
+   "citations": [
+    {
+     "note": "vim",
+     "quote": "You can toggle it using the ${widgets.commandButton(\"Editor: Toggle Vim Mode\")} command."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a017",
+   "retrieved": [
+    "security",
+    "runtime api",
+    "http api",
+    "reference - api - widget",
+    "changelog",
+    "reference - api - dom",
+    "tls",
+    "reference - space lua",
+    "cli",
+    "library",
+    "keyboard shortcuts",
+    "reference - api - tag",
+    "005 space lua",
+    "publishing",
+    "git sync",
+    "space lua compiler",
+    "pwa",
+    "administration - server - configuration",
+    "net",
+    "reference - api - share"
+   ],
+   "answer": "If that matters for your network, limit what the server machine or container can connect to (for example with a firewall or a Docker network without LAN access), or don’t grant the Runtime API.",
+   "citations": [
+    {
+     "note": "security",
+     "quote": "If that matters for your network, limit what the server machine or container can connect to (for example with a firewall or a Docker network without LAN access), or don’t grant the Runtime API."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "a018",
+   "retrieved": [
+    "client encryption",
+    "integrated query",
+    "library development",
+    "keyboard shortcuts",
+    "dashboard",
+    "space style",
+    "administration - server - configuration",
+    "reference - markdown - anchor",
+    "system",
+    "oauth",
+    "plug document editors",
+    "reference - concepts - page",
+    "reference - api - tag",
+    "publishing",
+    "authentication",
+    "hashtags",
+    "page decorations",
+    "reference - api - dom",
+    "doc examples",
+    "licensing"
+   ],
+   "answer": "2. **Convenience:** the client-side encryption key (derived from your username and password) will only ever be kept in memory, which means that if you close all your SilverBullet browser tabs and windows, the key will be flushed and you will have to login again.",
+   "citations": [
+    {
+     "note": "client encryption",
+     "quote": "2. **Convenience:** the client-side encryption key (derived from your username and password) will only ever be kept in memory, which means that if you close all your SilverBullet browser tabs and windows, the key will be flushed and you will have to login again."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a019",
+   "retrieved": [
+    "client encryption",
+    "integrated query",
+    "reference - api - tag",
+    "space style",
+    "reference - api - share",
+    "auth",
+    "conventions",
+    "virtual pages",
+    "reference - api - config",
+    "library development",
+    "hashtags",
+    "capture",
+    "server deployment",
+    "reference - tag - page",
+    "reference - space lua",
+    "network and internet",
+    "features - workbench - data",
+    "reference - space lua - event",
+    "keyboard shortcuts",
+    "standard library"
+   ],
+   "answer": "Data on the server is only encrypted if your space folder is kept on some encrypted volume on the server side.",
+   "citations": [
+    {
+     "note": "client encryption",
+     "quote": "Data on the server is only encrypted if your space folder is kept on some encrypted volume on the server side."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "a020",
+   "retrieved": [
+    "reference - markdown - anchor",
+    "reference - tag - anchor",
+    "relation",
+    "reference - api - object",
+    "reference - concepts - object",
+    "index",
+    "best practices",
+    "reference - tag",
+    "paragraph",
+    "x-ray",
+    "keyboard shortcuts",
+    "finding content",
+    "page picker",
+    "reference - tag - data",
+    "features - workbench - data",
+    "security",
+    "reference - concepts - view",
+    "reference - api - share",
+    "reference - api - view",
+    "names"
+   ],
+   "answer": "Periods are excluded so a sentence-ending period after an anchor (`The $tsk1.`) is not consumed into the name.",
+   "citations": [
+    {
+     "note": "reference - markdown - anchor",
+     "quote": "Periods are excluded so a sentence-ending period after an anchor (`The $tsk1.`) is not consumed into the name."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a021",
+   "retrieved": [
+    "log",
+    "pwa",
+    "features - sync",
+    "001 offline-first pwa",
+    "space lua compiler",
+    "changelog",
+    "library",
+    "pele",
+    "client encryption",
+    "reference - api - sync",
+    "authentication",
+    "development",
+    "architecture",
+    "service worker",
+    "my first markdown page",
+    "console",
+    "features - share",
+    "troubleshooting",
+    "reference - api - share",
+    "authentication proxy"
+   ],
+   "answer": "* Service worker logs (especially useful when debugging Features - Sync issues):",
+   "citations": [
+    {
+     "note": "log",
+     "quote": "* Service worker logs (especially useful when debugging Features - Sync issues):"
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a022",
+   "retrieved": [
+    "pele",
+    "my first markdown page",
+    "features - workbench - data",
+    "system",
+    "overview",
+    "styles",
+    "administration - server - configuration",
+    "scripts",
+    "theming",
+    "features - workbench - configuration",
+    "reference - space lua",
+    "plug document editors",
+    "cli",
+    "revisions",
+    "code",
+    "plug architecture",
+    "basics",
+    "library",
+    "licensing",
+    "space lua compiler"
+   ],
+   "answer": "if title then lines[#lines + 1] = \" title \" .. title end",
+   "citations": [
+    {
+     "note": "pele",
+     "quote": "if title then lines[#lines + 1] = \" title \" .. title end"
+    }
+   ],
+   "sec": 0.004
+  },
+  {
+   "id": "a023",
+   "retrieved": [
+    "graph view",
+    "find and connect pages",
+    "thread locals",
+    "features - share",
+    "keyboard shortcuts",
+    "pele",
+    "make it your own",
+    "relation",
+    "client encryption",
+    "x-ray",
+    "003 indexed object graph",
+    "plug reference",
+    "reference - api - object",
+    "011 link resolution by name",
+    "reference - internals - adr",
+    "features - workbench - configuration",
+    "reference - api - share",
+    "changelog",
+    "licensing",
+    "plug architecture"
+   ],
+   "answer": "* **Local**: a graph around the open page.",
+   "citations": [
+    {
+     "note": "graph view",
+     "quote": "* **Local**: a graph around the open page."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a024",
+   "retrieved": [
+    "pele",
+    "reference - tag - document",
+    "capture",
+    "http api",
+    "live object edit",
+    "knowledge base",
+    "features - share",
+    "reference - api - config",
+    "reference - api - sync",
+    "add structure and query",
+    "features - workbench - data",
+    "my first markdown page",
+    "reference - api - widget",
+    "reference - api - share",
+    "features - workbench - configuration",
+    "distribution and testing",
+    "reference - api - tag",
+    "console",
+    "plug reference",
+    "schema"
+   ],
+   "answer": "* `contentType`: MIME type of the document.",
+   "citations": [
+    {
+     "note": "reference - tag - document",
+     "quote": "* `contentType`: MIME type of the document."
+    }
+   ],
+   "sec": 0.004
+  },
+  {
+   "id": "a025",
+   "retrieved": [
+    "reference - space lua - event",
+    "index page",
+    "reference - api - event",
+    "reference - space lua",
+    "pele",
+    "reference - space lua - dom",
+    "website",
+    "reference - api - dom",
+    "015 compiled space lua",
+    "plug document editors",
+    "plug reference",
+    "library",
+    "virtual pages",
+    "reference - api - widget",
+    "my first markdown page",
+    "tls",
+    "changelog",
+    "reference - api - identity",
+    "012 space lua and style lives in library",
+    "reference - api - share"
+   ],
+   "answer": "When an event is dispatched with a single payload it is passed as `e.data`; multi-argument core events such as `editor:pageLoaded` pass positional arguments in `e.data` (e.g. `e.data[1]` for the page name).",
+   "citations": [
+    {
+     "note": "reference - space lua - event",
+     "quote": "When an event is dispatched with a single payload it is passed as `e.data`; multi-argument core events such as `editor:pageLoaded` pass positional arguments in `e.data` (e.g. `e.data[1]` for the page name)."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a026",
+   "retrieved": [
+    "reference - api - table",
+    "my first markdown page",
+    "pele",
+    "graph view",
+    "global",
+    "features",
+    "string",
+    "reference - api - identity",
+    "reference - concepts - identity",
+    "library",
+    "reference - api - dom",
+    "relation",
+    "comment",
+    "changelog",
+    "003 indexed object graph",
+    "silverbullet",
+    "server binary",
+    "syntax",
+    "space lua compiler",
+    "plug document editors"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.005
+  },
+  {
+   "id": "a027",
+   "retrieved": [
+    "when results update",
+    "indexing internals",
+    "reference - api - tag",
+    "reference - api - share",
+    "virtual pages",
+    "features - share",
+    "library",
+    "reference - api - identity",
+    "features - workbench - data",
+    "administration - desktop",
+    "reference - tag - anchor",
+    "aggregator pages",
+    "changelog",
+    "best practices",
+    "006 space lua integrated query",
+    "reference - space lua - event",
+    "page decorations",
+    "014 themes as pages",
+    "index",
+    "reference - api - widget"
+   ],
+   "answer": "* **A tag transform that changes indexed objects:** Put the definition in `Library/Config`, reload it and run `Space: Reindex`.",
+   "citations": [
+    {
+     "note": "when results update",
+     "quote": "* **A tag transform that changes indexed objects:** Put the definition in `Library/Config`, reload it and run `Space: Reindex`."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a028",
+   "retrieved": [
+    "administration - desktop - install",
+    "starter kits",
+    "administration - install",
+    "administration - desktop",
+    "my first markdown page",
+    "features",
+    "dashboard",
+    "015 compiled space lua",
+    "link",
+    "administration - server - configuration",
+    "x-ray",
+    "finding content",
+    "reference - space lua",
+    "concepts",
+    "http api",
+    "getting started",
+    "frontmatter",
+    "changelog",
+    "publishing",
+    "cli"
+   ],
+   "answer": "* **New space** opens the starter gallery, where you pick a kit or a Git starting point, and creates a Local Space in a folder on your computer.",
+   "citations": [
+    {
+     "note": "administration - desktop - install",
+     "quote": "* **New space** opens the starter gallery, where you pick a kit or a Git starting point, and creates a Local Space in a folder on your computer."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a029",
+   "retrieved": [
+    "server binary",
+    "development",
+    "changelog",
+    "010 rust backend",
+    "basics",
+    "012 space lua and style lives in library",
+    "007 core application logic on the client",
+    "008 go backend",
+    "revisions",
+    "selectors",
+    "reference - theming - selectors - data",
+    "variables",
+    "reference - space lua",
+    "link",
+    "collaboration",
+    "http api",
+    "011 link resolution by name",
+    "security profiles",
+    "git sync",
+    "tls"
+   ],
+   "answer": "* Fix: writing to a read-only path (anything served from the bundled library, a `SB_READ_ONLY` server) returned a 500, which clients could not tell apart from a temporary server fault — so a syncing client retried it forever.",
+   "citations": [
+    {
+     "note": "changelog",
+     "quote": "* Fix: writing to a read-only path (anything served from the bundled library, a `SB_READ_ONLY` server) returned a 500, which clients could not tell apart from a temporary server fault — so a syncing client retried it forever."
+    }
+   ],
+   "sec": 0.01
+  },
+  {
+   "id": "a030",
+   "retrieved": [
+    "meta space",
+    "security profiles",
+    "administration - desktop",
+    "troubleshooting",
+    "authentication",
+    "conventions",
+    "local space",
+    "features - sync",
+    "security",
+    "administration - server - configuration",
+    "dashboard",
+    "reference - space lua",
+    "administration - server",
+    "reference - api - config",
+    "changelog",
+    "pele",
+    "reference - api - share",
+    "features - search",
+    "reference - api - dom",
+    "account"
+   ],
+   "answer": "A Meta Space is one of your local spaces that SilverBullet Desktop underlays into all the others, so its configuration, libraries and templates are available everywhere.",
+   "citations": [
+    {
+     "note": "meta space",
+     "quote": "A Meta Space is one of your local spaces that SilverBullet Desktop underlays into all the others, so its configuration, libraries and templates are available everywhere."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a031",
+   "retrieved": [
+    "graph view",
+    "reference - tag",
+    "space tree",
+    "find and connect pages",
+    "icons",
+    "relation",
+    "features",
+    "aspiring pages",
+    "website",
+    "classic",
+    "markupbar",
+    "changelog",
+    "finding content",
+    "page picker",
+    "my first markdown page",
+    "pele",
+    "space style",
+    "reference - concepts - object",
+    "reference - concepts - view",
+    "getting started"
+   ],
+   "answer": "* **Local**: a graph around the open page.",
+   "citations": [
+    {
+     "note": "graph view",
+     "quote": "* **Local**: a graph around the open page."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a032",
+   "retrieved": [
+    "reference - concepts - page",
+    "keyboard shortcuts",
+    "my first markdown page",
+    "page template",
+    "changelog",
+    "client encryption",
+    "reference - space lua - event",
+    "object index",
+    "find and connect pages",
+    "http api",
+    "make it your own",
+    "reference - space lua",
+    "features - workbench - configuration",
+    "local space",
+    "getting started",
+    "page picker",
+    "website",
+    "reference - api - widget",
+    "integrated query",
+    "011 link resolution by name"
+   ],
+   "answer": "* **Library pages:** these are pages that contain implementation details _about_ your space: everything under `Library/`, including your configuration page Library - Config.",
+   "citations": [
+    {
+     "note": "reference - concepts - page",
+     "quote": "* **Library pages:** these are pages that contain implementation details _about_ your space: everything under `Library/`, including your configuration page Library - Config."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a033",
+   "retrieved": [
+    "reference - concepts - task",
+    "taskstate",
+    "basics",
+    "reference - tag - task",
+    "keyboard shortcuts",
+    "space style",
+    "reference - space lua",
+    "library",
+    "mq",
+    "reference - concepts - view",
+    "reference - api - tag",
+    "system",
+    "015 compiled space lua",
+    "pele",
+    "reference - concepts - object",
+    "reference - api - editor",
+    "features - workbench - configuration",
+    "library development",
+    "authorship",
+    "concepts"
+   ],
+   "answer": "* `done`: whether or not the state should be considered “done” or not, used by the `Task: Remove Completed` command",
+   "citations": [
+    {
+     "note": "taskstate",
+     "quote": "* `done`: whether or not the state should be considered “done” or not, used by the `Task: Remove Completed` command"
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a034",
+   "retrieved": [
+    "reference - api - identity",
+    "recipient",
+    "administration - server",
+    "security",
+    "comments, mentions and replies",
+    "git sync",
+    "collaboration",
+    "task management",
+    "changelog",
+    "pwa",
+    "authorship",
+    "find and connect pages",
+    "markupbar",
+    "space tree",
+    "my first markdown page",
+    "reference - concepts - view",
+    "library",
+    "dashboard",
+    "journal",
+    "make it your own"
+   ],
+   "answer": "Returns the same open mentions, page-level recipients, and opted-in identity attributes used by the Mention Inbox.",
+   "citations": [
+    {
+     "note": "reference - api - identity",
+     "quote": "Returns the same open mentions, page-level recipients, and opted-in identity attributes used by the Mention Inbox."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a035",
+   "retrieved": [
+    "003 indexed object graph",
+    "find and connect pages",
+    "relation",
+    "graph view",
+    "tls",
+    "011 link resolution by name",
+    "reference - concepts - view",
+    "012 space lua and style lives in library",
+    "licensing",
+    "reference - api - search",
+    "my first markdown page",
+    "recipient",
+    "index",
+    "reference - tag - identity",
+    "getting started",
+    "pele",
+    "005 space lua",
+    "reference - concepts - object",
+    "reference - api - widget",
+    "client encryption"
+   ],
+   "answer": "* **A real graph for free.** Generalized relations turn backlinks and frontmatter links into uniform edges, enabling backlinks, the Graph View, renames, and semantic frontmatter (like ADR `dependsOn`/`related`).",
+   "citations": [
+    {
+     "note": "003 indexed object graph",
+     "quote": "* **A real graph for free.** Generalized relations turn backlinks and frontmatter links into uniform edges, enabling backlinks, the Graph View, renames, and semantic frontmatter (like ADR `dependsOn`/`related`)."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a036",
+   "retrieved": [
+    "virtual pages",
+    "features - share",
+    "reference - api - config",
+    "features - workbench - data",
+    "best practices",
+    "features - sync",
+    "reference - api - share",
+    "features - workbench - configuration",
+    "website",
+    "client encryption",
+    "012 space lua and style lives in library",
+    "changelog",
+    "page template",
+    "reference - space lua - event",
+    "reference - concepts - widget",
+    "library page",
+    "meta space",
+    "reference - api - tag",
+    "library development",
+    "http api"
+   ],
+   "answer": "Virtual page definitions are stored in the config system under the `virtualPages` key.",
+   "citations": [
+    {
+     "note": "virtual pages",
+     "quote": "Virtual page definitions are stored in the config system under the `virtualPages` key."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a037",
+   "retrieved": [
+    "space tree",
+    "finding content",
+    "reference - space lua - event",
+    "reference - api - widget",
+    "reference - concepts - view",
+    "space style",
+    "changelog",
+    "integrated query",
+    "aggregating",
+    "reference - concepts - widget",
+    "reference - api - dom",
+    "link",
+    "pele",
+    "best practices",
+    "page decorations",
+    "reference - concepts - task",
+    "space tree outline",
+    "reference - api - tag",
+    "reference - space lua",
+    "security profiles"
+   ],
+   "answer": "Each row has a ⋯ menu with its actions: **New page here** (folders), **Rename**, **Delete**, **Move up**, **Move down**, **Reset order** (folders with a saved order), **Set icon**, **Hide from tree** and **Unhide in tree**.",
+   "citations": [
+    {
+     "note": "space tree",
+     "quote": "Each row has a ⋯ menu with its actions: **New page here** (folders), **Rename**, **Delete**, **Move up**, **Move down**, **Reset order** (folders with a saved order), **Set icon**, **Hide from tree** and **Unhide in tree**."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a038",
+   "retrieved": [
+    "console",
+    "log",
+    "space lua compiler",
+    "runtime api",
+    "website",
+    "015 compiled space lua",
+    "002 sync engine",
+    "plug development",
+    "features - workbench - data",
+    "client encryption",
+    "troubleshooting",
+    "distribution and testing",
+    "plug architecture",
+    "styles",
+    "features - sync",
+    "reference - api - share",
+    "overview",
+    "administration - server - configuration",
+    "cli",
+    "changelog"
+   ],
+   "answer": "A mix of logs (Lua, JavaScript, Plugs, Service Worker) and a Lua REPL.",
+   "citations": [
+    {
+     "note": "console",
+     "quote": "A mix of logs (Lua, JavaScript, Plugs, Service Worker) and a Lua REPL."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a039",
+   "retrieved": [
+    "008 go backend",
+    "010 rust backend",
+    "007 core application logic on the client",
+    "013 server-side search",
+    "015 compiled space lua",
+    "client encryption",
+    "administration - server - configuration",
+    "009 client build toolchain",
+    "server deployment",
+    "space lua compiler",
+    "revisions",
+    "runtime api",
+    "changelog",
+    "features - search",
+    "collaboration",
+    "002 sync engine",
+    "001 offline-first pwa",
+    "security profiles",
+    "styles",
+    "reference - concepts - space"
+   ],
+   "answer": "After v2 moved all logic to the client, the server became a thin file store so the heavier, TypeScript-oriented Deno runtime bought little, and a leaner compiled server looked attractive.",
+   "citations": [
+    {
+     "note": "008 go backend",
+     "quote": "After v2 moved all logic to the client, the server became a thin file store so the heavier, TypeScript-oriented Deno runtime bought little, and a leaner compiled server looked attractive."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a040",
+   "retrieved": [
+    "desktop sync",
+    "silverbullet",
+    "features - desktop",
+    "administration - desktop",
+    "server deployment",
+    "administration - install",
+    "features - sync",
+    "mcp",
+    "pwa",
+    "troubleshooting",
+    "cli",
+    "administration - server - configuration",
+    "publishing",
+    "features - search",
+    "http api",
+    "authentication proxy",
+    "007 core application logic on the client",
+    "local space",
+    "tls",
+    "dashboard"
+   ],
+   "answer": "SilverBullet Desktop is the native SilverBullet app for macOS, Windows and Linux: it keeps each space in a folder on your computer and can sync it with a SilverBullet Server.",
+   "citations": [
+    {
+     "note": "features - desktop",
+     "quote": "SilverBullet Desktop is the native SilverBullet app for macOS, Windows and Linux: it keeps each space in a folder on your computer and can sync it with a SilverBullet Server."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a041",
+   "retrieved": [
+    "licensing",
+    "meta space",
+    "overview",
+    "date",
+    "silverbullet",
+    "reference - api - search",
+    "os",
+    "client encryption",
+    "features - desktop",
+    "015 compiled space lua",
+    "administration - server",
+    "collaboration",
+    "tls",
+    "pwa",
+    "mcp",
+    "administration - desktop",
+    "013 server-side search",
+    "features",
+    "001 offline-first pwa",
+    "007 core application logic on the client"
+   ],
+   "answer": "Open the Desktop dashboard, go to the **Pro** tab, paste your license key (it looks like `SBPLS-XXXXX-XXXXX-XXXXX-XXXXX`) and click **Activate**.",
+   "citations": [
+    {
+     "note": "licensing",
+     "quote": "Open the Desktop dashboard, go to the **Pro** tab, paste your license key (it looks like `SBPLS-XXXXX-XXXXX-XXXXX-XXXXX`) and click **Activate**."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a042",
+   "retrieved": [
+    "pele",
+    "reference - internals - adr",
+    "architecture",
+    "reference - concepts - yaml",
+    "silverbulletmd",
+    "006 space lua integrated query",
+    "reference - concepts - extensions",
+    "005 space lua",
+    "010 rust backend",
+    "reference",
+    "features - search",
+    "concepts",
+    "reference - api - share",
+    "log",
+    "language",
+    "reference - api - object",
+    "codewidget",
+    "reference - space lua",
+    "authorship",
+    "revisions"
+   ],
+   "answer": "* `autoDirection`: on by default, so Pele turns wide flowcharts vertical when they don't fit; `false` keeps the direction as written.",
+   "citations": [
+    {
+     "note": "pele",
+     "quote": "* `autoDirection`: on by default, so Pele turns wide flowcharts vertical when they don't fit; `false` keeps the direction as written."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "a043",
+   "retrieved": [
+    "licensing",
+    "overview",
+    "make it your own",
+    "styles",
+    "linked tasks",
+    "features - workbench - configuration",
+    "scripts",
+    "library",
+    "concepts",
+    "code",
+    "features - workbench - data",
+    "link",
+    "client encryption",
+    "collaboration",
+    "library development",
+    "basics",
+    "002 sync engine",
+    "administration - server",
+    "index page",
+    "security profiles"
+   ],
+   "answer": "* **Runtime:** the SilverBullet version, and how many scripts and styles are loaded.",
+   "citations": [
+    {
+     "note": "overview",
+     "quote": "* **Runtime:** the SilverBullet version, and how many scripts and styles are loaded."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a044",
+   "retrieved": [
+    "client encryption",
+    "overview",
+    "licensing",
+    "auth",
+    "styles",
+    "features - workbench - data",
+    "features - workbench - configuration",
+    "administration - server",
+    "keyboard shortcuts",
+    "tls",
+    "scripts",
+    "aggregating",
+    "code",
+    "frontmatter",
+    "integrated query",
+    "virtual pages",
+    "reference - concepts - yaml",
+    "relation",
+    "library development",
+    "revisions"
+   ],
+   "answer": "Since no encryption keys are written to disk at any stage, closing your browser or even closing all SilverBullet tabs will flush the key.",
+   "citations": [
+    {
+     "note": "client encryption",
+     "quote": "Since no encryption keys are written to disk at any stage, closing your browser or even closing all SilverBullet tabs will flush the key."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a045",
+   "retrieved": [
+    "reference - api - search",
+    "scripts",
+    "013 server-side search",
+    "my first markdown page",
+    "indexing internals",
+    "client encryption",
+    "runtime api",
+    "tls",
+    "administration - server - configuration",
+    "server deployment",
+    "space lua compiler",
+    "git sync",
+    "revisions",
+    "library page",
+    "mcp",
+    "when results update",
+    "cli",
+    "features - search",
+    "knowledge base",
+    "pwa"
+   ],
+   "answer": "On busy pages, known text matches and typed links take priority before this cutoff.",
+   "citations": [
+    {
+     "note": "reference - api - search",
+     "quote": "On busy pages, known text matches and typed links take priority before this cutoff."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a046",
+   "retrieved": [
+    "reference - internals - adr",
+    "013 server-side search",
+    "002 sync engine",
+    "008 go backend",
+    "005 space lua",
+    "library - page templates - adr",
+    "014 themes as pages",
+    "004 federation",
+    "012 space lua and style lives in library",
+    "007 core application logic on the client",
+    "010 rust backend",
+    "zef hemel",
+    "space tree outline",
+    "009 client build toolchain",
+    "011 link resolution by name",
+    "003 indexed object graph",
+    "001 offline-first pwa",
+    "006 space lua integrated query",
+    "015 compiled space lua",
+    "library - config"
+   ],
+   "answer": "* 012 Space Lua and Style Lives in Library — accepted, 2026-11-09, Owner: Zef Hemel",
+   "citations": [
+    {
+     "note": "reference - internals - adr",
+     "quote": "* 012 Space Lua and Style Lives in Library — accepted, 2026-11-09, Owner: Zef Hemel"
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a047",
+   "retrieved": [
+    "015 compiled space lua",
+    "security profiles",
+    "002 sync engine",
+    "client encryption",
+    "008 go backend",
+    "010 rust backend",
+    "reference - concepts - space",
+    "features - search",
+    "server deployment",
+    "collaboration",
+    "013 server-side search",
+    "runtime api",
+    "space lua compiler",
+    "revisions",
+    "tls",
+    "007 core application logic on the client",
+    "administration - server",
+    "git sync",
+    "linked tasks",
+    "pwa"
+   ],
+   "answer": "* **Performance and memory use.** The interpreter allocates a lot of memory, and an interpreter just isn’t _that_ fast..",
+   "citations": [
+    {
+     "note": "015 compiled space lua",
+     "quote": "* **Performance and memory use.** The interpreter allocates a lot of memory, and an interpreter just isn’t _that_ fast.."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a048",
+   "retrieved": [
+    "010 rust backend",
+    "space lua compiler",
+    "plug development",
+    "009 client build toolchain",
+    "development",
+    "015 compiled space lua",
+    "changelog",
+    "distribution and testing",
+    "plug architecture",
+    "upgrading existing styles",
+    "client encryption",
+    "reference - api - dom",
+    "reference - api - widget",
+    "find and connect pages",
+    "reference - space lua",
+    "library development",
+    "007 core application logic on the client",
+    "reference - internals - adr",
+    "workbench",
+    "pele"
+   ],
+   "answer": "The server has been, in turn: Node.js (earliest prototypes), then **Deno** for years, then **Go** (2025), and now **Rust** (2026). (The separate move of the *client* build toolchain from Deno to Node is its own decision.) This is further discussed in [On Tech Stacks](https://no.silverbullet.md/tech-stacks).",
+   "citations": [
+    {
+     "note": "010 rust backend",
+     "quote": "The server has been, in turn: Node.js (earliest prototypes), then **Deno** for years, then **Go** (2025), and now **Rust** (2026). (The separate move of the *client* build toolchain from Deno to Node is its own decision.) This is further discussed in [On Tech Stacks](https://no.silverbullet.md/tech-stacks)."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a049",
+   "retrieved": [
+    "overview",
+    "styles",
+    "reference - concepts - space",
+    "make it your own",
+    "code",
+    "features - workbench - configuration",
+    "scripts",
+    "internals",
+    "silverbullet",
+    "collaboration",
+    "virtual pages",
+    "features - workbench - data",
+    "administration - server",
+    "index page",
+    "linked tasks",
+    "concepts",
+    "reference - concepts - yaml",
+    "client encryption",
+    "licensing",
+    "names"
+   ],
+   "answer": "* **Pages:** how many pages you have, with how many were created this month.",
+   "citations": [
+    {
+     "note": "overview",
+     "quote": "* **Pages:** how many pages you have, with how many were created this month."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a050",
+   "retrieved": [
+    "creating a theme",
+    "silverbulletmd",
+    "fonts",
+    "make it your own",
+    "library",
+    "space style",
+    "classic",
+    "zero tracking",
+    "administration",
+    "reference - api - config",
+    "adr styles",
+    "014 themes as pages",
+    "administration - install",
+    "distribution and testing",
+    "tls",
+    "guides",
+    "reference - theming - variables - data",
+    "frontmatter",
+    "library development",
+    "getting started"
+   ],
+   "answer": "List it under `requires` on the theme’s library page, and suggest the font in each theme’s `fonts` with the font library’s key (such as `lora`):",
+   "citations": [
+    {
+     "note": "creating a theme",
+     "quote": "List it under `requires` on the theme’s library page, and suggest the font in each theme’s `fonts` with the font library’s key (such as `lora`):"
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "a051",
+   "retrieved": [
+    "overview",
+    "account",
+    "licensing",
+    "administration - server - configuration",
+    "features - workbench - data",
+    "mcp",
+    "http api",
+    "revisions",
+    "dashboard",
+    "reference - concepts - yaml",
+    "single sign-on",
+    "reference - concepts - view",
+    "styles",
+    "changelog",
+    "runtime api",
+    "reference - concepts - space",
+    "collaboration",
+    "tls",
+    "administration - server",
+    "system"
+   ],
+   "answer": "Each account has a username, a login method (local password or SSO), an admin flag, any number of API tokens, and a profile (an optional full name and email used for attribution), which the account holder can edit themselves, or an admin can set on their behalf.",
+   "citations": [
+    {
+     "note": "account",
+     "quote": "Each account has a username, a login method (local password or SSO), an admin flag, any number of API tokens, and a profile (an optional full name and email used for attribution), which the account holder can edit themselves, or an admin can set on their behalf."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a052",
+   "retrieved": [
+    "changelog",
+    "pwa",
+    "page template",
+    "log",
+    "system",
+    "x-ray",
+    "selectors",
+    "docker",
+    "upgrading existing styles",
+    "meta space",
+    "server binary",
+    "006 space lua integrated query",
+    "reference - api - search",
+    "cli",
+    "troubleshooting",
+    "revisions",
+    "libraries",
+    "overview",
+    "administration - server - configuration",
+    "space tree"
+   ],
+   "answer": "* `sb fs write`, `sb fs edit` and `sb fs rm` take `--revision` (`--if-match` still works).",
+   "citations": [
+    {
+     "note": "changelog",
+     "quote": "* `sb fs write`, `sb fs edit` and `sb fs rm` take `--revision` (`--if-match` still works)."
+    }
+   ],
+   "sec": 0.01
+  },
+  {
+   "id": "a053",
+   "retrieved": [
+    "admonition",
+    "slash command",
+    "markupbar",
+    "slashcommand",
+    "library - config",
+    "reference - theming - variables - data",
+    "space style",
+    "classic",
+    "icon",
+    "icons",
+    "page decorations",
+    "space tree outline",
+    "space tree",
+    "authorship",
+    "slash templates",
+    "indexing internals",
+    "security profiles",
+    "reference - api - widget",
+    "changelog",
+    "comments, mentions and replies"
+   ],
+   "answer": "* Callout: note, warning, danger, success (`/note-admonition`, `/warning-admonition`, `/danger-admonition`, `/success-admonition`, or `/callout`)",
+   "citations": [
+    {
+     "note": "slash command",
+     "quote": "* Callout: note, warning, danger, success (`/note-admonition`, `/warning-admonition`, `/danger-admonition`, `/success-admonition`, or `/callout`)"
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a054",
+   "retrieved": [
+    "scripts",
+    "mq",
+    "styles",
+    "overview",
+    "oauth",
+    "administration - server - configuration",
+    "http api",
+    "workbench",
+    "features - workbench - configuration",
+    "reference - api - share",
+    "library page",
+    "reference - space lua",
+    "cli",
+    "reference - api - space",
+    "runtime api",
+    "global",
+    "pele",
+    "git sync",
+    "maintenance",
+    "my first markdown page"
+   ],
+   "answer": "Scripts that failed to load show their error right below the row, with the same message, marked line and clickable stack as in the console.",
+   "citations": [
+    {
+     "note": "scripts",
+     "quote": "Scripts that failed to load show their error right below the row, with the same message, marked line and clickable stack as in the console."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a055",
+   "retrieved": [
+    "004 federation",
+    "revisions",
+    "overview",
+    "reference - api - share",
+    "cli",
+    "http api",
+    "reference - api - space",
+    "page template",
+    "changelog",
+    "reference - api - widget",
+    "git sync",
+    "finding content",
+    "administration - desktop",
+    "reference - internals - adr",
+    "link",
+    "docker",
+    "collaboration",
+    "basics",
+    "slash templates",
+    "relation"
+   ],
+   "answer": "Add **federation**: a space can link to a remote space via a federated URL prefix, and SilverBullet would sync that external content read-only into the local client, so it could be browsed and queried alongside local pages.",
+   "citations": [
+    {
+     "note": "004 federation",
+     "quote": "Add **federation**: a space can link to a remote space via a federated URL prefix, and SilverBullet would sync that external content read-only into the local client, so it could be browsed and queried alongside local pages."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a056",
+   "retrieved": [
+    "footnotes",
+    "mcp",
+    "github",
+    "my first markdown page",
+    "reference - markdown - extensions",
+    "comments, mentions and replies",
+    "space tree outline",
+    "auth",
+    "013 server-side search",
+    "015 compiled space lua",
+    "reference - api - share",
+    "reference - concepts - space",
+    "authorship",
+    "security",
+    "indexing internals",
+    "security profiles",
+    "licensing",
+    "knowledge management system",
+    "revisions",
+    "overview"
+   ],
+   "answer": "SilverBullet supports footnotes in two flavors: classic **reference-style** footnotes and **inline** footnotes.",
+   "citations": [
+    {
+     "note": "footnotes",
+     "quote": "SilverBullet supports footnotes in two flavors: classic **reference-style** footnotes and **inline** footnotes."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a057",
+   "retrieved": [
+    "finding content",
+    "reference - concepts - object",
+    "sbshare",
+    "reference - tag - anchor",
+    "reference - api - object",
+    "reference - tag",
+    "relation",
+    "page picker",
+    "reference - markdown - anchor",
+    "my first markdown page",
+    "library",
+    "reference - tag - data",
+    "administration - server - configuration",
+    "paragraph",
+    "reference - concepts - view",
+    "reference - api - identity",
+    "syntax",
+    "server binary",
+    "string",
+    "plug document editors"
+   ],
+   "answer": "If a specific paragraph or task needs a durable name, add a unique anchor on the source page:",
+   "citations": [
+    {
+     "note": "finding content",
+     "quote": "If a specific paragraph or task needs a durable name, add a unique anchor on the source page:"
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a058",
+   "retrieved": [
+    "silverbullet",
+    "licensing",
+    "tls",
+    "authentication",
+    "link",
+    "make it your own",
+    "administration - server - configuration",
+    "zero tracking",
+    "reference - tag - anchor",
+    "when results update",
+    "troubleshooting",
+    "libraries",
+    "reference - concepts - document",
+    "reference - api - object",
+    "library development",
+    "repository",
+    "security profiles",
+    "admonition",
+    "dashboard",
+    "library - config"
+   ],
+   "answer": "Ask questions on the [community forum](https://community.silverbullet.md/), read the [No SilverBullet](https://no.silverbullet.md/) newsletter and blog, or explore the [Server source code](https://github.com/silverbulletmd/silverbullet).",
+   "citations": [
+    {
+     "note": "silverbullet",
+     "quote": "Ask questions on the [community forum](https://community.silverbullet.md/), read the [No SilverBullet](https://no.silverbullet.md/) newsletter and blog, or explore the [Server source code](https://github.com/silverbulletmd/silverbullet)."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a059",
+   "retrieved": [
+    "net",
+    "http",
+    "plug document editors",
+    "library",
+    "sbshare",
+    "security",
+    "reference - api - share",
+    "auth",
+    "plug development",
+    "runtime api",
+    "pele",
+    "icons",
+    "security profiles",
+    "reference - api - table",
+    "tls",
+    "changelog",
+    "aggregating",
+    "mq",
+    "server deployment",
+    "server binary"
+   ],
+   "answer": "`net.proxyFetch` sends HTTP requests through the SilverBullet server to avoid browser CORS restrictions.",
+   "citations": [
+    {
+     "note": "net",
+     "quote": "`net.proxyFetch` sends HTTP requests through the SilverBullet server to avoid browser CORS restrictions."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "a060",
+   "retrieved": [
+    "administration - install",
+    "starter kits",
+    "administration - desktop - install",
+    "administration - desktop",
+    "features",
+    "dashboard",
+    "collaboration",
+    "overview",
+    "005 space lua",
+    "space tree outline",
+    "styles",
+    "features - workbench - data",
+    "changelog",
+    "silverbullet",
+    "features - workbench - configuration",
+    "code",
+    "reference - concepts - yaml",
+    "licensing",
+    "scripts",
+    "date"
+   ],
+   "answer": "Create a space from a starter kit or a Git repository, or open an existing folder of Markdown files.",
+   "citations": [
+    {
+     "note": "administration - install",
+     "quote": "Create a space from a starter kit or a Git repository, or open an existing folder of Markdown files."
+    }
+   ],
+   "sec": 0.0
+  },
+  {
+   "id": "g001",
+   "retrieved": [
+    "005 space lua",
+    "repository",
+    "server binary",
+    "reference",
+    "010 rust backend",
+    "reference - tag - data",
+    "006 space lua integrated query",
+    "reference - concepts - extensions",
+    "concepts",
+    "meta space",
+    "integrated query",
+    "docker",
+    "reference - space lua",
+    "hashtags",
+    "git sync",
+    "changelog",
+    "my first markdown page",
+    "reference - internals - plugs",
+    "cli",
+    "004 federation"
+   ],
+   "answer": "Adopt **Lua** as a single embedded language (Reference - Space Lua) that unifies scripting, templating, and querying:",
+   "citations": [
+    {
+     "note": "005 space lua",
+     "quote": "Adopt **Lua** as a single embedded language (Reference - Space Lua) that unifies scripting, templating, and querying:"
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g002",
+   "retrieved": [
+    "finding content",
+    "dashboard",
+    "mcp",
+    "features - search",
+    "cli",
+    "library",
+    "publishing",
+    "administration - server - configuration",
+    "012 space lua and style lives in library",
+    "changelog",
+    "pele",
+    "reference - api - widget",
+    "string",
+    "http api",
+    "013 server-side search",
+    "page picker",
+    "markup bar",
+    "features",
+    "security profiles",
+    "global"
+   ],
+   "answer": "Use **All words** when you remember several words anywhere in a page, or **Exact phrase** when their order matters. **Semantic** is available in spaces where meaning-based search has been enabled.",
+   "citations": [
+    {
+     "note": "finding content",
+     "quote": "Use **All words** when you remember several words anywhere in a page, or **Exact phrase** when their order matters. **Semantic** is available in spaces where meaning-based search has been enabled."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "g003",
+   "retrieved": [
+    "aggregator pages",
+    "reference - api - identity",
+    "knowledge base",
+    "reference - api - search",
+    "journal",
+    "space lua compiler",
+    "features",
+    "relation",
+    "getting started",
+    "page template",
+    "integrated query",
+    "changelog",
+    "workbench",
+    "reference - space lua",
+    "slash templates",
+    "http api",
+    "git sync",
+    "library",
+    "markup bar",
+    "task management"
+   ],
+   "answer": "Decide whether the overview should collect pages or tasks before building the query.",
+   "citations": [
+    {
+     "note": "aggregator pages",
+     "quote": "Decide whether the overview should collect pages or tasks before building the query."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g004",
+   "retrieved": [
+    "client encryption",
+    "tls",
+    "administration - server - configuration",
+    "authentication",
+    "my first markdown page",
+    "publishing",
+    "make it your own",
+    "administration - server",
+    "runtime api",
+    "administration - desktop",
+    "space lua compiler",
+    "changelog",
+    "reference - space lua",
+    "server deployment",
+    "revisions",
+    "git sync",
+    "meta space",
+    "oauth",
+    "features - search",
+    "library development"
+   ],
+   "answer": "2. **Convenience:** the client-side encryption key (derived from your username and password) will only ever be kept in memory, which means that if you close all your SilverBullet browser tabs and windows, the key will be flushed and you will have to login again.",
+   "citations": [
+    {
+     "note": "client encryption",
+     "quote": "2. **Convenience:** the client-side encryption key (derived from your username and password) will only ever be kept in memory, which means that if you close all your SilverBullet browser tabs and windows, the key will be flushed and you will have to login again."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "g005",
+   "retrieved": [
+    "authorship",
+    "make it your own",
+    "library development",
+    "space style",
+    "conventions",
+    "comments, mentions and replies",
+    "system",
+    "indexing internals",
+    "reference - space lua - dom",
+    "cli",
+    "reference - space lua",
+    "slash command",
+    "keyboard shortcuts",
+    "meta space",
+    "vim",
+    "features - share",
+    "space tree outline",
+    "reference - api - config",
+    "plug reference",
+    "library"
+   ],
+   "answer": "This is what lets a person answer a mention without re-queuing the reply in their own inbox: signing a reply attributes it, it does not address it, so it never becomes a fresh request to yourself.",
+   "citations": [
+    {
+     "note": "authorship",
+     "quote": "This is what lets a person answer a mention without re-queuing the reply in their own inbox: signing a reply attributes it, it does not address it, so it never becomes a fresh request to yourself."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "g006",
+   "retrieved": [
+    "plug document editors",
+    "fonts",
+    "pele",
+    "styles",
+    "basics",
+    "security profiles",
+    "changelog",
+    "reference - concepts - task",
+    "syntax",
+    "overview",
+    "reference - api - identity",
+    "mcp",
+    "code",
+    "scripts",
+    "reference - concepts - extensions",
+    "reference - api - config",
+    "icons",
+    "administration - server",
+    "reference - api - dom",
+    "library development"
+   ],
+   "answer": "A theme that set `--editor-font` to a monospace font, and expected code to follow, should set `--editor-monospace-font` too.",
+   "citations": [
+    {
+     "note": "fonts",
+     "quote": "A theme that set `--editor-font` to a monospace font, and expected code to follow, should set `--editor-monospace-font` too."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "g007",
+   "retrieved": [
+    "reference - concepts - document",
+    "fonts",
+    "link",
+    "document editor",
+    "http api",
+    "changelog",
+    "cli",
+    "plug document editors",
+    "slash templates",
+    "pele",
+    "reference - api - editor",
+    "reference - api - widget",
+    "reference - space lua - event",
+    "string",
+    "reference - api - share",
+    "aggregating",
+    "reference - space lua",
+    "slashcommand",
+    "transclusions",
+    "space style"
+   ],
+   "answer": "* **Editor font**: the text of your pages.",
+   "citations": [
+    {
+     "note": "fonts",
+     "quote": "* **Editor font**: the text of your pages."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "g008",
+   "retrieved": [
+    "finding content",
+    "reference - api - widget",
+    "global",
+    "pele",
+    "changelog",
+    "reference - api - view",
+    "my first markdown page",
+    "cli",
+    "features - search",
+    "collaboration",
+    "slashcommand",
+    "find and connect pages",
+    "reference - api - identity",
+    "syntax",
+    "reference - api - table",
+    "string",
+    "reference - api - search",
+    "security profiles",
+    "http api",
+    "reference - api - share"
+   ],
+   "answer": "Use **All words** when you remember several words anywhere in a page, or **Exact phrase** when their order matters. **Semantic** is available in spaces where meaning-based search has been enabled.",
+   "citations": [
+    {
+     "note": "finding content",
+     "quote": "Use **All words** when you remember several words anywhere in a page, or **Exact phrase** when their order matters. **Semantic** is available in spaces where meaning-based search has been enabled."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "g009",
+   "retrieved": [
+    "pwa",
+    "syntax",
+    "page decorations",
+    "reference - api - widget",
+    "my first markdown page",
+    "frontmatter",
+    "library",
+    "plug document editors",
+    "space tree",
+    "features - search",
+    "mcp",
+    "reference - api - tag",
+    "finding content",
+    "icons",
+    "security profiles",
+    "keyboard shortcuts",
+    "silverbullet",
+    "markup bar",
+    "page picker",
+    "reference - api - config"
+   ],
+   "answer": "* **App-like experience**: Install SilverBullet as a standalone app on your device — it gets its own window, icon, and feels like a native application.",
+   "citations": [
+    {
+     "note": "pwa",
+     "quote": "* **App-like experience**: Install SilverBullet as a standalone app on your device — it gets its own window, icon, and feels like a native application."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g010",
+   "retrieved": [
+    "keyboard shortcuts",
+    "http api",
+    "icons",
+    "auth",
+    "pele",
+    "pwa",
+    "reference - api - object",
+    "reference - api - widget",
+    "features - share",
+    "space-lua",
+    "authorship",
+    "system",
+    "reference - api - config",
+    "changelog",
+    "reference - concepts - view",
+    "top bar",
+    "knowledge management system",
+    "plug reference",
+    "features - search",
+    "runtime api"
+   ],
+   "answer": "* `Ctrl-g h` navigates to the index (home) page",
+   "citations": [
+    {
+     "note": "keyboard shortcuts",
+     "quote": "* `Ctrl-g h` navigates to the index (home) page"
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "g011",
+   "retrieved": [
+    "silverbullet",
+    "administration - desktop",
+    "security profiles",
+    "reference - api - dom",
+    "reference - api - identity",
+    "licensing",
+    "features - sync",
+    "library",
+    "pele",
+    "mcp",
+    "string",
+    "my first markdown page",
+    "reference - api - table",
+    "best practices",
+    "pwa",
+    "features",
+    "reference - api - widget",
+    "markup bar",
+    "conventions",
+    "features - desktop"
+   ],
+   "answer": "If you want browser access or another Desktop installation to use the same content, you need a SilverBullet Server.",
+   "citations": [
+    {
+     "note": "administration - desktop",
+     "quote": "If you want browser access or another Desktop installation to use the same content, you need a SilverBullet Server."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g012",
+   "retrieved": [
+    "page template",
+    "reference - api - template",
+    "reference - api - widget",
+    "reference - space lua",
+    "reference - api - identity",
+    "012 space lua and style lives in library",
+    "library",
+    "pele",
+    "reference - api - editor",
+    "licensing",
+    "reference - api - share",
+    "reference - api - table",
+    "reference - api - dom",
+    "changelog",
+    "docker",
+    "reference - api - view",
+    "reference - api - tag",
+    "runtime api",
+    "os",
+    "index"
+   ],
+   "answer": "In the template’s body text, you can optionally use `|^|` as a placeholder for where the cursor should be after creating the page.",
+   "citations": [
+    {
+     "note": "page template",
+     "quote": "In the template’s body text, you can optionally use `|^|` as a placeholder for where the cursor should be after creating the page."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "g013",
+   "retrieved": [
+    "reference - concepts - object",
+    "003 indexed object graph",
+    "index",
+    "x-ray",
+    "indexing internals",
+    "when results update",
+    "console",
+    "system",
+    "baked sections",
+    "client encryption",
+    "comments, mentions and replies",
+    "plug architecture",
+    "reference - tag - anchor",
+    "ambiguous-link",
+    "live preview",
+    "changelog",
+    "server binary",
+    "reference - concepts - document",
+    "plug reference",
+    "oauth"
+   ],
+   "answer": "Objects are structured records extracted from your space.",
+   "citations": [
+    {
+     "note": "reference - concepts - object",
+     "quote": "Objects are structured records extracted from your space."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g014",
+   "retrieved": [
+    "cli",
+    "security",
+    "reference - api - space",
+    "administration - desktop - install",
+    "changelog",
+    "010 rust backend",
+    "meta space",
+    "012 space lua and style lives in library",
+    "link",
+    "reference - concepts - space",
+    "007 core application logic on the client",
+    "git sync",
+    "markupbar",
+    "collaboration",
+    "space tree",
+    "features - sync",
+    "002 sync engine",
+    "http api",
+    "website",
+    "reference - api - tag"
+   ],
+   "answer": "If it cannot be read, because the server is older than `sb`, cannot be reached or only lists skills for signed-in users, `sb help` lists the embedded skills with a note and still exits 0.",
+   "citations": [
+    {
+     "note": "cli",
+     "quote": "If it cannot be read, because the server is older than `sb`, cannot be reached or only lists skills for signed-in users, `sb help` lists the embedded skills with a note and still exits 0."
+    }
+   ],
+   "sec": 0.004
+  },
+  {
+   "id": "g015",
+   "retrieved": [
+    "reference - internals - architecture - server",
+    "administration - server - configuration",
+    "runtime api",
+    "security",
+    "revisions",
+    "development",
+    "client encryption",
+    "http api",
+    "dashboard",
+    "cli",
+    "007 core application logic on the client",
+    "runtime manager",
+    "security profiles",
+    "features - workbench - configuration",
+    "make it your own",
+    "012 space lua and style lives in library",
+    "001 offline-first pwa",
+    "git sync",
+    "changelog",
+    "013 server-side search"
+   ],
+   "answer": "* The Runtime API can run space operations through a managed headless client when configured and authorized.",
+   "citations": [
+    {
+     "note": "reference - internals - architecture - server",
+     "quote": "* The Runtime API can run space operations through a managed headless client when configured and authorized."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "g016",
+   "retrieved": [
+    "reference - internals - plugs",
+    "reference - concepts - extensions",
+    "syscalls",
+    "010 rust backend",
+    "reference - concepts - task",
+    "console",
+    "plug development",
+    "troubleshooting",
+    "reference - tag - document",
+    "features - desktop",
+    "plug document editors",
+    "pwa",
+    "transclusions",
+    "reference - space lua - service",
+    "005 space lua",
+    "security profiles",
+    "reference - api - editor",
+    "paths",
+    "features - sync",
+    "development"
+   ],
+   "answer": "Plugs are an extension mechanism that runs “plug” code in the browser using [web workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers).",
+   "citations": [
+    {
+     "note": "reference - internals - plugs",
+     "quote": "Plugs are an extension mechanism that runs “plug” code in the browser using [web workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers)."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g017",
+   "retrieved": [
+    "reference - space lua - dom",
+    "reference - api - widget",
+    "reference - api - table",
+    "reference - api - dom",
+    "reference - concepts - widget",
+    "baked sections",
+    "features - share",
+    "003 indexed object graph",
+    "html",
+    "reference - api - object",
+    "reference - concepts - view",
+    "reference - api - markdown",
+    "standard library",
+    "knowledge base",
+    "slash command",
+    "changelog",
+    "client bundle cache",
+    "widgets",
+    "creating a theme",
+    "reference - concepts - object"
+   ],
+   "answer": "String keys in the table become HTML attributes.",
+   "citations": [
+    {
+     "note": "reference - space lua - dom",
+     "quote": "String keys in the table become HTML attributes."
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "g018",
+   "retrieved": [
+    "library",
+    "best practices",
+    "014 themes as pages",
+    "make it your own",
+    "plug development",
+    "publishing",
+    "runtime api",
+    "repository",
+    "development",
+    "theming",
+    "features - workbench - configuration",
+    "libraries",
+    "link",
+    "reference - api - share",
+    "library development",
+    "012 space lua and style lives in library",
+    "reference - api - config",
+    "features",
+    "dashboard",
+    "changelog"
+   ],
+   "answer": "In fact, a lot of functionality in SilverBullet is implemented through Reference - Space Lua embedded in Library Pages, other functionality is implemented using Reference - Internals - Plugs.",
+   "citations": [
+    {
+     "note": "library",
+     "quote": "In fact, a lot of functionality in SilverBullet is implemented through Reference - Space Lua embedded in Library Pages, other functionality is implemented using Reference - Internals - Plugs."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g019",
+   "retrieved": [
+    "styles",
+    "014 themes as pages",
+    "upgrading existing styles",
+    "theming",
+    "space style",
+    "page decorations",
+    "code",
+    "indexing internals",
+    "workbench",
+    "015 compiled space lua",
+    "changelog",
+    "features - sync",
+    "creating a theme",
+    "dashboard",
+    "pele",
+    "security profiles",
+    "012 space lua and style lives in library",
+    "pwa",
+    "publishing",
+    "website"
+   ],
+   "answer": "* **Status:** a green dot when the browser parsed the block’s CSS, and amber when the block holds CSS the browser parsed no rules from.",
+   "citations": [
+    {
+     "note": "styles",
+     "quote": "* **Status:** a green dot when the browser parsed the block’s CSS, and amber when the block holds CSS the browser parsed no rules from."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g020",
+   "retrieved": [
+    "syntax",
+    "comment",
+    "html",
+    "reference - api - widget",
+    "reference - api - editor",
+    "reference - api - tag",
+    "reference - concepts - widget",
+    "finding content",
+    "string",
+    "basics",
+    "reference - concepts - view",
+    "reference - space lua",
+    "reference - api - identity",
+    "silverbullet",
+    "reference - api - view",
+    "task management",
+    "link",
+    "my first markdown page",
+    "reference - concepts - object",
+    "006 space lua integrated query"
+   ],
+   "answer": "Custom syntax lets you define new delimiter-based regions (both inline and block) that are recognized by the parser and can be styled or rendered as Widgets.",
+   "citations": [
+    {
+     "note": "syntax",
+     "quote": "Custom syntax lets you define new delimiter-based regions (both inline and block) that are recognized by the parser and can be styled or rendered as Widgets."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g027",
+   "retrieved": [
+    "runtime api",
+    "005 space lua",
+    "space lua compiler",
+    "006 space lua integrated query",
+    "reference - api - search",
+    "reference - concepts - document",
+    "features - workbench - data",
+    "015 compiled space lua",
+    "reference - space lua",
+    "reference - api - widget",
+    "security",
+    "scripts",
+    "administration - server - configuration",
+    "dashboard",
+    "012 space lua and style lives in library",
+    "features - search",
+    "comment",
+    "reference - api - view",
+    "cli",
+    "keyboard shortcuts"
+   ],
+   "answer": "The Lua endpoints (`/.runtime/lua` and `/.runtime/lua_script`) and `/.runtime/screenshot` support an `X-Timeout` header to control the maximum wait time in seconds (default: 30):",
+   "citations": [
+    {
+     "note": "runtime api",
+     "quote": "The Lua endpoints (`/.runtime/lua` and `/.runtime/lua_script`) and `/.runtime/screenshot` support an `X-Timeout` header to control the maximum wait time in seconds (default: 30):"
+    }
+   ],
+   "sec": 0.003
+  },
+  {
+   "id": "g030",
+   "retrieved": [
+    "aggregator pages",
+    "features - workbench - data",
+    "reference - api - widget",
+    "knowledge base",
+    "overview",
+    "reference - space lua - dom",
+    "styles",
+    "changelog",
+    "012 space lua and style lives in library",
+    "aggregating",
+    "workbench",
+    "scripts",
+    "object index",
+    "features - search",
+    "integrated query",
+    "git sync",
+    "console",
+    "cli",
+    "when results update",
+    "runtime api"
+   ],
+   "answer": "Decide whether the overview should collect pages or tasks before building the query.",
+   "citations": [
+    {
+     "note": "aggregator pages",
+     "quote": "Decide whether the overview should collect pages or tasks before building the query."
+    }
+   ],
+   "sec": 0.004
+  },
+  {
+   "id": "g031",
+   "retrieved": [
+    "my first markdown page",
+    "journal",
+    "features - workbench - configuration",
+    "plug document editors",
+    "aspiring pages",
+    "changelog",
+    "add structure and query",
+    "link",
+    "reference - api - share",
+    "aspiring-page",
+    "011 link resolution by name",
+    "reference - api - config",
+    "find and connect pages",
+    "library page",
+    "git sync",
+    "page picker",
+    "knowledge base",
+    "aggregator pages",
+    "authorship",
+    "reference - api - markdown"
+   ],
+   "answer": "In your space, press **Cmd-k** on macOS or **Ctrl-k** on Windows/Linux to open the Page Picker (or click the book icon in the top navigation bar).",
+   "citations": [
+    {
+     "note": "my first markdown page",
+     "quote": "In your space, press **Cmd-k** on macOS or **Ctrl-k** on Windows/Linux to open the Page Picker (or click the book icon in the top navigation bar)."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "g033",
+   "retrieved": [
+    "reference - tag - anchor",
+    "relation",
+    "authorship",
+    "comments, mentions and replies",
+    "reference - markdown - anchor",
+    "collaboration",
+    "features - sync",
+    "indexing internals",
+    "markupbar",
+    "reference - api - tag",
+    "best practices",
+    "http api",
+    "add structure and query",
+    "link",
+    "reference - api - identity",
+    "reference - api - search",
+    "012 space lua and style lives in library",
+    "reference - api - widget",
+    "docker",
+    "linked tasks"
+   ],
+   "answer": "* `co-mention`: two refs co-occurring in the same item (with its nested children) or paragraph.",
+   "citations": [
+    {
+     "note": "relation",
+     "quote": "* `co-mention`: two refs co-occurring in the same item (with its nested children) or paragraph."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g034",
+   "retrieved": [
+    "reference - concepts - document",
+    "document editor",
+    "plug document editors",
+    "transclusions",
+    "make it your own",
+    "slash command",
+    "reference - api - search",
+    "dashboard",
+    "features - search",
+    "reference - api - editor",
+    "comment",
+    "features - sync",
+    "libraries",
+    "fonts",
+    "knowledge base",
+    "administration - server - configuration",
+    "changelog",
+    "reference - api - view",
+    "baked sections",
+    "aggregating"
+   ],
+   "answer": "A blue extension indicates that an installed plug, the built-in text editor, or a browser media viewer can handle the document.",
+   "citations": [
+    {
+     "note": "reference - concepts - document",
+     "quote": "A blue extension indicates that an installed plug, the built-in text editor, or a browser media viewer can handle the document."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g035",
+   "retrieved": [
+    "my first markdown page",
+    "pele",
+    "features - workbench - data",
+    "reference - api - widget",
+    "changelog",
+    "features - search",
+    "cli",
+    "reference - api - search",
+    "library page",
+    "basics",
+    "string",
+    "classic",
+    "console",
+    "when results update",
+    "reference - concepts - view",
+    "runtime api",
+    "finding content",
+    "http api",
+    "integrated query",
+    "global"
+   ],
+   "answer": "In the page picker input box type `Photo Walk`, then press **Shift-Enter** to create a page with exactly that name.",
+   "citations": [
+    {
+     "note": "my first markdown page",
+     "quote": "In the page picker input box type `Photo Walk`, then press **Shift-Enter** to create a page with exactly that name."
+    }
+   ],
+   "sec": 0.004
+  },
+  {
+   "id": "g036",
+   "retrieved": [
+    "icons",
+    "icon",
+    "troubleshooting",
+    "markupbar",
+    "reference - api - widget",
+    "pwa",
+    "meta space",
+    "desktop sync",
+    "changelog",
+    "009 client build toolchain",
+    "space tree outline",
+    "cli",
+    "administration",
+    "mcp",
+    "administration - server - configuration",
+    "plug reference",
+    "page decorations",
+    "tls",
+    "page template",
+    "reference - api - tag"
+   ],
+   "answer": "Everywhere SilverBullet takes an icon, it takes the name of a [Lucide](https://lucide.dev/icons) icon: `house`, `book`, `calendar`, `square-check-big`.",
+   "citations": [
+    {
+     "note": "icons",
+     "quote": "Everywhere SilverBullet takes an icon, it takes the name of a [Lucide](https://lucide.dev/icons) icon: `house`, `book`, `calendar`, `square-check-big`."
+    }
+   ],
+   "sec": 0.001
+  },
+  {
+   "id": "g037",
+   "retrieved": [
+    "features - workbench - configuration",
+    "my first markdown page",
+    "make it your own",
+    "keyboard shortcuts",
+    "overview",
+    "features - workbench - data",
+    "reference - concepts - view",
+    "client encryption",
+    "add structure and query",
+    "reference - api - widget",
+    "reference - api - dom",
+    "pele",
+    "page picker",
+    "frontmatter",
+    "basics",
+    "reference - api - table",
+    "library development",
+    "page template",
+    "styles",
+    "changelog"
+   ],
+   "answer": "Enter keeps it, Esc cancels and Backspace undoes the last key. `+` adds an alternate shortcut.",
+   "citations": [
+    {
+     "note": "features - workbench - configuration",
+     "quote": "Enter keeps it, Esc cancels and Backspace undoes the last key. `+` adds an alternate shortcut."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "g038",
+   "retrieved": [
+    "licensing",
+    "administration - server - configuration",
+    "reference - concepts - widget",
+    "features - search",
+    "reference - api - search",
+    "selectors",
+    "mq",
+    "troubleshooting",
+    "administration - desktop",
+    "features",
+    "markup bar",
+    "my first markdown page",
+    "cli",
+    "basics",
+    "silverbullet",
+    "dashboard",
+    "reference - markdown - anchor",
+    "features - sync",
+    "find and connect pages",
+    "features - desktop"
+   ],
+   "answer": "SilverBullet Desktop is free for personal and education use.",
+   "citations": [
+    {
+     "note": "licensing",
+     "quote": "SilverBullet Desktop is free for personal and education use."
+    }
+   ],
+   "sec": 0.002
+  },
+  {
+   "id": "g039",
+   "retrieved": [
+    "widgets",
+    "reference - api - widget",
+    "reference - api - view",
+    "baked sections",
+    "when results update",
+    "features - workbench - data",
+    "reference - space lua - dom",
+    "aggregator pages",
+    "features - search",
+    "concepts",
+    "administration - server - configuration",
+    "linked tasks",
+    "changelog",
+    "reference - concepts - view",
+    "icons",
+    "reference - api - tag",
+    "date",
+    "server binary",
+    "http api",
+    "markupbar"
+   ],
+   "answer": "An interactive, schema-aware calendar of query results with configurable Month and Week (hourly time-grid and all-day strip) views, multi-tag and multi-date schema auto-discovery, drag-to-reschedule, duration resizing, board-style cards with context actions, and direct object navigation.",
+   "citations": [
+    {
+     "note": "widgets",
+     "quote": "An interactive, schema-aware calendar of query results with configurable Month and Week (hourly time-grid and all-day strip) views, multi-tag and multi-date schema auto-discovery, drag-to-reschedule, duration resizing, board-style cards with context actions, and direct object navigation."
+    }
+   ],
+   "sec": 0.003
+  }
+ ]
+}
