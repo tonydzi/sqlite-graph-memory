@@ -287,3 +287,28 @@ def test_many_runs_at_once_are_all_kept(tmp_path):
     runs = [subprocess.Popen([sys.executable, '-c', code, str(db)], env=env) for _ in range(6)]
     assert [r.wait() for r in runs] == [0] * 6
     assert ab_journal.report(db)['runs'] == 30
+
+
+def test_open_lists_runs_with_no_named_note_yet(ask, capsys):
+    for _ in range(3):
+        ask('--ab', '--journal')
+    code, out, err = cli(capsys, 'open')
+    assert code == 0 and err == ''
+    lines = out.splitlines()
+    assert len(lines) == 3
+    for n, line in enumerate(lines, 1):
+        assert line.startswith('run %d  ' % n) and 'what is the lamp plan written in' in line
+    cli(capsys, 'used', '2', 'answer')
+    code, out, _ = cli(capsys, 'open')
+    assert code == 0 and [line.split()[1] for line in out.splitlines()] == ['1', '3']
+    cli(capsys, 'used', '1', 'none')               # "none" is a named answer, not open
+    cli(capsys, 'used', '3', 'start')
+    code, out, _ = cli(capsys, 'open')
+    assert code == 0 and out == 'no open runs: every run in the journal has a named note\n'
+
+
+def test_open_without_a_journal_exits_1_and_creates_nothing(tmp_path, monkeypatch, capsys):
+    db = tmp_path / 'turnstate.db'
+    monkeypatch.setenv('TURNSTATE_DB', str(db))
+    code, out, err = cli(capsys, 'open')
+    assert code == 1 and out == '' and 'no journal' in err and not db.exists()
