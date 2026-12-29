@@ -1,0 +1,2092 @@
+{
+ "schema": "memory-bench/real-docs-result@1",
+ "bench_version": "0.1",
+ "system": {
+  "name": "sqlite-graph-memory",
+  "version": "0.3.12",
+  "url": "https://github.com/tonydzi/sqlite-graph-memory",
+  "adapter": "bench/adapters/sgm.py",
+  "config": {
+   "mode": "graph",
+   "entity_gate": true,
+   "embedder": "intfloat/multilingual-e5-base",
+   "reranker": "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1",
+   "topk_retrieve": 60,
+   "topn": 12,
+   "graph_hops": 1,
+   "graph_seeds": 15,
+   "graph_max_neighbours": 40,
+   "device": "cpu",
+   "answer": "extractive: best-overlap sentence of top-3 notes",
+   "abstain": "top reranker score < 0.0"
+  }
+ },
+ "submitted_by": "Jason-Vaughan",
+ "date": "2026-12-29",
+ "vault_sha256": "c2e5e982bfb639848390738447e01ed2b875dffc99c229316e1a8d9933fc2dc4",
+ "questions_sha256": "ddf519302c78ee78df664750b82191f74479f24800de70d2e2c9ba7a1e975116",
+ "reproduce": {
+  "in_ci": false,
+  "command": "python bench/real_docs/run.py --system sqlite-graph-memory"
+ },
+ "runtime": {
+  "setup_sec": 86.6,
+  "sec_per_question": 1.218,
+  "python": "3.12.3"
+ },
+ "notes": "",
+ "metrics": {
+  "overall": {
+   "n": 90,
+   "n_answerable": 60,
+   "n_unanswerable": 30,
+   "recall@5": 0.7333,
+   "recall@10": 0.8417,
+   "answer_acc": 0.1167,
+   "citation_verbatim": 0.1,
+   "citation_faithful": 1.0,
+   "abstain_correct": 1.0,
+   "false_abstain": 0.6333
+  },
+  "by_class": {
+   "absent": {
+    "n": 30,
+    "n_answerable": 0,
+    "n_unanswerable": 30,
+    "recall@5": null,
+    "recall@10": null,
+    "answer_acc": null,
+    "citation_verbatim": null,
+    "citation_faithful": null,
+    "abstain_correct": 1.0,
+    "false_abstain": null
+   },
+   "bridge": {
+    "n": 12,
+    "n_answerable": 12,
+    "n_unanswerable": 0,
+    "recall@5": 0.6667,
+    "recall@10": 0.875,
+    "answer_acc": 0.0833,
+    "citation_verbatim": 0.0833,
+    "citation_faithful": 1.0,
+    "abstain_correct": null,
+    "false_abstain": 0.5
+   },
+   "fact": {
+    "n": 48,
+    "n_answerable": 48,
+    "n_unanswerable": 0,
+    "recall@5": 0.75,
+    "recall@10": 0.8333,
+    "answer_acc": 0.125,
+    "citation_verbatim": 0.1042,
+    "citation_faithful": 1.0,
+    "abstain_correct": null,
+    "false_abstain": 0.6667
+   }
+  }
+ },
+ "per_question": [
+  {
+   "id": "a001",
+   "retrieved": [
+    "004 federation",
+    "reference - internals - adr",
+    "slash command",
+    "011 link resolution by name",
+    "zef hemel",
+    "person",
+    "workbench",
+    "005 space lua",
+    "date",
+    "sbshare",
+    "examples - 2 - ambiguous link",
+    "reference - api - search"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.484,
+   "top_score": -6.519
+  },
+  {
+   "id": "a002",
+   "retrieved": [
+    "009 client build toolchain",
+    "010 rust backend",
+    "008 go backend",
+    "auth",
+    "007 core application logic on the client",
+    "creating a theme",
+    "pele",
+    "space style",
+    "graph view",
+    "features - workbench - configuration",
+    "reference - concepts - widget",
+    "server binary"
+   ],
+   "answer": "The server has been, in turn: Node.js (earliest prototypes), then **Deno** for years, then **Go** (2025), and now **Rust** (2026). (The separate move of the *client* build toolchain from Deno to Node is its own decision.) This is further discussed in [On Tech Stacks](https://no.silverbullet.md/tech-stacks).",
+   "citations": [
+    {
+     "note": "010 rust backend",
+     "quote": "The server has been, in turn: Node.js (earliest prototypes), then **Deno** for years, then **Go** (2025), and now **Rust** (2026). (The separate move of the *client* build toolchain from Deno to Node is its own decision.) This is further discussed in [On Tech Stacks](https://no.silverbullet.md/tech-stacks)."
+    }
+   ],
+   "sec": 1.251,
+   "top_score": 0.808
+  },
+  {
+   "id": "a003",
+   "retrieved": [
+    "010 rust backend",
+    "008 go backend",
+    "005 space lua",
+    "changelog",
+    "http api",
+    "runtime api",
+    "space lua compiler",
+    "overview",
+    "reference - api - dom",
+    "features - search",
+    "002 sync engine",
+    "reference - space lua"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.311,
+   "top_score": -2.221
+  },
+  {
+   "id": "a004",
+   "retrieved": [
+    "dashboard",
+    "reference - api - command",
+    "single sign-on",
+    "administration - desktop",
+    "changelog",
+    "markup bar",
+    "mcp",
+    "virtual pages",
+    "account",
+    "client encryption",
+    "troubleshooting",
+    "administration - server"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.369,
+   "top_score": -4.964
+  },
+  {
+   "id": "a005",
+   "retrieved": [
+    "server binary",
+    "top bar",
+    "administration - install",
+    "runtime manager",
+    "export",
+    "security",
+    "docker",
+    "administration - desktop",
+    "administration - server - configuration",
+    "server deployment",
+    "revisions",
+    "administration"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.89,
+   "top_score": -2.384
+  },
+  {
+   "id": "a006",
+   "retrieved": [
+    "development",
+    "server binary",
+    "server deployment",
+    "administration - install",
+    "shell",
+    "administration - server - configuration",
+    "reference - api - object",
+    "client",
+    "administration",
+    "010 rust backend",
+    "git sync",
+    "markup bar"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.169,
+   "top_score": -1.446
+  },
+  {
+   "id": "a007",
+   "retrieved": [
+    "server binary",
+    "docker",
+    "server deployment",
+    "console",
+    "reference - concepts - view",
+    "meta space",
+    "graph view",
+    "pele",
+    "page picker",
+    "revisions",
+    "administration",
+    "code"
+   ],
+   "answer": "* Linux (x86_64 and arm64) (note that this will run on Raspberry Pi as well, but requires a 64-bit Linux distribution)",
+   "citations": [
+    {
+     "note": "server binary",
+     "quote": "* Linux (x86_64 and arm64) (note that this will run on Raspberry Pi as well, but requires a 64-bit Linux distribution)"
+    }
+   ],
+   "sec": 1.297,
+   "top_score": 0.434
+  },
+  {
+   "id": "a008",
+   "retrieved": [
+    "paragraph",
+    "best practices",
+    "reference - tag - table",
+    "header",
+    "reference - tag - page",
+    "reference - markdown - anchor",
+    "003 indexed object graph",
+    "aggregator pages",
+    "item",
+    "reference - tag - document",
+    "tag picker",
+    "reference - api - object"
+   ],
+   "answer": "If every page of a kind uses the same tag, you can query them together even when their other fields differ.",
+   "citations": [
+    {
+     "note": "best practices",
+     "quote": "If every page of a kind uses the same tag, you can query them together even when their other fields differ."
+    }
+   ],
+   "sec": 1.186,
+   "top_score": 0.205
+  },
+  {
+   "id": "a009",
+   "retrieved": [
+    "workbench",
+    "reference - concepts - view",
+    "space tree",
+    "page picker",
+    "reference - api - search",
+    "fonts",
+    "markupbar",
+    "reference - api - config",
+    "graph view",
+    "libraries",
+    "integrated query",
+    "maintenance"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.238,
+   "top_score": -5.243
+  },
+  {
+   "id": "a010",
+   "retrieved": [
+    "silverbulletmd",
+    "fonts",
+    "adr styles",
+    "theming",
+    "variables",
+    "space style",
+    "reference - theming - variables - data",
+    "reference - api - config",
+    "cli",
+    "light",
+    "reference - internals - architecture - editor",
+    "creating a theme"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.964,
+   "top_score": -1.378
+  },
+  {
+   "id": "a011",
+   "retrieved": [
+    "pele",
+    "silverbulletmd",
+    "baked sections",
+    "reference - api - command",
+    "variables",
+    "adr styles",
+    "admonition",
+    "reference - internals - architecture - editor",
+    "graph view",
+    "silverbullet",
+    "x-ray",
+    "frontmatter"
+   ],
+   "answer": "Diagrams can be generated from your space's data and redraw when it changes, like query tables.",
+   "citations": [
+    {
+     "note": "pele",
+     "quote": "Diagrams can be generated from your space's data and redraw when it changes, like query tables."
+    }
+   ],
+   "sec": 1.324,
+   "top_score": 2.934
+  },
+  {
+   "id": "a012",
+   "retrieved": [
+    "changelog",
+    "administration - desktop",
+    "015 compiled space lua",
+    "cli",
+    "local space",
+    "features - desktop",
+    "mcp",
+    "administration",
+    "troubleshooting",
+    "git sync",
+    "integrated query",
+    "reference - concepts - space"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.209,
+   "top_score": -2.031
+  },
+  {
+   "id": "a013",
+   "retrieved": [
+    "reference - tag - meta - theme",
+    "adr styles",
+    "variables",
+    "changelog",
+    "reference - theming - variables - data",
+    "footnotes",
+    "classic",
+    "theming",
+    "date",
+    "pele",
+    "reference - api - search",
+    "lua"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.351,
+   "top_score": -5.941
+  },
+  {
+   "id": "a014",
+   "retrieved": [
+    "synced files",
+    "authentication",
+    "collaboration",
+    "service worker",
+    "features - sync",
+    "administration - server",
+    "tls",
+    "reference - api - share",
+    "001 offline-first pwa",
+    "002 sync engine",
+    "slash command",
+    "overview"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.2,
+   "top_score": -1.57
+  },
+  {
+   "id": "a015",
+   "retrieved": [
+    "troubleshooting",
+    "client",
+    "administration - desktop",
+    "007 core application logic on the client",
+    "dashboard",
+    "runtime api",
+    "runtime manager",
+    "administration",
+    "file system api",
+    "administration - server",
+    "console",
+    "tls"
+   ],
+   "answer": "If the Server cannot be reached, check that its process is running, then inspect its logs and any reverse-proxy logs.",
+   "citations": [
+    {
+     "note": "troubleshooting",
+     "quote": "If the Server cannot be reached, check that its process is running, then inspect its logs and any reverse-proxy logs."
+    }
+   ],
+   "sec": 0.816,
+   "top_score": 2.552
+  },
+  {
+   "id": "a016",
+   "retrieved": [
+    "vim",
+    "make it your own",
+    "outlines",
+    "auth",
+    "markupbar",
+    "console",
+    "library",
+    "variables",
+    "grouping",
+    "date",
+    "reference - concepts - view",
+    "reference - api - dom"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.237,
+   "top_score": -1.808
+  },
+  {
+   "id": "a017",
+   "retrieved": [
+    "workbench",
+    "maintenance",
+    "top bar",
+    "overview",
+    "troubleshooting",
+    "mcp",
+    "console",
+    "012 space lua and style lives in library",
+    "slash command",
+    "http",
+    "reference - api - command",
+    "net"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.274,
+   "top_score": -7.184
+  },
+  {
+   "id": "a018",
+   "retrieved": [
+    "date",
+    "slash command",
+    "outlines",
+    "space tree",
+    "authentication",
+    "maintenance",
+    "console",
+    "auth",
+    "thread locals",
+    "library - config",
+    "ambiguous-link",
+    "oauth"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.195,
+   "top_score": -4.415
+  },
+  {
+   "id": "a019",
+   "retrieved": [
+    "client encryption",
+    "quirks",
+    "js",
+    "cli",
+    "changelog",
+    "thread locals",
+    "synced files",
+    "date",
+    "crypto",
+    "tls",
+    "oauth",
+    "encoding"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.259,
+   "top_score": -2.45
+  },
+  {
+   "id": "a020",
+   "retrieved": [
+    "reference - markdown - anchor",
+    "names",
+    "finding content",
+    "relation",
+    "reference - tag - anchor",
+    "authorship",
+    "page picker",
+    "variables",
+    "hashtags",
+    "transclusions",
+    "security profiles",
+    "admonition"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.192,
+   "top_score": -1.7
+  },
+  {
+   "id": "a021",
+   "retrieved": [
+    "log",
+    "console",
+    "client",
+    "service worker",
+    "012 space lua and style lives in library",
+    "001 offline-first pwa",
+    "client bundle cache",
+    "changelog",
+    "top bar",
+    "maintenance",
+    "code",
+    "graph view"
+   ],
+   "answer": "* Service worker logs (especially useful when debugging Features - Sync issues):",
+   "citations": [
+    {
+     "note": "log",
+     "quote": "* Service worker logs (especially useful when debugging Features - Sync issues):"
+    }
+   ],
+   "sec": 1.243,
+   "top_score": 0.359
+  },
+  {
+   "id": "a022",
+   "retrieved": [
+    "cli",
+    "console",
+    "runtime api",
+    "system",
+    "changelog",
+    "reference - api - space",
+    "reference - theming - selectors - data",
+    "reference - api - search",
+    "workbench",
+    "log",
+    "classic",
+    "features - search"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.993,
+   "top_score": -3.584
+  },
+  {
+   "id": "a023",
+   "retrieved": [
+    "changelog",
+    "graph view",
+    "find and connect pages",
+    "reference - tag - anchor",
+    "person",
+    "thread locals",
+    "page picker",
+    "x-ray",
+    "reference - tag",
+    "runtime api",
+    "reference - api - widget",
+    "reference - api - view"
+   ],
+   "answer": "* The Graph View is now a view with **Local** and **Global** tabs (`Graph: Explore`, `Graph: Global Page Map`) that can dock in a sidebar or the bottom panel, where the local graph follows the page you open.",
+   "citations": [
+    {
+     "note": "changelog",
+     "quote": "* The Graph View is now a view with **Local** and **Global** tabs (`Graph: Explore`, `Graph: Global Page Map`) that can dock in a sidebar or the bottom panel, where the local graph follows the page you open."
+    }
+   ],
+   "sec": 1.348,
+   "top_score": 0.053
+  },
+  {
+   "id": "a024",
+   "retrieved": [
+    "reference - tag - document",
+    "at-mention",
+    "recipient",
+    "creating a theme",
+    "slash command",
+    "tag picker",
+    "styles",
+    "frontmatter",
+    "meta space",
+    "x-ray",
+    "reference - tag - page",
+    "workbench"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.17,
+   "top_score": -2.205
+  },
+  {
+   "id": "a025",
+   "retrieved": [
+    "virtual pages",
+    "events",
+    "reference - api - event",
+    "website",
+    "reference - space lua - event",
+    "page namer",
+    "link",
+    "reference - api - dom",
+    "plug reference",
+    "recipient",
+    "reference - tag - identity",
+    "revisions"
+   ],
+   "answer": "The standard library’s event listener checks all registered patterns against the page name.",
+   "citations": [
+    {
+     "note": "virtual pages",
+     "quote": "The standard library’s event listener checks all registered patterns against the page name."
+    }
+   ],
+   "sec": 1.149,
+   "top_score": 1.051
+  },
+  {
+   "id": "a026",
+   "retrieved": [
+    "graph view",
+    "variables",
+    "reference - api - editor",
+    "add structure and query",
+    "find and connect pages",
+    "reference - api - view",
+    "index",
+    "live object edit",
+    "page picker",
+    "reference - api - object",
+    "x-ray",
+    "features - workbench - data"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.138,
+   "top_score": -0.308
+  },
+  {
+   "id": "a027",
+   "retrieved": [
+    "reference - api - tag",
+    "when results update",
+    "indexing internals",
+    "best practices",
+    "object index",
+    "reference - api - object",
+    "features - workbench - data",
+    "reference - tag - tag",
+    "frontmatter",
+    "reference - tag - anchor",
+    "live object edit",
+    "index"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.175,
+   "top_score": -0.005
+  },
+  {
+   "id": "a028",
+   "retrieved": [
+    "starter kits",
+    "changelog",
+    "cli",
+    "date",
+    "reference - api - widget",
+    "space tree",
+    "aggregator pages",
+    "icons",
+    "virtual pages",
+    "features - share",
+    "website",
+    "recipient"
+   ],
+   "answer": "A _starter kit_ is a ready-made Reference - Concepts - Space for one use case.",
+   "citations": [
+    {
+     "note": "starter kits",
+     "quote": "A _starter kit_ is a ready-made Reference - Concepts - Space for one use case."
+    }
+   ],
+   "sec": 1.171,
+   "top_score": 3.212
+  },
+  {
+   "id": "a029",
+   "retrieved": [
+    "space files",
+    "002 sync engine",
+    "synced files",
+    "010 rust backend",
+    "features - sync",
+    "revisions",
+    "administration - desktop",
+    "tls",
+    "007 core application logic on the client",
+    "desktop sync",
+    "administration - server - configuration",
+    "architecture"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.163,
+   "top_score": -6.391
+  },
+  {
+   "id": "a030",
+   "retrieved": [
+    "meta space",
+    "features - workbench - configuration",
+    "local space",
+    "workbench",
+    "administration - desktop",
+    "sbshare",
+    "features - workbench - data",
+    "security profiles",
+    "markup bar",
+    "maintenance",
+    "administration",
+    "security"
+   ],
+   "answer": "A Meta Space is one of your local spaces that SilverBullet Desktop underlays into all the others, so its configuration, libraries and templates are available everywhere.",
+   "citations": [
+    {
+     "note": "meta space",
+     "quote": "A Meta Space is one of your local spaces that SilverBullet Desktop underlays into all the others, so its configuration, libraries and templates are available everywhere."
+    }
+   ],
+   "sec": 1.082,
+   "top_score": 1.714
+  },
+  {
+   "id": "a031",
+   "retrieved": [
+    "graph view",
+    "aspiring pages",
+    "reference - concepts - object",
+    "tag picker",
+    "library page picker",
+    "anything picker",
+    "page picker",
+    "vim",
+    "reference - tag - tag",
+    "footnotes",
+    "find and connect pages",
+    "icons"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.072,
+   "top_score": -1.4
+  },
+  {
+   "id": "a032",
+   "retrieved": [
+    "vim",
+    "page picker",
+    "library - config",
+    "tag picker",
+    "reference - concepts - page",
+    "anything picker",
+    "my first markdown page",
+    "find and connect pages",
+    "graph view",
+    "changelog",
+    "workbench",
+    "scripts"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.005,
+   "top_score": -2.815
+  },
+  {
+   "id": "a033",
+   "retrieved": [
+    "taskstate",
+    "reference - concepts - task",
+    "task management",
+    "mq",
+    "workbench",
+    "reference - tag",
+    "guides",
+    "slash command",
+    "reference - tag - task",
+    "linked tasks",
+    "markupbar",
+    "reference - api - identity"
+   ],
+   "answer": "* `done`: whether or not the state should be considered “done” or not, used by the `Task: Remove Completed` command",
+   "citations": [
+    {
+     "note": "taskstate",
+     "quote": "* `done`: whether or not the state should be considered “done” or not, used by the `Task: Remove Completed` command"
+    }
+   ],
+   "sec": 1.269,
+   "top_score": 0.449
+  },
+  {
+   "id": "a034",
+   "retrieved": [
+    "recipient",
+    "reference - api - identity",
+    "reference - concepts - identity",
+    "reference - tag - identity",
+    "authorship",
+    "cli",
+    "changelog",
+    "overview",
+    "reference - concepts - view",
+    "at-mention",
+    "linked mention",
+    "styles"
+   ],
+   "answer": "When mentioned with `@name`, it is indexed to be queried, and clicking it in the editor will open the “Mentions Inbox”.",
+   "citations": [
+    {
+     "note": "recipient",
+     "quote": "When mentioned with `@name`, it is indexed to be queried, and clicking it in the editor will open the “Mentions Inbox”."
+    }
+   ],
+   "sec": 1.14,
+   "top_score": 2.71
+  },
+  {
+   "id": "a035",
+   "retrieved": [
+    "linked mention",
+    "relation",
+    "reference - api - search",
+    "reference - concepts - object",
+    "link",
+    "graph view",
+    "frontmatter",
+    "find and connect pages",
+    "space tree",
+    "hashtags",
+    "features - share",
+    "reference - concepts - page"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.048,
+   "top_score": -4.276
+  },
+  {
+   "id": "a036",
+   "retrieved": [
+    "website",
+    "reference - concepts - widget",
+    "virtual pages",
+    "fonts",
+    "library page",
+    "reference - api - widget",
+    "features - workbench - data",
+    "page picker",
+    "thread locals",
+    "library page picker",
+    "aspiring-page",
+    "reference - api - tag"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.153,
+   "top_score": -2.485
+  },
+  {
+   "id": "a037",
+   "retrieved": [
+    "changelog",
+    "reference - concepts - document",
+    "reference - api - widget",
+    "best practices",
+    "finding content",
+    "reference - api - view",
+    "folder",
+    "reference - space lua - event",
+    "link",
+    "space tree",
+    "reference - concepts - command",
+    "space tree outline"
+   ],
+   "answer": "* `view.define` takes a `priority` to order views that share a page dock: higher draws first, so a library can put its own page-bottom view above Linked Mentions (API/view).",
+   "citations": [
+    {
+     "note": "changelog",
+     "quote": "* `view.define` takes a `priority` to order views that share a page dock: higher draws first, so a library can put its own page-bottom view above Linked Mentions (API/view)."
+    }
+   ],
+   "sec": 1.122,
+   "top_score": 0.201
+  },
+  {
+   "id": "a038",
+   "retrieved": [
+    "console",
+    "log",
+    "plug development",
+    "015 compiled space lua",
+    "cli",
+    "features - search",
+    "changelog",
+    "005 space lua",
+    "distribution and testing",
+    "space lua compiler",
+    "reference - concepts - extensions",
+    "reference - internals - architecture - plugs"
+   ],
+   "answer": "A mix of logs (Lua, JavaScript, Plugs, Service Worker) and a Lua REPL.",
+   "citations": [
+    {
+     "note": "console",
+     "quote": "A mix of logs (Lua, JavaScript, Plugs, Service Worker) and a Lua REPL."
+    }
+   ],
+   "sec": 1.14,
+   "top_score": 0.989
+  },
+  {
+   "id": "a039",
+   "retrieved": [
+    "008 go backend",
+    "010 rust backend",
+    "server deployment",
+    "client",
+    "classic",
+    "cli",
+    "007 core application logic on the client",
+    "009 client build toolchain",
+    "file system api",
+    "015 compiled space lua",
+    "website",
+    "pele"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.008,
+   "top_score": -3.065
+  },
+  {
+   "id": "a040",
+   "retrieved": [
+    "desktop sync",
+    "architecture",
+    "administration - desktop",
+    "features - desktop",
+    "administration",
+    "administration - install",
+    "features - sync",
+    "troubleshooting",
+    "changelog",
+    "server deployment",
+    "local space",
+    "silverbullet"
+   ],
+   "answer": "Desktop Sync optionally connects that folder to an external Server.",
+   "citations": [
+    {
+     "note": "architecture",
+     "quote": "Desktop Sync optionally connects that folder to an external Server."
+    }
+   ],
+   "sec": 1.034,
+   "top_score": 1.223
+  },
+  {
+   "id": "a041",
+   "retrieved": [
+    "licensing",
+    "tag picker",
+    "workbench",
+    "export",
+    "top bar",
+    "maintenance",
+    "account",
+    "git",
+    "mcp",
+    "client",
+    "authentication",
+    "guides"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.237,
+   "top_score": -6.542
+  },
+  {
+   "id": "a042",
+   "retrieved": [
+    "syntax highlighting",
+    "recipient",
+    "pele",
+    "page picker",
+    "reference - internals - architecture - space lua",
+    "person",
+    "reference - internals - architecture - editor",
+    "reference - internals - architecture - plugs",
+    "global",
+    "reference - space lua - service",
+    "relation",
+    "syscalls"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.205,
+   "top_score": -4.046
+  },
+  {
+   "id": "a043",
+   "retrieved": [
+    "authentication",
+    "licensing",
+    "collaboration",
+    "administration - server",
+    "silverbullet",
+    "security profiles",
+    "features - sync",
+    "videos",
+    "library",
+    "zef hemel",
+    "security",
+    "development"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.903,
+   "top_score": -2.999
+  },
+  {
+   "id": "a044",
+   "retrieved": [
+    "cli",
+    "administration - server - configuration",
+    "runtime api",
+    "grouping",
+    "creating a theme",
+    "reference - theming - variables - data",
+    "graph view",
+    "pele",
+    "space style",
+    "admonition",
+    "classic",
+    "reference - internals - architecture - datastore"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.191,
+   "top_score": -1.702
+  },
+  {
+   "id": "a045",
+   "retrieved": [
+    "cli",
+    "authentication",
+    "runtime api",
+    "reference - api - search",
+    "object index",
+    "http api",
+    "revisions",
+    "virtual pages",
+    "indexing internals",
+    "space tree",
+    "overview",
+    "reference - api - space"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.224,
+   "top_score": -5.788
+  },
+  {
+   "id": "a046",
+   "retrieved": [
+    "zef hemel",
+    "reference - internals - adr",
+    "person",
+    "space style",
+    "space tree outline",
+    "013 server-side search",
+    "my first markdown page",
+    "library - config",
+    "dark",
+    "reference - internals - plugs",
+    "architecture",
+    "space tree"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.206,
+   "top_score": -2.769
+  },
+  {
+   "id": "a047",
+   "retrieved": [
+    "server deployment",
+    "015 compiled space lua",
+    "008 go backend",
+    "cli",
+    "docker",
+    "administration - server - configuration",
+    "010 rust backend",
+    "auth",
+    "file system api",
+    "authentication",
+    "pele",
+    "client encryption"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 0.841,
+   "top_score": -5.572
+  },
+  {
+   "id": "a048",
+   "retrieved": [
+    "009 client build toolchain",
+    "008 go backend",
+    "010 rust backend",
+    "002 sync engine",
+    "development",
+    "007 core application logic on the client",
+    "features - sync",
+    "runtime api",
+    "changelog",
+    "object index",
+    "reference - space lua",
+    "administration - server - configuration"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.312,
+   "top_score": -0.107
+  },
+  {
+   "id": "a049",
+   "retrieved": [
+    "space tree",
+    "010 rust backend",
+    "grouping",
+    "virtual pages",
+    "zef hemel",
+    "client",
+    "runtime manager",
+    "slash command",
+    "plug development",
+    "009 client build toolchain",
+    "008 go backend",
+    "events"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.289,
+   "top_score": -8.623
+  },
+  {
+   "id": "a050",
+   "retrieved": [
+    "silverbulletmd",
+    "library development",
+    "reference - theming - variables - data",
+    "page picker",
+    "creating a theme",
+    "security",
+    "workbench",
+    "changelog",
+    "reference - api - dom",
+    "cli",
+    "dark",
+    "client"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.134,
+   "top_score": -3.168
+  },
+  {
+   "id": "a051",
+   "retrieved": [
+    "icons",
+    "account",
+    "http api",
+    "client",
+    "file system api",
+    "plug reference",
+    "reference - concepts - view",
+    "grouping",
+    "classic",
+    "encoding",
+    "reference - internals - architecture - server",
+    "widgets"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.286,
+   "top_score": -3.283
+  },
+  {
+   "id": "a052",
+   "retrieved": [
+    "reference - concepts - view",
+    "classic",
+    "007 core application logic on the client",
+    "graph view",
+    "videos",
+    "meta space",
+    "live object edit",
+    "client",
+    "http api",
+    "outlines",
+    "markup bar",
+    "x-ray"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.258,
+   "top_score": -7.655
+  },
+  {
+   "id": "a053",
+   "retrieved": [
+    "admonition",
+    "reference - theming - variables - data",
+    "my first markdown page",
+    "website",
+    "silverbulletmd",
+    "basics",
+    "slashcommand",
+    "changelog",
+    "plug architecture",
+    "live preview",
+    "plug reference",
+    "features - workbench - configuration"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.294,
+   "top_score": -7.933
+  },
+  {
+   "id": "a054",
+   "retrieved": [
+    "mq",
+    "integrated query",
+    "quirks",
+    "administration - server - configuration",
+    "http api",
+    "sbshare",
+    "reference - internals - adr",
+    "global",
+    "cli",
+    "authentication",
+    "features - sync",
+    "runtime api"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.321,
+   "top_score": -5.556
+  },
+  {
+   "id": "a055",
+   "retrieved": [
+    "004 federation",
+    "reference - internals - adr",
+    "transclusions",
+    "005 space lua",
+    "services",
+    "slash command",
+    "synced files",
+    "space tree",
+    "administration - server - configuration",
+    "markup bar",
+    "zef hemel",
+    "authentication"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.501,
+   "top_score": -6.17
+  },
+  {
+   "id": "a056",
+   "retrieved": [
+    "git",
+    "my first markdown page",
+    "footnotes",
+    "item",
+    "ambiguous-link",
+    "page picker",
+    "reference - api - share",
+    "linked mention",
+    "person",
+    "at-mention",
+    "reference - concepts - task",
+    "reference - space lua"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.278,
+   "top_score": -4.096
+  },
+  {
+   "id": "a057",
+   "retrieved": [
+    "reference - tag - anchor",
+    "reference - markdown - anchor",
+    "tag picker",
+    "admonition",
+    "transclusions",
+    "math",
+    "link",
+    "reference - api - space",
+    "thread locals",
+    "library page picker",
+    "classic",
+    "html"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.221,
+   "top_score": -5.03
+  },
+  {
+   "id": "a058",
+   "retrieved": [
+    "git",
+    "troubleshooting",
+    "administration - install",
+    "repository",
+    "authentication",
+    "zef hemel",
+    "reference - internals - adr",
+    "linked mention",
+    "001 offline-first pwa",
+    "architecture",
+    "013 server-side search",
+    "account"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.087,
+   "top_score": -7.015
+  },
+  {
+   "id": "a059",
+   "retrieved": [
+    "net",
+    "http",
+    "reference - concepts - document",
+    "reference - tag - document",
+    "reference - api - search",
+    "space style",
+    "cli",
+    "classic",
+    "001 offline-first pwa",
+    "002 sync engine",
+    "runtime api",
+    "reference - api - space"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.267,
+   "top_score": -2.62
+  },
+  {
+   "id": "a060",
+   "retrieved": [
+    "starter kits",
+    "changelog",
+    "administration - desktop - install",
+    "administration - desktop",
+    "administration - install",
+    "reference - internals - adr",
+    "virtual pages",
+    "docker",
+    "zef hemel",
+    "space style",
+    "admonition",
+    "videos"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.303,
+   "top_score": -3.417
+  },
+  {
+   "id": "g001",
+   "retrieved": [
+    "005 space lua",
+    "006 space lua integrated query",
+    "add structure and query",
+    "changelog",
+    "workbench",
+    "012 space lua and style lives in library",
+    "attribute",
+    "features",
+    "slash command",
+    "features - workbench - data",
+    "slash templates",
+    "integrated query"
+   ],
+   "answer": "Adopt **Lua** as a single embedded language (Reference - Space Lua) that unifies scripting, templating, and querying:",
+   "citations": [
+    {
+     "note": "005 space lua",
+     "quote": "Adopt **Lua** as a single embedded language (Reference - Space Lua) that unifies scripting, templating, and querying:"
+    }
+   ],
+   "sec": 1.187,
+   "top_score": 0.066
+  },
+  {
+   "id": "g002",
+   "retrieved": [
+    "changelog",
+    "features - search",
+    "finding content",
+    "http api",
+    "cli",
+    "top bar",
+    "linked mention",
+    "knowledge base",
+    "frontmatter",
+    "administration - server - configuration",
+    "grouping",
+    "slash command"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.264,
+   "top_score": -0.066
+  },
+  {
+   "id": "g003",
+   "retrieved": [
+    "knowledge base",
+    "aggregator pages",
+    "library page",
+    "reference - tag - meta - theme",
+    "reference - concepts - space",
+    "page template",
+    "fonts",
+    "page picker",
+    "library page picker",
+    "finding content",
+    "creating a theme",
+    "anything picker"
+   ],
+   "answer": "Decide whether the overview should collect pages or tasks before building the query.",
+   "citations": [
+    {
+     "note": "aggregator pages",
+     "quote": "Decide whether the overview should collect pages or tasks before building the query."
+    }
+   ],
+   "sec": 1.346,
+   "top_score": 0.013
+  },
+  {
+   "id": "g004",
+   "retrieved": [
+    "administration - server - configuration",
+    "mcp",
+    "features - sync",
+    "changelog",
+    "015 compiled space lua",
+    "auth",
+    "administration - desktop",
+    "administration - server",
+    "oauth",
+    "collaboration",
+    "troubleshooting",
+    "runtime api"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.345,
+   "top_score": -2.881
+  },
+  {
+   "id": "g005",
+   "retrieved": [
+    "authorship",
+    "make it your own",
+    "frontmatter",
+    "changelog",
+    "slash command",
+    "recipient",
+    "auth",
+    "reference - api - command",
+    "markup bar",
+    "administration - desktop",
+    "authentication",
+    "graph view"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.353,
+   "top_score": -1.571
+  },
+  {
+   "id": "g006",
+   "retrieved": [
+    "conventions",
+    "adr styles",
+    "runtime api",
+    "http api",
+    "paths",
+    "reference - theming - variables - data",
+    "reference - api - space",
+    "markup bar",
+    "lua",
+    "code",
+    "my first markdown page",
+    "outlines"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.141,
+   "top_score": -2.154
+  },
+  {
+   "id": "g007",
+   "retrieved": [
+    "document editor",
+    "reference - theming - variables - data",
+    "reference - tag - meta - theme",
+    "theming",
+    "reference - theming - selectors - data",
+    "variables",
+    "creating a theme",
+    "reference - api - view",
+    "fonts",
+    "reference - concepts - document",
+    "live preview",
+    "features - search"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.417,
+   "top_score": -2.013
+  },
+  {
+   "id": "g008",
+   "retrieved": [
+    "finding content",
+    "reference - api - view",
+    "http api",
+    "grouping",
+    "publishing",
+    "markupbar",
+    "cli",
+    "slash command",
+    "ambiguous-link",
+    "linked mention",
+    "graph view",
+    "reference - markdown - anchor"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.38,
+   "top_score": -0.806
+  },
+  {
+   "id": "g009",
+   "retrieved": [
+    "reference - api - editor",
+    "recipient",
+    "mcp",
+    "icon",
+    "client bundle cache",
+    "icons",
+    "reference - api - identity",
+    "at-mention",
+    "changelog",
+    "runtime api",
+    "page namer",
+    "reference - api - search"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.192,
+   "top_score": -4.587
+  },
+  {
+   "id": "g010",
+   "retrieved": [
+    "thread locals",
+    "tag picker",
+    "top bar",
+    "website",
+    "reference - api - share",
+    "integrated query",
+    "icons",
+    "reference - api - dom",
+    "page template",
+    "page picker",
+    "paths",
+    "add structure and query"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.107,
+   "top_score": -4.095
+  },
+  {
+   "id": "g011",
+   "retrieved": [
+    "licensing",
+    "administration",
+    "mcp",
+    "client",
+    "client bundle cache",
+    "maintenance",
+    "http api",
+    "creating a theme",
+    "git",
+    "reference - internals - architecture - server",
+    "docker",
+    "features"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.32,
+   "top_score": -0.599
+  },
+  {
+   "id": "g012",
+   "retrieved": [
+    "reference - api - template",
+    "lua",
+    "variables",
+    "string",
+    "spacelua",
+    "slash templates",
+    "global",
+    "standard library",
+    "reference - api - datastore",
+    "reference - api - view",
+    "classic",
+    "reference - api - tag"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.211,
+   "top_score": -0.159
+  },
+  {
+   "id": "g013",
+   "retrieved": [
+    "when results update",
+    "reference - concepts - object",
+    "reference - api - command",
+    "baked sections",
+    "pele",
+    "console",
+    "reference - tag - anchor",
+    "cli",
+    "slash command",
+    "knowledge base",
+    "reference - internals - adr",
+    "http api"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.39,
+   "top_score": -2.495
+  },
+  {
+   "id": "g014",
+   "retrieved": [
+    "changelog",
+    "reference - concepts - space",
+    "012 space lua and style lives in library",
+    "troubleshooting",
+    "reference - api - space",
+    "010 rust backend",
+    "administration - desktop - install",
+    "reference - api - share",
+    "server binary",
+    "git sync",
+    "revisions",
+    "reference - concepts - page"
+   ],
+   "answer": "* Fix: PWA boot no longer crashes silently when the server is unreachable and a boot-time file (e.g. `CONFIG.md`) was previously 404 — the 404 result is now cached so subsequent offline boots succeed instead of throwing a raw `TypeError: Failed to fetch` that the boot code swallowed.",
+   "citations": [
+    {
+     "note": "changelog",
+     "quote": "* Fix: PWA boot no longer crashes silently when the server is unreachable and a boot-time file (e.g. `CONFIG.md`) was previously 404 — the 404 result is now cached so subsequent offline boots succeed instead of throwing a raw `TypeError: Failed to fetch` that the boot code swallowed."
+    }
+   ],
+   "sec": 1.383,
+   "top_score": 0.823
+  },
+  {
+   "id": "g015",
+   "retrieved": [
+    "reference - internals - architecture - server",
+    "runtime manager",
+    "administration - server - configuration",
+    "dashboard",
+    "client",
+    "runtime api",
+    "http api",
+    "007 core application logic on the client",
+    "administration - install",
+    "010 rust backend",
+    "server binary",
+    "reference - internals - architecture - datastore"
+   ],
+   "answer": "* The Runtime API can run space operations through a managed headless client when configured and authorized.",
+   "citations": [
+    {
+     "note": "reference - internals - architecture - server",
+     "quote": "* The Runtime API can run space operations through a managed headless client when configured and authorized."
+    }
+   ],
+   "sec": 1.365,
+   "top_score": 5.1
+  },
+  {
+   "id": "g016",
+   "retrieved": [
+    "reference - internals - plugs",
+    "syscalls",
+    "reference - concepts - extensions",
+    "plug development",
+    "reference - internals - architecture - plugs",
+    "plug document editors",
+    "console",
+    "plug reference",
+    "plug architecture",
+    "reference - space lua - service",
+    "reference - internals - architecture - editor",
+    "fenced code block"
+   ],
+   "answer": "Plugs are an extension mechanism that runs “plug” code in the browser using [web workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers).",
+   "citations": [
+    {
+     "note": "reference - internals - plugs",
+     "quote": "Plugs are an extension mechanism that runs “plug” code in the browser using [web workers](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API/Using_web_workers)."
+    }
+   ],
+   "sec": 1.306,
+   "top_score": 4.655
+  },
+  {
+   "id": "g017",
+   "retrieved": [
+    "reference - api - dom",
+    "reference - space lua - dom",
+    "reference - tag - data",
+    "features - workbench - data",
+    "net",
+    "reference - concepts - widget",
+    "reference - api - object",
+    "reference - api - datastore",
+    "005 space lua",
+    "schema",
+    "cli",
+    "reference - api - markdown"
+   ],
+   "answer": "String keys in the table become HTML attributes.",
+   "citations": [
+    {
+     "note": "reference - space lua - dom",
+     "quote": "String keys in the table become HTML attributes."
+    }
+   ],
+   "sec": 1.268,
+   "top_score": 3.17
+  },
+  {
+   "id": "g018",
+   "retrieved": [
+    "make it your own",
+    "libraries",
+    "link",
+    "changelog",
+    "library - config",
+    "repository",
+    "meta space",
+    "library page",
+    "reference - api - command",
+    "pele",
+    "services",
+    "styles"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.157,
+   "top_score": -2.186
+  },
+  {
+   "id": "g019",
+   "retrieved": [
+    "styles",
+    "code",
+    "upgrading existing styles",
+    "space style",
+    "theming",
+    "space-style",
+    "top bar",
+    "library - config",
+    "reference - api - tag",
+    "admonition",
+    "reference - internals - plugs",
+    "doc examples"
+   ],
+   "answer": "* Space Style: every `space-style` block, in the order they're applied, and how many CSS rules the browser parsed from each.",
+   "citations": [
+    {
+     "note": "code",
+     "quote": "* Space Style: every `space-style` block, in the order they're applied, and how many CSS rules the browser parsed from each."
+    }
+   ],
+   "sec": 1.092,
+   "top_score": 0.041
+  },
+  {
+   "id": "g020",
+   "retrieved": [
+    "syntax",
+    "reference - api - template",
+    "changelog",
+    "space lua compiler",
+    "global",
+    "pele",
+    "string",
+    "live object edit",
+    "link",
+    "recipient",
+    "relation",
+    "slashcommand"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.368,
+   "top_score": -1.378
+  },
+  {
+   "id": "g027",
+   "retrieved": [
+    "scripts",
+    "005 space lua",
+    "space-lua",
+    "015 compiled space lua",
+    "schema",
+    "reference - api - space",
+    "reference - api - identity",
+    "styles",
+    "website",
+    "capture",
+    "changelog",
+    "runtime api"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.348,
+   "top_score": -4.592
+  },
+  {
+   "id": "g030",
+   "retrieved": [
+    "cli",
+    "changelog",
+    "aggregator pages",
+    "http api",
+    "reference - concepts - template",
+    "add structure and query",
+    "integrated query",
+    "widgets",
+    "header",
+    "object index",
+    "grouping",
+    "reference - api - identity"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.388,
+   "top_score": -2.503
+  },
+  {
+   "id": "g031",
+   "retrieved": [
+    "aspiring pages",
+    "find and connect pages",
+    "journal",
+    "aspiring-page",
+    "anything picker",
+    "011 link resolution by name",
+    "page picker",
+    "page decorations",
+    "reference - tag - anchor",
+    "features - share",
+    "ambiguous-link",
+    "maintenance"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.284,
+   "top_score": -4.815
+  },
+  {
+   "id": "g033",
+   "retrieved": [
+    "authorship",
+    "person",
+    "indexing internals",
+    "reference - markdown - anchor",
+    "at-mention",
+    "link",
+    "collaboration",
+    "transclusions",
+    "authentication",
+    "hashtags",
+    "recipient",
+    "relation"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.093,
+   "top_score": -2.314
+  },
+  {
+   "id": "g034",
+   "retrieved": [
+    "document editor",
+    "classic",
+    "reference - api - view",
+    "creating a theme",
+    "space style",
+    "theming",
+    "plug document editors",
+    "docker",
+    "anything picker",
+    "light",
+    "top bar",
+    "reference - tag - document"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.337,
+   "top_score": -4.503
+  },
+  {
+   "id": "g035",
+   "retrieved": [
+    "grouping",
+    "http api",
+    "reference - concepts - view",
+    "ambiguous-link",
+    "reference - api - widget",
+    "reference - api - search",
+    "aggregating",
+    "integrated query",
+    "admonition",
+    "icons",
+    "finding content",
+    "reference - markdown - anchor"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.27,
+   "top_score": -4.59
+  },
+  {
+   "id": "g036",
+   "retrieved": [
+    "changelog",
+    "icon",
+    "reference - api - widget",
+    "client bundle cache",
+    "reference - api - theme",
+    "console",
+    "reference - concepts - widget",
+    "features - workbench - configuration",
+    "pagevars",
+    "fonts",
+    "administration",
+    "live object edit"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.188,
+   "top_score": -4.108
+  },
+  {
+   "id": "g037",
+   "retrieved": [
+    "keyboard shortcuts",
+    "administration - server - configuration",
+    "make it your own",
+    "library - config",
+    "reference - api - dom",
+    "002 sync engine",
+    "changelog",
+    "features - sync",
+    "space style",
+    "reference - api - command",
+    "frontmatter",
+    "slash command"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.376,
+   "top_score": -5.951
+  },
+  {
+   "id": "g038",
+   "retrieved": [
+    "variables",
+    "mcp",
+    "auth",
+    "changelog",
+    "markupbar",
+    "integrated query",
+    "overview",
+    "runtime api",
+    "maintenance",
+    "sbshare",
+    "library - config",
+    "console"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.23,
+   "top_score": -5.341
+  },
+  {
+   "id": "g039",
+   "retrieved": [
+    "when results update",
+    "runtime api",
+    "widgets",
+    "auth",
+    "reference - api - view",
+    "variables",
+    "reference - concepts - template",
+    "012 space lua and style lives in library",
+    "live preview",
+    "console",
+    "maintenance",
+    "reference - api - widget"
+   ],
+   "answer": null,
+   "citations": [],
+   "sec": 1.272,
+   "top_score": -2.631
+  }
+ ]
+}

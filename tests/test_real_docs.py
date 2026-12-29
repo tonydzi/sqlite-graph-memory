@@ -433,6 +433,29 @@ def test_the_readme_discloses_authors_errata_and_the_open_status():
         assert word in text, word
 
 
+def test_the_committed_results_and_board_pass_the_offline_check():
+    code, out = cli(TRACK / 'validate.py', '--offline')
+    assert code == 0 and 'LEADERBOARD.md matches' in out and 'quotes not checked' in out, out
+    assert {p.stem for p in rc.result_files(TRACK)} == {
+        'bm25', 'plain-rag', 'sqlite-fts5', 'sqlite-graph-memory', 'sqlite-graph-memory-vector', 'tangleclaw-hybrid',
+        'tangleclaw-style'}
+
+
+def test_the_readme_table_shows_the_committed_results():
+    """The table is written by hand because it adds memory; every other number must come from the files."""
+    text, board = (TRACK / 'README.md').read_text(encoding='utf-8'), load('leaderboard')
+    questions = rc.load_questions(TRACK)
+    wrong_key = {e['id'] for e in rc.load_errata(TRACK, questions)}
+    kept = [q for q in questions if q['id'] not in wrong_key]
+    for path in rc.result_files(TRACK):
+        r = json.loads(path.read_text(encoding='utf-8'))
+        c = board.counts(questions, r['per_question'])
+        assert '\n| %s | %d | %d | %d | %d | %d of %d | %.3f | %.3f | %.1f | %.3f | ' % (
+            path.stem, c['right'], c['wrongly_refused'], c['refused'], board.counts(kept, r['per_question'])['refused'],
+            c['right'], c['given'], c['recall@5'], r['metrics']['overall']['citation_faithful'],
+            r['runtime']['setup_sec'], r['runtime']['sec_per_question']) in text, path.stem
+
+
 def test_downloaded_pages_are_never_committed():
     assert (TRACK / '.gitignore').read_text(encoding='utf-8').split() == ['cache/']
 
