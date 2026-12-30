@@ -3,11 +3,14 @@ import io
 import json
 import os
 import sqlite3
+import sys
 import unittest
 from contextlib import closing, redirect_stderr, redirect_stdout
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from sqlite_graph_memory import ab_journal
 
