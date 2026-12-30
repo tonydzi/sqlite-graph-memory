@@ -320,6 +320,79 @@ def test_forged_results_are_rejected_without_the_pages(track, edit):
     assert code == 1 and 'INVALID' in out and 'Traceback' not in out, out
 
 
+def reproduce(data, *args):
+    """Rerun bm25 against the committed row of a track -> (exit code, output)."""
+    return cli(TRACK / 'validate.py', '--data', data, '--corpus', data / 'cache' / 'corpus', '--reproduce', 'bm25', *args)
+
+
+def test_reproduce_passes_and_leaves_the_committed_files_alone(track):
+    before = {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in track.rglob('*') if p.is_file()}
+    code, out = reproduce(track, '--tolerance', '0')
+    assert code == 0 and out.splitlines()[-2:] == [
+        'reproduce bm25: worst metric drift 0.0000 (tolerance 0.0000); 0/3 questions changed (max 0)',
+        'ok   bm25 reproduces'], out
+    assert before == {p: (p.read_bytes(), p.stat().st_mtime_ns) for p in track.rglob('*') if p.is_file()}
+
+
+@pytest.mark.parametrize('claimed, args, code', [
+    (0.9, [], 1), (0.9, ['--tolerance', '0.05'], 1), (0.9, ['--tolerance', '0.2'], 0),
+    (float('nan'), ['--tolerance', '0.5'], 1), ('1.0', ['--tolerance', '0.5'], 1), (0.9, ['--tolerance', 'nan'], 1),
+])
+def test_reproduce_measures_the_drift_of_a_changed_metric(track, claimed, args, code):
+    edit_result(track, lambda r: r['metrics']['overall'].update(answer_acc=claimed))
+    got, out = reproduce(track, *args)
+    assert got == code and 'overall.answer_acc %r -> 1.0' % claimed in out and '0/3 questions changed' in out, out
+    assert ('do not reproduce' in out) == bool(code)
+
+
+@pytest.mark.parametrize('edit', [
+    lambda o: o.update(answer='The north mill grinds oats at dawn.'),
+    lambda o: o.update(retrieved=o['retrieved'][::-1]),
+    lambda o: o.update(citations=[]),
+])
+def test_reproduce_sees_a_changed_reply_that_moves_no_metric(track, edit):
+    edit_result(track, lambda r: edit(r['per_question'][2]))
+    code, out = reproduce(track, '--tolerance', '1')
+    assert code == 1 and 'changed questions: r3' in out and 'worst metric drift 0.0000' in out and '1/3 questions changed' in out, out
+
+
+@pytest.mark.parametrize('edit', [
+    lambda r: r.update(vault_sha256='0' * 64), lambda r: r.update(questions_sha256='0' * 64),
+    lambda r: r['per_question'].pop(), lambda r: r['metrics']['overall'].pop('answer_acc'),
+    lambda r: r['metrics']['by_class'].pop('fact'), lambda r: r['metrics']['by_class'].update(extra={}),
+    lambda r: r['reproduce'].update(in_ci=True),
+])
+def test_reproduce_refuses_a_file_it_cannot_compare(track, edit):
+    edit_result(track, edit)
+    code, out = reproduce(track, '--tolerance', '1')
+    assert code == 1 and 'cannot be compared' in out and 'Traceback' not in out, out
+
+
+def test_reproduce_refuses_a_damaged_corpus_before_running(track):
+    (track / 'cache' / 'corpus' / 'Harbor.md').write_text('Tallow.', encoding='utf-8')
+    code, out = reproduce(track)
+    assert code == 1 and 'changed page Harbor.md' in out, out
+    assert out.count('changed page') == 1 and 'did not finish' not in out, 'the rerun must not even start: ' + out
+
+
+def test_reproduce_needs_the_corpus_and_a_committed_system(track):
+    for args in (['--reproduce', 'bm25'], ['--offline', '--reproduce', 'bm25'], ['--selftest', '--reproduce', 'bm25']):
+        code, out = cli(TRACK / 'validate.py', '--data', track, *args)
+        assert code == 2 and 'ok ' not in out, out
+    corpus = track / 'cache' / 'corpus'
+    for name in ('no-such-system', '../results/bm25', ''):
+        code, out = cli(TRACK / 'validate.py', '--data', track, '--corpus', corpus, '--reproduce', name)
+        assert code == 1 and 'no committed result' in out and 'there are: bm25' in out, out
+
+
+def test_reproduce_fails_when_the_system_cannot_run(track):
+    row = json.loads((track / 'results' / 'bm25.json').read_text(encoding='utf-8'))
+    row['system']['name'] = 'ghost'
+    (track / 'results' / 'ghost.json').write_text(json.dumps(row), encoding='utf-8')
+    code, out = cli(TRACK / 'validate.py', '--data', track, '--corpus', track / 'cache' / 'corpus', '--reproduce', 'ghost')
+    assert code == 1 and 'did not finish' in out and 'Traceback' not in out, out
+
+
 def test_selftest_passes():
     code, out = cli(TRACK / 'validate.py', '--selftest')
     assert code == 0 and 'SELFTEST PASS' in out, out
