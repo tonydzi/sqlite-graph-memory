@@ -1,27 +1,34 @@
 # -*- coding: utf-8 -*-
-"""validate.py — check the real-docs results. Stdlib only, no model, no network.
+"""validate.py — check the real-docs results. Stdlib only, no model, no network (except what a rerun needs).
 
     python bench/real_docs/validate.py --corpus DIR    # the full check: results, pages and every quote
     python bench/real_docs/validate.py --offline       # without the pages: everything except the quotes
     python bench/real_docs/validate.py --selftest      # prove that forged results are rejected
+    python bench/real_docs/validate.py --corpus DIR --reproduce bm25 [--tolerance 0.02]
+                                                       # rerun a system, compare with its file
 
 Offline it re-derives answers, refusals and recall from the per-question outputs and compares
 hashes and the leaderboard. Whether a quote really stands in its page needs the pages, so an
 offline run says "quotes not checked" and never prints a plain VALID. It has to be asked for:
 without --corpus or --offline the script fails, so exit code 0 cannot be mistaken for a full
 check. Neither mode can see
-outputs that were made up as a whole; only a rerun can.
+outputs that were made up as a whole; only a rerun can, and that is what --reproduce does.
 """
 import argparse
 import copy
 import json
+import os
+import shutil
+import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import real_docs_core as rc  # noqa: E402
 
 bc = rc.bc
+MAX_CHANGED = 0   # as in bench/validate.py: a rerun may not change a single question
 
 
 def check_files(data, vault):
@@ -59,22 +66,30 @@ def check_leaderboard(data):
     return 0
 
 
+def open_corpus(data, corpus):
+    """The pages of a corpus that matches the recorded hashes and the questions, or None after printing why not."""
+    problems, vault = rc.corpus_problems(corpus, data), None
+    if not problems:
+        vault = bc.load_vault(corpus)
+        questions = rc.load_questions(data)
+        problems = (rc.question_problems(questions, vault)
+                    + rc.errata_problems(rc.load_errata(data, questions), vault))
+    for p in problems[:20]:
+        print('FAIL %s' % p)
+    if problems:
+        print('INVALID (the corpus or the questions do not match)')
+        return None
+    print('ok   corpus and questions match', flush=True)
+    return vault
+
+
 def check(data, corpus=None):
     """The whole check -> exit code."""
     vault, bad = None, 0
     if corpus:
-        problems = rc.corpus_problems(corpus, data)
-        if not problems:
-            vault = bc.load_vault(corpus)
-            questions = rc.load_questions(data)
-            problems = (rc.question_problems(questions, vault)
-                        + rc.errata_problems(rc.load_errata(data, questions), vault))
-        for p in problems[:20]:
-            print('FAIL %s' % p)
-        if problems:
-            print('INVALID (the corpus or the questions do not match)')
+        vault = open_corpus(data, corpus)
+        if vault is None:
             return 1
-        print('ok   corpus and questions match')
     bad += check_files(data, vault)
     if not bad:                       # render() reads fields that only a valid file is sure to have
         bad += check_leaderboard(data)
@@ -82,6 +97,90 @@ def check(data, corpus=None):
         print('INVALID (%d problem(s))' % bad)
         return 1
     print('VALID' if corpus else 'VALID EXCEPT QUOTES: quotes not checked, because that needs the pages (--corpus DIR)')
+    return 0
+
+
+# ------------------------------------------------------------------ rerun
+def metric_drift(old, new):
+    """-> (largest difference, one line per metric that differs). A count or a non-number that differs counts as 1."""
+    worst, diffs = 0.0, []
+    scopes = [('overall', old['overall'], new['overall'])]
+    scopes += [('by_class.' + c, m, new['by_class'][c]) for c, m in old['by_class'].items()]
+    for scope, claimed, computed in scopes:
+        for key, ov in claimed.items():
+            nv = computed[key]
+            shares = all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in (ov, nv)) and not key.startswith('n')
+            d = abs(ov - nv) if shares else float(ov != nv)
+            d = d if d == d else 1.0                      # NaN compares false with everything
+            worst = max(worst, d)
+            if d > 1e-9:
+                diffs.append('%s.%s %r -> %r' % (scope, key, ov, nv))
+    return worst, diffs
+
+
+def changed_questions(old, new):
+    """-> ids whose top 10, answer or citations differ, matched by id."""
+    key = lambda o: (o['retrieved'][:10], o.get('answer'), o.get('citations'))
+    olds, news = ({o['id']: key(o) for o in r['per_question']} for r in (old, new))
+    return sorted(i for i in olds.keys() | news.keys() if i not in olds or i not in news or olds[i] != news[i])
+
+
+def rerun(system, data, corpus):
+    """Run the system through run.py into a temporary file -> its result, or None if the run failed."""
+    with tempfile.TemporaryDirectory() as td:
+        out = Path(td) / ('%s.json' % system)
+        code = subprocess.run([sys.executable, str(rc.HERE / 'run.py'), '--system', system, '--data', str(data),
+                               '--corpus', str(corpus), '--out', str(out)]).returncode
+        if code or not out.exists():
+            return None
+        keep = os.environ.get('BENCH_KEEP_RERUNS')       # as in bench/validate.py, so a failed rerun can be diffed
+        if keep:
+            try:
+                Path(keep).mkdir(parents=True, exist_ok=True)
+                shutil.copy(str(out), str(Path(keep) / out.name))
+            except OSError as e:
+                print('warn could not keep the rerun in %s: %s' % (keep, e))
+        return json.loads(out.read_text(encoding='utf-8'))
+
+
+def reproduce(system, tol, data, corpus):
+    """Rerun `system` on a verified corpus and compare it with the committed file, which stays as it is -> exit code."""
+    committed = {p.stem: p for p in rc.result_files(data)}
+    if system not in committed:
+        print('FAIL no committed result for %r; there are: %s' % (system, ', '.join(sorted(committed)) or 'none'))
+        return 1
+    vault = open_corpus(data, corpus)
+    if vault is None:
+        return 1
+    try:
+        old = json.loads(committed[system].read_text(encoding='utf-8'))
+    except ValueError as e:
+        print('FAIL %s: not JSON (%s)' % (committed[system].name, e))
+        return 1
+    errs = rc.check_result(old, rc.load_questions(data), vault, rc.load_source(data).get('tree_sha256'),
+                           bc.file_sha256(Path(data) / 'questions.jsonl'), filename=committed[system])
+    # A wrong number is left for the comparison below, which shows the drift. Anything else cannot be compared.
+    errs = [e for e in errs if not (e.startswith('metrics.') and ' claims ' in e)]
+    if errs:
+        print('\n     - '.join(['FAIL %s cannot be compared:' % committed[system].name] + errs[:20]))
+        return 1
+    new = rerun(system, data, corpus)
+    if new is None:
+        print('FAIL the rerun of %s did not finish' % system)
+        return 1
+    worst, diffs = metric_drift(old['metrics'], new['metrics'])
+    changed = changed_questions(old, new)
+    if changed:
+        more = ' (+%d more)' % (len(changed) - 30) if len(changed) > 30 else ''
+        print('    changed questions: ' + ' '.join(changed[:30]) + more)
+    print('reproduce %s: worst metric drift %.4f (tolerance %.4f); %d/%d questions changed (max %d)'
+          % (system, worst, tol, len(changed), len(new['per_question']), MAX_CHANGED))
+    for d in diffs[:15]:
+        print('    ' + d)
+    if not worst <= tol or len(changed) > MAX_CHANGED:
+        print('FAIL the committed outputs for %s do not reproduce' % system)
+        return 1
+    print('ok   %s reproduces' % system)
     return 0
 
 
@@ -158,12 +257,18 @@ def main():
     mode.add_argument('--corpus', metavar='DIR', help='the full check, against the corpus folder made by fetch.py')
     mode.add_argument('--offline', action='store_true', help='check without the pages; the quotes stay unchecked')
     mode.add_argument('--selftest', action='store_true', help='prove that forged results are rejected')
+    ap.add_argument('--reproduce', metavar='SYSTEM', help='with --corpus: rerun a system and compare it with its file')
+    ap.add_argument('--tolerance', type=float, default=0.0, help='largest metric drift --reproduce accepts (default 0)')
     a = ap.parse_args()
+    if a.reproduce is not None and a.corpus is None:
+        ap.error('--reproduce needs --corpus DIR')
     if a.selftest:
         return selftest()
     if a.corpus == '':
         ap.error('--corpus needs a folder')
     try:
+        if a.reproduce is not None:
+            return reproduce(a.reproduce, a.tolerance, a.data, a.corpus)
         return check(a.data, a.corpus)
     except rc.TrackError as e:
         print('FAIL %s' % e)

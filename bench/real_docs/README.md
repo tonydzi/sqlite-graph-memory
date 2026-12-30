@@ -25,6 +25,15 @@ python bench/real_docs/leaderboard.py
 python bench/real_docs/validate.py --corpus bench/real_docs/cache/corpus
 ```
 
+To rerun one system and compare it with its committed result, as `bench/validate.py --reproduce` does:
+
+```bash
+python bench/real_docs/validate.py --corpus bench/real_docs/cache/corpus --reproduce bm25 --tolerance 0
+```
+
+It fails if a metric drifts further than the tolerance, or if any answer, quote or top 10 list
+changes. It never writes to `results/`.
+
 `fetch.py` stops if a single page differs from `manifest.sha256`. The pages are not stored in
 this repository.
 
@@ -130,7 +139,7 @@ bench/real_docs/
   errata.json          the known mistakes in the answer key
   fetch.py             download, flatten and check the pages (into cache/, not committed)
   run.py               run one system -> results/<name>.json
-  validate.py          check the results (--corpus DIR, --offline or --selftest)
+  validate.py          check the results (--corpus DIR, --offline, --selftest, --reproduce)
   leaderboard.py       results/*.json -> LEADERBOARD.md
   real_docs_core.py    what the four scripts share
   results/             one JSON per system
