@@ -6,6 +6,14 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## v0.3.13 - unreleased
 
+**`sgm-who --json` prints the candidates when a name fits several notes.** Thanks @Vignex-tech (#196, for #195).
+
+**`sgm-who` names the other notes that use the selected filename as an alias.** Thanks @4onv (#199).
+
+**`sgm-ab open` lists runs that have no named note yet.** Thanks @sarthakshetty94 (#200).
+
+**The saved lexical table is reused on Windows network paths.** Thanks @chiragdhunna (#189).
+
 **New `sgm-who`: people and companies with dates.** `sgm-who <notes_dir> "<name>" [--as-of YYYY-MM-DD]` reads relations such as `works_at:: [[Harbor Lamps]] (valid_from 2025-07-01)` from the text or the frontmatter and sorts them into true on that day, ended, not started, and cannot say. A date that is missing, misspelled, given twice or written behind the bracket is reported and never counted as current. A note that cannot be read is named and the exit code is 2. Reads only; no index, no model. See `docs/people-and-companies.md`.
 
 **`sgm-ask --ab --journal` and `sgm-ab`: which of the two searches had the note you needed.** Opt-in (`--journal` or `SGM_AB_JOURNAL=1`): both lists of an A/B run go into two new tables of `TURNSTATE_DB`, you name the note that answered, and `sgm-ab report` counts. Stores questions, paths and titles, no note text. Tables `turns` and `ab_recall`, and the output without the flag, are unchanged. See `docs/ab-journal.md`.
