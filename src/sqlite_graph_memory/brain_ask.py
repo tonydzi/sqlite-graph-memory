@@ -200,14 +200,7 @@ SUPERSEDED_BY_RX = re.compile(
     r'^superseded_by[^\S\r\n]*:[^\S\r\n]*"?(.*?)"?[^\S\r\n]*$', re.MULTILINE)
 
 
-def _superseded_links_in(path):
-    """The `superseded_by` TARGET(s) from a note's YAML frontmatter (issue #93).
-
-    Followed regardless of the entity gate: a query that trips looks_like_entity()
-    still needs to reach the replacement of an outdated note, even though general
-    wikilink expansion is gated off for that query."""
-    try: t = Path(path).read_text(encoding='utf-8', errors='ignore')
-    except Exception: return []
+def _superseded_links_in_text(t):
     fm = FRONTMATTER_RX.match(t)
     if not fm:
         return []
@@ -219,6 +212,24 @@ def _superseded_links_in(path):
         return []
     links = [l.strip() for l in WIKILINK_RX.findall(val) if l.strip()]
     return links if links else [val]
+
+
+def _superseded_links_in(path):
+    """The `superseded_by` TARGET(s) from a note's YAML frontmatter (issue #93).
+
+    Followed regardless of the entity gate: a query that trips looks_like_entity()
+    still needs to reach the replacement of an outdated note, even though general
+    wikilink expansion is gated off for that query."""
+    t = read_for_links(path)
+    return _superseded_links_in_text(t) if t is not None else []
+
+
+def _read_hop_targets(path, only_superseded=False):
+    """-> (targets, readable, why). Distinguishes a note with no links from an unreadable path."""
+    t, why = _read_links_text(path)
+    if t is None:
+        return [], False, why
+    return (_superseded_links_in_text(t) if only_superseded else links_in_text(t)), True, why
 
 
 
@@ -446,7 +457,7 @@ def _resolve_target_chunks(tgt, by_base, meta, root=None):
 
 
 def _walk_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, root=None,
-               only_superseded=False):
+               only_superseded=False, unreadable=None):
     """Follow 1-hop OUTGOING wikilinks from `base_order[:ghops]` -> (added, parent_sims)."""
     added = []
     parent_sims = {}
@@ -460,13 +471,14 @@ def _walk_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, roo
     in_base = set(base_order)
     seen = set(base_order)
     for i in base_order[:ghops]:
-        if only_superseded:
-            targets = _superseded_links_in(meta[i]['path'])
-        else:
-            text, why = _read_links_text(meta[i]['path'])
-            targets = links_in_text(text) if text is not None else []
-            if why:
-                GRAPH_UNREAD.setdefault(i, why)
+        path = meta[i]['path']
+        targets, ok, why = _read_hop_targets(path, only_superseded=only_superseded)
+        if not only_superseded and why:
+            GRAPH_UNREAD.setdefault(i, why)
+        if not ok:
+            if unreadable is not None:
+                unreadable.append(path)
+            continue
         psim = float(sims[i])
         for tgt in targets:
             idxs = _resolve_target_chunks(tgt, by_base, meta, root=root)
@@ -506,8 +518,20 @@ def expand_1hop(sims, meta, base_order, by_base=None, ghops=GHOPS, gmax=GMAX, ro
     if not base_order:
         return []
     try:
+        unreadable = []
         added, _ = _walk_1hop(sims, meta, base_order, by_base=by_base, ghops=ghops, gmax=gmax,
-                              root=root, only_superseded=only_superseded)
+                              root=root, only_superseded=only_superseded, unreadable=unreadable)
+        hop_len = len(base_order[:ghops])
+        if hop_len and len(unreadable) == hop_len:
+            note = (
+                'NOTE: graph expansion could not read any of the %d candidate note(s) '
+                '(e.g. %s), so this recall fell back to dense vector search. '
+                'Rebuild the index with sgm-index if notes moved or were indexed with relative paths.'
+                % (len(unreadable), unreadable[0])
+            )
+            if note not in FALLBACK_NOTES:
+                sys.stderr.write(note + '\n')
+                FALLBACK_NOTES.append(note)
         return added
     except Exception as e:
         sys.stderr.write(("graph-expansion fell back to vector (%s)" % e) + chr(10))
