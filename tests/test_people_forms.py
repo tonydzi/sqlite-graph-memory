@@ -25,8 +25,16 @@ class RelationFormsTests(unittest.TestCase):
         text = ('Spoke with [[Mira]]: [works_at:: [[Harbor Lamps]] (valid_from 2025-01-01)] '
                 'and [advises:: [[Tidepool Radio]] (valid_from 2026-02-01)].')
         rels = people.relations(text)
-        self.assertEqual([(r['key'], r['target']) for r in rels],
-                         [('works_at', 'Harbor Lamps'), ('advises', 'Tidepool Radio')])
+        self.assertEqual([(r['key'], r['target'], r['from'], r['line']) for r in rels],
+                         [('works_at', 'Harbor Lamps', '2025-01-01', 1),
+                          ('advises', 'Tidepool Radio', '2026-02-01', 1)])
+        self.assertEqual([people.state(r, '2026-01-01') for r in rels], ['now', 'later'])
+
+    def test_wikilinks_are_not_inline_fields(self):
+        text = ('[[Mira]]\n'
+                '[[works_at:: Harbor Lamps]]\n'
+                '[[works_at:: [[Harbor Lamps]] (valid_from 2025-01-01)]]')
+        self.assertEqual(people.relations(text), [])
 
     def test_existing_body_forms_and_code_exclusion(self):
         text = ('- works_at :: [[Harbor Lamps]] (valid_from 2025-01-01)\n'
