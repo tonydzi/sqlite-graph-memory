@@ -1,0 +1,80 @@
+name: bench-hybrid
+
+# Reruns the tangleclaw-hybrid row (three models, 6 to 13 minutes depending on the runner's CPU) in its own
+# job, and only when something it depends on changes. bench.yml leaves out every system marked `needs: own-job`
+# in bench/ci_reproduced.txt, so this adds nothing to its serial reproduce job.
+# From src/ the adapter runs one function, index_notes.chunks_of, so only that file is listed.
+# The two lists of paths must stay the same; tests/test_bench.py checks that.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'bench/adapters/tangleclaw_hybrid.py'
+      - 'bench/results/tangleclaw-hybrid.json'
+      - 'bench/vault/**'
+      - 'bench/questions.jsonl'
+      - 'bench/bench_core.py'
+      - 'bench/run.py'
+      - 'bench/validate.py'
+      - 'bench/requirements.txt'
+      - 'bench/ci_reproduced.txt'
+      - 'bench/ci_needs.py'
+      - 'src/sqlite_graph_memory/index_notes.py'
+      - '.github/workflows/bench-hybrid.yml'
+  pull_request:
+    paths:
+      - 'bench/adapters/tangleclaw_hybrid.py'
+      - 'bench/results/tangleclaw-hybrid.json'
+      - 'bench/vault/**'
+      - 'bench/questions.jsonl'
+      - 'bench/bench_core.py'
+      - 'bench/run.py'
+      - 'bench/validate.py'
+      - 'bench/requirements.txt'
+      - 'bench/ci_reproduced.txt'
+      - 'bench/ci_needs.py'
+      - 'src/sqlite_graph_memory/index_notes.py'
+      - '.github/workflows/bench-hybrid.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-hybrid-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  reproduce-hybrid:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/huggingface
+          key: hf-tangleclaw-hybrid-v1
+      - name: install the CPU stack the row was produced with
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch==2.4.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r bench/requirements.txt
+      - name: which CPU this runner has
+        run: |
+          grep -m1 'model name' /proc/cpuinfo
+          grep -qw avx512f /proc/cpuinfo && echo 'runner has AVX512' || echo 'runner has no AVX512'
+      - name: tangleclaw-hybrid reproduces exactly
+        run: python bench/validate.py --reproduce tangleclaw-hybrid --tolerance 0
+        env:
+          BENCH_KEEP_RERUNS: ${{ runner.temp }}/reruns
+      - name: keep the rerun for diffing
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-hybrid-rerun
+          path: ${{ runner.temp }}/reruns
+          if-no-files-found: ignore

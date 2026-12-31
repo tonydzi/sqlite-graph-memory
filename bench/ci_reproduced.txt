@@ -1,4 +1,6 @@
-# Systems the bench workflow reruns from a clean checkout on every push (.github/workflows/bench.yml).
+# Systems CI reruns from a clean checkout. The bench workflow (.github/workflows/bench.yml) reruns them on
+# every push that touches bench/ or src/, except a system marked `needs: own-job`: its own workflow reruns
+# it, and only when one of its inputs changes.
 # Only systems that need no API key and no paid service can be listed. A maintainer edits this file.
 bm25
 plain-rag          # dense chunk RAG with e5-base cosine only (no graph, no cross-encoder reranker)
@@ -9,3 +11,4 @@ second-brain       # git clone at a pinned commit, stdlib only
 tangleclaw-style   # stdlib only, hybrid BM25 + FTS5 + 1-hop wikilink graph + frontmatter superseded_by lineage
 fidelis            # needs: ollama (service container in the reproduce job)
 mem0-local     # needs: ollama (service container in the reproduce job)
+tangleclaw-hybrid  # needs: own-job (.github/workflows/bench-hybrid.yml), three models, 6 to 13 minutes

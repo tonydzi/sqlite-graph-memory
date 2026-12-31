@@ -141,7 +141,7 @@
  "vault_sha256": "f1b3cda731a93640fe2762aa9335e44059d2bb9c1e164593314c190aa42b8528",
  "questions_sha256": "e203f965c33bfa94b05f8230d68661dad475dea416c6ebdf90194aad5604cd75",
  "reproduce": {
-  "in_ci": false,
+  "in_ci": true,
   "command": "python bench/run.py --system tangleclaw-hybrid"
  },
  "runtime": {

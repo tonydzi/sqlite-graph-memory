@@ -9,7 +9,8 @@ name: bench
 #              clean index. The committed baseline must come out the same. Systems that
 #              need a local Ollama (marked `needs: ollama` in ci_reproduced.txt) rerun
 #              against a pinned Ollama container restricted to one CPU kernel, from their
-#              own venv.
+#              own venv. Systems marked `needs: own-job` are left out here and rerun by
+#              their own workflow (tangleclaw-hybrid: bench-hybrid.yml).
 
 on:
   push:
@@ -80,15 +81,16 @@ jobs:
           docker logs ollama 2>&1 | grep 'loaded CPU backend'
           test "$(docker logs ollama 2>&1 | grep 'loaded CPU backend' | grep -vc 'libggml-cpu-haswell.so')" = 0
           docker logs ollama 2>&1 | grep -q 'loaded CPU backend from /usr/lib/ollama/libggml-cpu-haswell.so'
-      - name: every system in bench/ci_reproduced.txt reproduces
+      - name: every system in bench/ci_reproduced.txt without its own job reproduces
         # the same list decides the "CI-reproduced: yes" column, so the badge and the
-        # rerun can never disagree. BM25 is rerun exactly in the validate job.
+        # rerun can never disagree. BM25 is rerun exactly in the validate job, and systems
+        # marked `needs: own-job` by their own workflow (tests/test_bench.py checks it exists).
         run: |
           set -e
           # read the list with the same parser the badge uses (bench_core.ci_reproduced).
           # Assigned first: a failing $(...) inside `for` would NOT trip set -e, and the job
           # would go green having rerun nothing.
-          list=$(python -c "import sys; sys.path.insert(0, 'bench'); import bench_core as b; print(' '.join(sorted(b.ci_reproduced() - {'bm25'})))")
+          list=$(python -c "import sys; sys.path.insert(0, 'bench'); import bench_core as b, ci_needs as n; print(' '.join(sorted(b.ci_reproduced() - {'bm25'} - set(n.needing('own-job')))))")
           test -n "$list" || { echo "::error::no neural system listed in bench/ci_reproduced.txt"; exit 1; }
           # systems whose line in ci_reproduced.txt says `needs: ollama` run from the Ollama venv
           ollama_list=$(python bench/ci_needs.py ollama)
