@@ -114,18 +114,19 @@ def _matches(path, title, wanted):
     return want in (path, path.rsplit('/', 1)[-1], title)
 
 
-def used(db, run, note):
+def used(db, run, note, *, warn=False):
     """Remember which note answered run `run`. Returns the stored path ('' for none).
 
-    Raises ValueError when the run is unknown, or the name fits no note or several notes of its lists."""
+    Raises ValueError when the run is unknown, or the name fits no note or several notes of its lists.
+    With warn=True, report why a recorded note will not count in the comparison."""
     con = _open(db, 'rw')
     try:
-        row = con.execute('SELECT plain, graph FROM ab_journal WHERE id=?', (run,)).fetchone()
+        row = con.execute('SELECT plain, graph, unread, failed FROM ab_journal WHERE id=?', (run,)).fetchone()
         if row is None:
             raise ValueError('no run %d in the journal' % run)
         path = ''
         if note.strip().lower() != 'none':
-            notes = dict(pair for arm in row for pair in _arm(arm, run))
+            notes = dict(pair for arm in row[:2] for pair in _arm(arm, run))
             exact = [p for p in notes if p == note]
             fits = exact or [p for p, title in notes.items() if _matches(p, title, note)]
             if len(fits) != 1:
@@ -136,6 +137,13 @@ def used(db, run, note):
         with con:
             con.execute('INSERT INTO ab_used(ts,run,path) VALUES(?,?,?)',
                         (time.strftime('%Y-%m-%d %H:%M:%S'), run, path))
+        if warn and (row[2] != '[]' or row[3]):
+            reasons = []
+            if row[2] != '[]':
+                reasons.append('a note could not be read')
+            if row[3]:
+                reasons.append('the graph search failed')
+            print('sgm-ab: run %d is left out of the report: %s' % (run, '; '.join(reasons)), file=sys.stderr)
         return path
     finally:
         con.close()
@@ -230,7 +238,7 @@ def main(argv=None):
             print(render(report(db)))
             return 0
         if len(args) == 3 and args[0] == 'used' and args[1].isdecimal() and args[2].strip():
-            path = used(db, int(args[1]), args[2])
+            path = used(db, int(args[1]), args[2], warn=True)
             print('run %s: %s' % (args[1], path or 'no note of either list answered'))
             return 0
     except NoJournal as e:
