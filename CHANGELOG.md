@@ -12,6 +12,10 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 **`sgm-ab open` lists runs that have no named note yet.** Thanks @sarthakshetty94 (#200).
 
+**`sgm-ab used` warns on stderr when the run is left out of the report.** Thanks @chiragdhunna (#202).
+
+**`sgm-who` reads quoted, listed, bold and inline Markdown relations.** Thanks @chiragdhunna (#203).
+
 **The saved lexical table is reused on Windows network paths.** Thanks @chiragdhunna (#189).
 
 **New `sgm-who`: people and companies with dates.** `sgm-who <notes_dir> "<name>" [--as-of YYYY-MM-DD]` reads relations such as `works_at:: [[Harbor Lamps]] (valid_from 2025-07-01)` from the text or the frontmatter and sorts them into true on that day, ended, not started, and cannot say. A date that is missing, misspelled, given twice or written behind the bracket is reported and never counted as current. A note that cannot be read is named and the exit code is 2. Reads only; no index, no model. See `docs/people-and-companies.md`.
