@@ -6,6 +6,8 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## v0.3.13 - unreleased
 
+**Relative note paths no longer lose the graph hop.** `sgm-index` stores resolved paths and `sgm-ask` says on stderr when stored notes cannot be read. Thanks @shanatheundead1127-cloud (#187, for #104).
+
 **`sgm-who --json` prints the candidates when a name fits several notes.** Thanks @Vignex-tech (#196, for #195).
 
 **`sgm-who` names the other notes that use the selected filename as an alias.** Thanks @4onv (#199).
