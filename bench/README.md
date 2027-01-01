@@ -124,7 +124,9 @@ BM25 is on the board as the floor that needs no model at all. It wins on names a
 - **Reruns where possible.** BM25 is rerun on every push and has to match exactly. The two
   sqlite-graph-memory rows are rerun on CPU from a fresh index and have to match within
   0.02 on every metric, and none of the 91 questions may differ in top-10, answer or
-  quotes, so a row cannot hand-edit even one answer and keep its badge. Which systems CI reruns is decided by [`ci_reproduced.txt`](ci_reproduced.txt), a
+  quotes, so a row cannot hand-edit even one answer and keep its badge. `tangleclaw-hybrid` is slow, so it
+  has its own workflow, `bench-hybrid.yml`, which reruns it only when one of its inputs changes, with
+  tolerance 0. Which systems CI reruns is decided by [`ci_reproduced.txt`](ci_reproduced.txt), a
   maintainer-owned list, and never by the result file. Rows that CI cannot rerun, because
   they need an API key or a paid service, are labelled **self-reported**.
 - **The vault comes from code and is never hand-edited.** `make_vault.py --check` regenerates

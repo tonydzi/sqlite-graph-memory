@@ -2,6 +2,7 @@
 """The bench's scorer and gate, without any model: the parts every submission relies on."""
 import copy
 import json
+import re
 import sqlite3
 import subprocess
 import sys
@@ -111,6 +112,49 @@ def test_ci_needs_picks_only_marked_systems(tmp_path):
     live = set(cn.needing('ollama'))
     assert live == {'fidelis', 'mem0-local'}
     assert live <= bc.ci_reproduced()
+
+
+def test_own_job_systems_leave_the_main_loop_and_have_their_own_workflow():
+    """`needs: own-job` takes a system out of the serial job. The badge stays, so another workflow must rerun it."""
+    yaml = pytest.importorskip('yaml')
+    import ci_needs
+    own = set(ci_needs.needing('own-job'))
+    assert 'tangleclaw-hybrid' in own and own <= bc.ci_reproduced()
+
+    flows = ROOT / '.github' / 'workflows'
+    # run the very line the serial job builds its list with, not a copy of it
+    code = re.search(r'^ *list=\$\(python -c "(.+)"\)$', (flows / 'bench.yml').read_text(encoding='utf-8'), re.M).group(1)
+    out = subprocess.run([sys.executable, '-c', code], cwd=str(ROOT), capture_output=True, text=True)
+    assert out.returncode == 0, out.stderr
+    assert set(out.stdout.split()) == bc.ci_reproduced() - {'bm25'} - own
+
+    parsed = {p: yaml.safe_load(p.read_text(encoding='utf-8')) for p in flows.glob('*.yml') if p.name != 'bench.yml'}
+    for name in sorted(own):
+        command = 'python bench/validate.py --reproduce %s --tolerance 0' % name
+        reruns = [p for p, y in parsed.items() for job in y['jobs'].values() for step in job['steps']
+                  if command in str(step.get('run', '')).splitlines()
+                  and not any(k in x for x in (job, step) for k in ('if', 'continue-on-error'))]
+        assert len(reruns) == 1, '%s has a CI badge, so exactly one workflow must run: %s' % (name, command)
+        on = parsed[reruns[0]][True]                  # YAML 1.1 reads the key `on` as true
+        paths = on['push']['paths']
+        assert paths == on['pull_request']['paths'] and on['push']['branches'] == ['main']
+        needed = {'bench/results/%s.json' % name, 'bench/vault/**', 'bench/questions.jsonl', 'bench/bench_core.py', 'bench/run.py',
+                  'bench/validate.py', 'bench/requirements.txt', 'bench/ci_reproduced.txt', 'bench/ci_needs.py',
+                  '.github/workflows/' + reruns[0].name}
+        result = json.loads((bc.RESULTS / ('%s.json' % name)).read_text(encoding='utf-8'))
+        assert needed | {result['system']['adapter']} <= set(paths)
+        gone = [x for x in paths if not (ROOT / x.replace('/**', '')).exists()]
+        assert not gone, 'these inputs moved, so a change to them no longer starts the rerun: %s' % gone
+
+
+def test_hybrid_rerun_watches_the_only_src_file_the_row_runs():
+    """bench-hybrid.yml lists one file of src/. That holds while the adapter uses nothing else from it."""
+    code = (ROOT / 'bench' / 'adapters' / 'tangleclaw_hybrid.py').read_text(encoding='utf-8')
+    assert re.findall(r'^ *(?:from|import) +sqlite_graph_memory.*$', code, re.M) == [
+        '        from sqlite_graph_memory import index_notes as ix']
+    assert set(re.findall(r'\bix\.(\w+)', code)) == {'chunks_of'}
+    flow = (ROOT / '.github' / 'workflows' / 'bench-hybrid.yml').read_text(encoding='utf-8')
+    assert flow.count("- 'src/sqlite_graph_memory/index_notes.py'\n") == 2
 
 
 def test_tangleclaw_style_adapter_and_leaderboard_result():
