@@ -6,7 +6,7 @@ recorded after the fact rather than backdated to look contemporaneous.
 
 ## v0.3.13 - unreleased
 
-**Relative note paths no longer lose the graph hop.** `sgm-index` stores resolved paths and `sgm-ask` says on stderr when stored notes cannot be read. Thanks @shanatheundead1127-cloud (#187, for #104).
+**Relative note paths no longer lose the graph hop.** `sgm-index` stores resolved paths and `sgm-ask` says on stderr when stored notes cannot be read. Thanks @shanatheundead1127-cloud (#187, for #104). Thanks also @zok213, whose #188 fixed the same path bug in parallel, with its own cross-directory tests for the graph hop and `--full-text`.
 
 **`sgm-who --json` prints the candidates when a name fits several notes.** Thanks @Vignex-tech (#196, for #195).
 
