@@ -21,7 +21,7 @@ affiliations:
     index: 1
   - name: PicadoLabs
     index: 2
-  - name: Visual Works, LLC (TangleClaw)
+  - name: Visual Works, LLC
     index: 3
 date: 22 December 2026
 bibliography: paper.bib
