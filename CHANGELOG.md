@@ -4,7 +4,7 @@ What shipped, in plain words. Entries below v0.1.3 were written on 2026-09-05 fr
 release notes that already existed — the file itself did not exist until then, so those three are
 recorded after the fact rather than backdated to look contemporaneous.
 
-## v0.3.13 - unreleased
+## v0.3.13 - 2027-01-02
 
 **Relative note paths no longer lose the graph hop.** `sgm-index` stores resolved paths and `sgm-ask` says on stderr when stored notes cannot be read. Thanks @shanatheundead1127-cloud (#187, for #104). Thanks also @zok213, whose #188 fixed the same path bug in parallel, with its own cross-directory tests for the graph hop and `--full-text`.
 
